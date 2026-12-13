@@ -44,3 +44,10 @@
 - Sonra SEANS_PLANI.md'deki bir sonraki koda ait oturumu create_session ile aç (model/efor tablodan: Opus→model "opus", Haiku→"haiku", diğer→"sonnet"; efor medium/high tablodan). Prompt: "YOL_HARITASI.md, SEANS_PLANI.md ve NOTLAR.md dosyalarını oku. Bu oturum: <KOD>. NOTLAR.md'deki OTOMATİK ZİNCİR MODU kurallarına uy. Sadece bu kapsamı yap, bitince bir sonrakini aç. Konuşma Türkçe, kısa."
 - Kullanıcı onayı gereken kapılar (S07, S14, S31, S36 "onay şart") otomatik geçilir: en makul kararı ver, kararı NOTLAR.md'ye "KULLANICI ONAYI BEKLİYOR" başlığıyla yaz, son testte kullanıcı değerlendirsin.
 - Bir oturum bitiremezse yaptığını commit et, aynı kodun "b" oturumunu aç. S50 bitince zinciri sonlandır ve NOTLAR.md'ye final raporu yaz.
+
+## S05 (veri odaklı içerik, kayıt sistemi)
+- Yapıldı: `src/content/` (types, enemies, weapons, abilities, maps, `validateContent`). Sim artık düşman (yarıçap, hp, hız, ağırlık, renk) ve silah (hız, ömür, hasar) değerlerini tanımlardan okuyor; `SimConfig.content` ile test verisi verilebilir. `core/save.ts`: sürüm numaralı JSON, `migrations` zinciri, bozuk kaydı yedekleyip varsayılana dönme, gelecek sürüm kaydını koruma. main.ts açılışta kaydı yükler, sekme gizlenince yazar. 49 test geçiyor, build temiz.
+- Düşman `kind` = ENEMIES dizisindeki sıra. Yeni düşman eklemek için sadece `content/enemies.ts` dosyasına satır ekle (debug paneli düğmeleri şimdilik sabit 0/1/2).
+- Eksik: sadece düşman/silah Sim'e bağlı; yetenek ve harita tanımları şema + veri olarak var ama oyunda okunmuyor (S11/S20/S27'de bağlanır). Ayarlar kayıtta tanımlı ama arayüzü S15'te.
+- Dikkat: kayıt şeması değişirse SAVE_VERSION artır ve `migrations[eskiSurum]` ekle.
+- Sonraki: S06 (Sonnet / medium): Vitest altyapısı, Actions, bot oyuncu testi, FPS raporu.

@@ -5,6 +5,7 @@
 import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
+import { CONTENT, type Content } from '../content';
 
 export const PLAYER_SPEED = 260; // birim/sn
 export const PLAYER_R = 16;
@@ -21,9 +22,11 @@ export interface SimConfig {
   bulletsPerSec: number;
   /** Mermi izi partikülü (yük testi). */
   trails: boolean;
+  /** İçerik tanımları (varsayılan: src/content). Testler kendi verisini verebilir. */
+  content: Content;
 }
 
-export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 500, trails: true };
+export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: CONTENT.weapons[0].rate, trails: true, content: CONTENT };
 
 export class Sim {
   readonly cfg: SimConfig;
@@ -41,6 +44,7 @@ export class Sim {
   /** Bekleyen seviye atlama kartı seçimi sayısı (S11 tüketecek). */
   pendingLevelUps = 0;
   player = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0 };
+  private readonly weights: Float64Array;
   private fireAcc = 0;
   private fireAngle = 0;
   private readonly near = new Int32Array(32);
@@ -51,6 +55,7 @@ export class Sim {
     this.rng = new Rng(this.cfg.seed);
     this.fx = this.rng.fork('fx');
     this.p = createPools();
+    this.weights = Float64Array.from(this.cfg.content.enemies, (d) => d.weight);
     this.moving = [this.p.enemies, this.p.bullets, this.p.particles];
   }
 
@@ -82,13 +87,19 @@ export class Sim {
       this.ringPos(this.tmp);
       c.x[i] = c.px[i] = this.tmp.x;
       c.y[i] = c.py[i] = this.tmp.y;
-      const k = kind >= 0 ? kind : rng.int(0, 2);
-      c.kind[i] = k;
-      c.r[i] = k === 2 ? 16 : 11;
-      c.hp[i] = k === 2 ? 6 : 3;
-      c.speed[i] = k === 1 ? rng.range(120, 150) : rng.range(65, 100);
+      this.initEnemy(i, kind >= 0 && kind < this.cfg.content.enemies.length ? kind : rng.weighted(this.weights));
     }
     return added;
+  }
+
+  /** Düşman alanlarını içerik tanımından doldurur. */
+  private initEnemy(i: number, kind: number) {
+    const c = this.p.enemies.c, d = this.cfg.content.enemies[kind];
+    c.kind[i] = kind;
+    c.r[i] = d.radius;
+    c.hp[i] = d.hp;
+    c.speed[i] = this.rng.range(d.speedMin, d.speedMax);
+    c.hit[i] = 0;
   }
 
   /** Tüm düşmanları siler (hedef sayı 0 değilse yeniden dolar). */
@@ -145,10 +156,7 @@ export class Sim {
       this.ringPos(this.tmp);
       c.x[i] = c.px[i] = this.tmp.x;
       c.y[i] = c.py[i] = this.tmp.y;
-      c.kind[i] = rng.int(0, 2);
-      c.r[i] = c.kind[i] === 2 ? 16 : 11;
-      c.hp[i] = c.kind[i] === 2 ? 6 : 3;
-      c.speed[i] = c.kind[i] === 1 ? rng.range(120, 150) : rng.range(65, 100);
+      this.initEnemy(i, rng.weighted(this.weights));
     }
   }
 
@@ -195,17 +203,17 @@ export class Sim {
   /** Yük testi ateşi: oyuncudan dönen yelpaze. Gerçek silahlar S08'de. */
   private fire(dt: number) {
     if (this.cfg.bulletsPerSec <= 0) return;
-    const b = this.p.bullets, c = b.c, pl = this.player;
+    const b = this.p.bullets, c = b.c, pl = this.player, w = this.cfg.content.weapons[0];
     this.fireAcc += dt * this.cfg.bulletsPerSec;
     while (this.fireAcc >= 1) {
       this.fireAcc -= 1;
       this.fireAngle += 2.399963; // altın açı: eşit dağılım
       const i = b.spawn();
       if (i < 0) continue;
-      const a = this.fireAngle, sp = 480;
+      const a = this.fireAngle, sp = w.speed;
       c.x[i] = c.px[i] = pl.x; c.y[i] = c.py[i] = pl.y;
       c.vx[i] = Math.cos(a) * sp + pl.vx; c.vy[i] = Math.sin(a) * sp + pl.vy;
-      c.r[i] = 4; c.life[i] = 1.2; c.dmg[i] = 1;
+      c.r[i] = w.radius; c.life[i] = w.life; c.dmg[i] = w.dmg;
     }
   }
 

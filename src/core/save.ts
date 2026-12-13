@@ -1,0 +1,88 @@
+/**
+ * Kayıt sistemi: sürüm numaralı JSON, tarayıcı yerel depolaması.
+ * Eski sürümler `migrations` zinciriyle yükseltilir; bozuk veri sessizce varsayılana döner (oyun açılmalı).
+ */
+
+export const SAVE_VERSION = 1;
+export const SAVE_KEY = 'iz-ve-halka:kayit';
+
+export interface SaveData {
+  version: number;
+  /** Kalıcı kaynaklar (Ruh Ağacı vb., S32). */
+  meta: { souls: number; unlocked: string[] };
+  settings: { sound: number; music: number; vibration: boolean; shake: boolean; fps: 30 | 60 };
+  stats: { runs: number; kills: number; bestTime: number };
+}
+
+export function defaultSave(): SaveData {
+  return {
+    version: SAVE_VERSION,
+    meta: { souls: 0, unlocked: [] },
+    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60 },
+    stats: { runs: 0, kills: 0, bestTime: 0 },
+  };
+}
+
+/** migrations[v] = v sürümünü v+1'e çevirir. Yeni şema değişikliğinde SAVE_VERSION artırılıp buraya eklenir. */
+export const migrations: Record<number, (d: any) => any> = {};
+
+/** Depolama arayüzü (localStorage uyumlu); testlerde sahte verilir. */
+export interface KeyValueStore {
+  getItem(k: string): string | null;
+  setItem(k: string, v: string): void;
+  removeItem(k: string): void;
+}
+
+function isObj(v: unknown): v is Record<string, any> { return typeof v === 'object' && v !== null && !Array.isArray(v); }
+
+/** Ham nesneyi yükseltir ve eksik alanları varsayılanla doldurur. Geçersizse null. */
+export function upgrade(raw: unknown): SaveData | null {
+  if (!isObj(raw) || typeof raw.version !== 'number' || raw.version < 1) return null;
+  if (raw.version > SAVE_VERSION) return null; // gelecekten kayıt: üzerine yazma riskine girme
+  let d: any = raw;
+  while (d.version < SAVE_VERSION) {
+    const m = migrations[d.version];
+    if (!m) return null;
+    d = m(d);
+    d.version = (d.version as number) + 1;
+  }
+  const def = defaultSave();
+  return {
+    version: SAVE_VERSION,
+    meta: { ...def.meta, ...(isObj(d.meta) ? d.meta : {}) },
+    settings: { ...def.settings, ...(isObj(d.settings) ? d.settings : {}) },
+    stats: { ...def.stats, ...(isObj(d.stats) ? d.stats : {}) },
+  };
+}
+
+export class SaveManager {
+  data: SaveData = defaultSave();
+  constructor(private readonly store: KeyValueStore | null = defaultStore()) {}
+
+  load(): SaveData {
+    try {
+      const txt = this.store?.getItem(SAVE_KEY);
+      if (txt) {
+        const d = upgrade(JSON.parse(txt));
+        if (d) { this.data = d; return d; }
+        // Okunamayan kayıt: yedekle, sonra varsayılanla devam et
+        this.store?.setItem(SAVE_KEY + ':bozuk', txt);
+      }
+    } catch { /* bozuk JSON / depolama kapalı */ }
+    this.data = defaultSave();
+    return this.data;
+  }
+
+  save(): boolean {
+    try {
+      this.store?.setItem(SAVE_KEY, JSON.stringify(this.data));
+      return !!this.store;
+    } catch { return false; }
+  }
+
+  reset() { this.data = defaultSave(); try { this.store?.removeItem(SAVE_KEY); } catch { /* yoksay */ } }
+}
+
+function defaultStore(): KeyValueStore | null {
+  try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; }
+}

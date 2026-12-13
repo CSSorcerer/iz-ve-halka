@@ -67,13 +67,13 @@ export class SimView {
     // Düşmanlar
     {
       const pool = sim.p.enemies, c = pool.c, ps = this.enemies.use(pool.count);
-      const inv = 1 / this.enemyTexR;
+      const inv = 1 / this.enemyTexR, enemies = sim.cfg.content.enemies;
       for (let i = 0; i < pool.count; i++) {
         const p = ps[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
         p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
         p.scaleX = p.scaleY = c.r[i] * inv;
-        const base = c.kind[i] === 0 ? 0xff4f6d : c.kind[i] === 1 ? 0xffb347 : 0xb36bff;
+        const base = enemies[c.kind[i]].color;
         p.color = packColor(c.hit[i] > 0 ? 0xffffff : base, 1);
       }
     }

@@ -7,6 +7,8 @@ import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
 import { TimeScale } from './core/timescale';
 import { DebugPanel } from './ui/debug';
+import { SaveManager } from './core/save';
+import { validateContent } from './content';
 
 /** Görüş: kısa kenar her zaman bu kadar dünya birimi gösterir (dikey/yatayda aynı his). */
 const VIEW_SHORT = 640;
@@ -31,6 +33,10 @@ function safeInsets() {
 }
 
 async function boot() {
+  const problems = validateContent();
+  if (problems.length) console.error('İçerik hataları:\n' + problems.join('\n'));
+  const save = new SaveManager();
+  save.load();
   const host = document.getElementById('app')!;
   const app = new Application();
   await app.init({
@@ -122,6 +128,10 @@ async function boot() {
     grid.width = gw + 64; grid.height = gh + 64;
   };
 
+  // Kayıt: sekme gizlenince/kapanınca yaz (telefonda en güvenilir an)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { save.data.stats.kills += sim.kills - savedKills; savedKills = sim.kills; save.save(); } });
+  let savedKills = 0;
+
   const meter = new FpsMeter();
   let simMs = 0, drawMs = 0, frame = 0;
   startLoop({
@@ -158,7 +168,7 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S04\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S05\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
           `tohum ${sim.rng.seedValue}${time.paused ? ' · DURAKLADI' : time.speed !== 1 ? ` · ${time.speed}x` : ''}${sim.god ? ' · ÖLÜMSÜZ' : ''}`;
         if (debug.isOpen) debug.refresh();
