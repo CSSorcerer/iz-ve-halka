@@ -50,18 +50,18 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 
 ## AŞAMA 0: Hazırlık
 
-- [ ] GitHub hesabını Claude'a bağla (telefondan yapılabilir)
-- [ ] `iz-ve-halka` adlı **private** repo aç
-- [ ] Bu dosyayı repoya ekle
-- [ ] GitHub Pages'i aç, telefondan açılan test linkini al
+- [x] GitHub hesabını Claude'a bağla (telefondan yapılabilir)
+- [x] `iz-ve-halka` adlı repo aç
+- [x] Bu dosyayı repoya ekle
+- [x] GitHub Pages'i aç, telefondan açılan test linkini al
 
 ---
 
 ## AŞAMA 1: Teknik altyapı
 
-- [ ] Vite + TypeScript + PixiJS iskeleti
-- [ ] Klasörler: `core/` (döngü, ECS, matematik), `game/` (sistemler), `content/` (veri), `ui/`
-- [ ] **Sabit adımlı oyun döngüsü** (60 Hz mantık, akıcı render)
+- [x] Vite + TypeScript + PixiJS iskeleti
+- [x] Klasörler: `core/` (döngü, ECS, matematik), `game/` (sistemler), `content/` (veri), `ui/`
+- [x] **Sabit adımlı oyun döngüsü** (60 Hz mantık, akıcı render)
 - [ ] **Tohumlu rastgele sayı üreteci** (hata tekrarı için)
 - [ ] ECS çekirdeği ve **object pool** (düşman, mermi, partikül, yazı, tecrübe taşı)
 - [ ] **Uzamsal ızgara** ile hızlı çarpışma ve yakın düşman bulma
@@ -71,7 +71,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Kayıt sistemi (sürüm numaralı JSON)
 - [ ] **Veri odaklı içerik**: düşman, yetenek, harita tanımları ayrı dosyalarda, kod değiştirmeden denge ayarı yapılabilsin
 - [ ] Debug paneli: FPS, varlık sayısı, ölümsüzlük, seviye atlatma, düşman çağırma, zaman hızlandırma
-- [ ] GitHub Actions: test, derleme, GitHub Pages yayını
+- [x] GitHub Actions: test, derleme, GitHub Pages yayını
 - [ ] **Bot oyuncu testi**: oyunu 10 dakika otomatik oynayıp hata ve FPS raporu çıkaran script
 
 ---
