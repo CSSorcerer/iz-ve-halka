@@ -3,13 +3,14 @@ import { WEAPONS, START_WEAPONS } from './weapons';
 import { PROGRESSION } from './progression';
 import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
+import { WAVES } from './waves';
 import { RING, RING_ELEMENTS } from './ring';
-import { DAMAGE_TYPES, STATUS_KINDS, type Content } from './types';
+import { DAMAGE_TYPES, STATUS_KINDS, FORMATION_KINDS, type Content } from './types';
 
 export * from './types';
-export { ENEMIES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, PROGRESSION };
+export { ENEMIES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, PROGRESSION };
 
-export const CONTENT: Content = { ring: RING, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
+export const CONTENT: Content = { ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
 
 /** Tanımları denetler; hata metinlerini döndürür (boş = geçerli). Test ve açılışta kullanılır. */
 export function validateContent(c: Content = CONTENT): string[] {
@@ -75,6 +76,27 @@ export function validateContent(c: Content = CONTENT): string[] {
       if (!(STATUS_KINDS as readonly string[]).includes(st.kind) || !(st.chance >= 0 && st.chance <= 1 && st.dur > 0 && st.power >= 0)) errs.push(`element ${el.id}: durum etkisi geçersiz`);
     }
   }
+  const w = c.waves, eIds = new Set(c.enemies.map((e) => e.id));
+  if (!(w.cap >= 1 && w.cap <= 512 && w.spawnPerSec > 0 && w.hpPerMin >= 0)) errs.push('dalga: cap 1–512, spawnPerSec > 0, hpPerMin >= 0 olmalı');
+  if (w.phases.length < 1 || w.phases[0].from !== 0) errs.push('dalga: ilk evre 0. saniyede başlamalı');
+  w.phases.forEach((ph, k) => {
+    if (k > 0 && !(ph.from > w.phases[k - 1].from)) errs.push(`dalga evre ${k}: from artan olmalı`);
+    if (!(ph.target >= 0)) errs.push(`dalga evre ${k}: target >= 0`);
+    let tw = 0;
+    for (const [id, v] of Object.entries(ph.mix)) {
+      if (!eIds.has(id)) errs.push(`dalga evre ${k}: bilinmeyen düşman "${id}"`);
+      if (!(v >= 0)) errs.push(`dalga evre ${k}: ağırlık < 0`);
+      tw += v;
+    }
+    if (!(tw > 0)) errs.push(`dalga evre ${k}: toplam ağırlık 0`);
+  });
+  for (const f of w.formations) {
+    if (!(FORMATION_KINDS as readonly string[]).includes(f.kind)) errs.push(`formasyon: bilinmeyen tür "${f.kind}"`);
+    if (!eIds.has(f.enemy)) errs.push(`formasyon: bilinmeyen düşman "${f.enemy}"`);
+    if (!(f.count >= 1 && f.count <= w.cap && f.every > 0 && f.from >= 0)) errs.push(`formasyon ${f.kind}/${f.enemy}: count 1–cap, every > 0, from >= 0`);
+  }
+  const m = w.merge;
+  if (!(m.at > 0 && m.at <= 1 && m.every > 0 && m.perPass >= 1 && m.count >= 2 && m.radius > 0 && m.minDist >= 0 && m.hpKeep > 0 && m.radiusMult >= 1 && m.maxRadius >= 16 && m.maxRadius <= 28 && m.speedMult > 0)) errs.push('elite birleşme: değerler geçersiz (maxRadius 16–28)');
   const wIds = new Set(c.weapons.map((w) => w.id));
   for (const a of c.abilities) {
     if (!(a.maxLevel >= 1)) errs.push(`yetenek ${a.id}: maxLevel >= 1`);

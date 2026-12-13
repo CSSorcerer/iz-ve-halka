@@ -15,7 +15,7 @@ describe('bot oyuncu', () => {
   });
   // Tam 10 dk run: CI'da BOT_FULL=1 ile çalışır, rapor dosyaya yazılır.
   it.skipIf(!process.env.BOT_FULL)('10 dk run + rapor', () => {
-    const r = runBot(600, { seed: 7 });
+    const r = runBot(600, { seed: 7, waves: true });
     writeFileSync('bot-report.json', JSON.stringify(r, null, 2));
     writeFileSync('bot-report.md', reportMarkdown(r));
     console.log(reportMarkdown(r));

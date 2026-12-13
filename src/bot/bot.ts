@@ -43,6 +43,8 @@ export interface BotReport {
   crits: number;
   /** Kaynağa göre hasar (silah adı → toplam). */
   dmgBy: Record<string, number>;
+  /** Dalga yöneticisi: son dalga saati, evre, çağrılan formasyon, oluşan elite. */
+  wave: { t: number; phase: number; formations: number; elites: number } | null;
   peak: { enemies: number; bullets: number; particles: number };
   rejected: { enemies: number; bullets: number; particles: number };
   errors: string[];
@@ -80,6 +82,7 @@ export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEver
     ringsByElem: Object.fromEntries(sim.cfg.content.ring.elements.map((e, k) => [e.label, sim.ringsByElem[k]])),
     level: sim.level, gems: sim.gemsCollected, crits: sim.crits,
     dmgBy: Object.fromEntries([...sim.cfg.content.weapons.map((w) => w.name), 'Halka'].map((n, k) => [n, Math.round(sim.dmgBy[k])]).filter(([, v]) => (v as number) > 0)),
+    wave: sim.cfg.waves ? { t: +sim.wave.t.toFixed(1), phase: sim.wave.phase + 1, formations: sim.wave.formations, elites: sim.wave.elites } : null,
     peak: { enemies: p.enemies.peak, bullets: p.bullets.peak, particles: p.particles.peak },
     rejected: { enemies: p.enemies.rejected, bullets: p.bullets.rejected, particles: p.particles.rejected },
     errors, checksum: sim.checksum(),
@@ -97,6 +100,7 @@ export function reportMarkdown(r: BotReport): string {
     `| En uzun zincir / elemente göre halka | ×${r.bestCombo} / ${Object.entries(r.ringsByElem).map(([k, v]) => `${k} ${v}`).join(', ')} |`,
     `| Seviye / toplanan taş / kritik | ${r.level} / ${r.gems} / ${r.crits} |`,
     `| Hasar dağılımı | ${Object.entries(r.dmgBy).map(([k, v]) => `${k} ${v}`).join(', ') || '-'} |`,
+    ...(r.wave ? [`| Dalga (evre / formasyon / elite) | ${r.wave.phase} / ${r.wave.formations} / ${r.wave.elites} |`] : []),
     `| Tepe düşman / mermi / partikül | ${r.peak.enemies} / ${r.peak.bullets} / ${r.peak.particles} |`,
     `| Reddedilen (havuz dolu) | ${r.rejected.enemies} / ${r.rejected.bullets} / ${r.rejected.particles} |`,
     `| Hata | ${r.errors.length ? r.errors.join('; ') : 'yok'} |`,

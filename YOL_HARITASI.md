@@ -105,9 +105,9 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 
 ### Run akışı
 - [ ] Run süresi **10 dakika** (normal) ve 5 dakika (hızlı mod)
-- [ ] Dalga yöneticisi: zaman çizelgesine göre düşman tipi, sayısı, formasyonu
-- [ ] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar
-- [ ] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**
+- [x] Dalga yöneticisi: zaman çizelgesine göre düşman tipi, sayısı, formasyonu
+- [ ] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar (S10: küme, çember, duvar, kıskaç yapıldı; yılan sürüsü ve elit + muhafız eksik, S22/S23'te)
+- [x] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**
 - [ ] Ara boss (dakika 5) ve final boss (dakika 9–10)
 - [ ] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı
 - [ ] Sandıklar: elit düşmandan düşer, yükseltme verir

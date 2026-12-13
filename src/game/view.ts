@@ -94,6 +94,7 @@ export class SimView {
         p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
         p.scaleX = p.scaleY = c.r[i] * inv;
         let col = enemies[c.kind[i]].color;
+        if (c.elite[i]) col = mix(col, 0xfff3b0, 0.4);
         if (c.hit[i] > 0) col = 0xffffff;
         else if (c.stunT[i] > 0) col = mix(col, TINT_STUN, 0.7);
         else if (c.slowT[i] > 0) col = mix(col, TINT_FREEZE, 0.7);

@@ -78,10 +78,17 @@ export class DebugPanel {
     for (const n of [10, 50, 100]) mk(`+${n}`, () => { sim.debugSpawn(n); this.refresh(); }, r2);
     mk('Hızlı +20', () => sim.debugSpawn(20, 1), r2);
     mk('Tank +10', () => sim.debugSpawn(10, 2), r2);
+    mk('Sürü +30', () => sim.debugSpawn(30, 3), r2);
     mk('Hepsini sil', () => { sim.debugClearEnemies(); this.refresh(); }, r2);
 
     const r3 = row('Hedef düşman sayısı');
-    for (const n of [0, 100, 200, 400, 512]) mk(String(n), () => { sim.cfg.enemies = n; this.refresh(); }, r3);
+    for (const n of [0, 100, 200, 400, 512]) mk(String(n), () => { sim.cfg.enemies = n; sim.cfg.waves = false; this.refresh(); }, r3);
+
+    const rv = row('Dalga yöneticisi');
+    const wb = mk('', () => { sim.cfg.waves = !sim.cfg.waves; this.refresh(); }, rv);
+    this.toggles.push(() => { wb.textContent = `Dalga: ${sim.cfg.waves ? 'açık' : 'kapalı'}`; wb.classList.toggle('on', sim.cfg.waves); });
+    for (const s of [30, 60, 120]) mk(`+${s} sn`, () => { sim.wave.t += s; this.refresh(); }, rv);
+    mk('Sıfırla', () => { sim.wave.t = 0; this.refresh(); }, rv);
 
     const r4 = row('Zaman');
     this.pauseBtn = mk('Duraklat', () => { time.paused = !time.paused; this.refresh(); }, r4);
@@ -157,7 +164,7 @@ export class DebugPanel {
     if (this.isOpen) {
       const p = sim.p;
       this.stat.textContent =
-        `düşman ${p.enemies.count}/${p.enemies.cap} (hedef ${sim.cfg.enemies}) · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
+        `düşman ${p.enemies.count}/${p.enemies.cap} (hedef ${sim.cfg.waves ? Math.round(sim.wave.targetNow()) + ' dalga' : sim.cfg.enemies}) · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
         `seviye ${sim.level} (bekleyen kart ${sim.pendingLevelUps}) · öldürme ${sim.kills} · tick ${sim.tick}\n` +
         `halka ${sim.rings} · en iyi ×${sim.bestRing} · zincir ${sim.combo} (en iyi ${sim.bestCombo}) · iz ${sim.trail.length} nokta\n` +
         `silah ${sim.weapons.map((s) => `${sim.cfg.content.weapons[s.idx].name} ${s.level}`).join(', ') || 'yok'} · tecrübe ${sim.xp}/${sim.xpNeed} · taş ${p.gems.count}${extra ? '\n' + extra : ''}`;

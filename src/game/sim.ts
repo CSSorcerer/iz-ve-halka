@@ -6,11 +6,12 @@ import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
 import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, type Content, type WeaponDef, type StatusDef } from '../content';
+import { WaveDirector } from './waves';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
 
 export const PLAYER_SPEED = 260; // birim/sn
 export const PLAYER_R = 16;
-const ENEMY_R_MAX = 16;
+const ENEMY_R_MAX = 28; // elite dahil en büyük düşman yarıçapı (content: merge.maxRadius ≤ 28)
 const SEP_R = 26; // düşmanlar arası ayrılma yarıçapı
 const SPAWN_R0 = 700, SPAWN_R1 = 820; // görüş dışı halka
 const DESPAWN_R = 1150;
@@ -72,9 +73,11 @@ export interface SimConfig {
   simpleRing: boolean;
   /** Başlangıç silahları (WeaponDef.id). İçerikte olmayan id sessizce atlanır. */
   weapons: readonly string[];
+  /** Dalga yöneticisi: açıkken düşmanlar `content.waves`'e göre çağrılır (`enemies` hedefi yok sayılır). */
+  waves: boolean;
 }
 
-export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, weapons: START_WEAPONS };
+export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, weapons: START_WEAPONS, waves: false };
 
 export class Sim {
   readonly cfg: SimConfig;
@@ -96,6 +99,8 @@ export class Sim {
   /** Toplanan taş (birleşmiş taş tek sayılır) ve kritik vuruş sayısı. */
   gemsCollected = 0;
   crits = 0;
+  /** Dalga yöneticisi (cfg.waves kapalıyken de vardır, çalışmaz). */
+  readonly wave: WaveDirector;
   /** Sahip olunan silahlar. */
   readonly weapons: WeaponSlot[] = [];
   /** Kaynağa göre toplam hasar: [0..silah sayısı-1] silahlar, son eleman halka (run sonu ekranı S13). */
@@ -141,7 +146,6 @@ export class Sim {
   /** Düşman türü × hasar tipi → direnç; türe göre zırh ve tecrübe (tanımlardan önceden hesaplanır). */
   private readonly resist: Float32Array;
   private readonly armor: Float32Array;
-  private readonly xpOf: Float32Array;
   /** Silah sırası → hasar tipi / durum etkisi sırası (-1 yok). */
   private readonly wType: Uint8Array;
   private readonly wStatus: Int8Array;
@@ -159,12 +163,12 @@ export class Sim {
     this.rng = new Rng(this.cfg.seed);
     this.fx = this.rng.fork('fx');
     this.p = createPools();
+    this.wave = new WaveDirector(this);
     this.weights = Float64Array.from(this.cfg.content.enemies, (d) => d.weight);
     this.moving = [this.p.enemies, this.p.bullets, this.p.particles, this.p.gems];
     const ct = this.cfg.content, nt = DAMAGE_TYPES.length;
     this.resist = new Float32Array(ct.enemies.length * nt);
     this.armor = Float32Array.from(ct.enemies, (d) => d.armor ?? 0);
-    this.xpOf = Float32Array.from(ct.enemies, (d) => d.xp ?? 1);
     ct.enemies.forEach((d, k) => DAMAGE_TYPES.forEach((t, ti) => { this.resist[k * nt + ti] = d.resist?.[t] ?? 0; }));
     this.wType = Uint8Array.from(ct.weapons, (w) => DAMAGE_TYPES.indexOf(w.dmgType));
     this.wStatus = Int8Array.from(ct.weapons, (w) => (w.status ? STATUS_KINDS.indexOf(w.status.kind) : -1));
@@ -241,6 +245,7 @@ export class Sim {
     this.spawnEnemies();
     const e = this.p.enemies;
     this.grid.build(e.c.x, e.c.y, e.count);
+    if (this.cfg.waves) this.wave.merge(dt);
     if (this.ringPending) this.resolveRing();
     this.moveEnemies(dt);
     this.fire(dt);
@@ -307,11 +312,13 @@ export class Sim {
   }
 
   /** Düşman alanlarını içerik tanımından doldurur. */
-  private initEnemy(i: number, kind: number) {
+  private initEnemy(i: number, kind: number, hpMult = 1) {
     const c = this.p.enemies.c, d = this.cfg.content.enemies[kind];
     c.kind[i] = kind;
+    c.elite[i] = 0;
+    c.xp[i] = d.xp ?? 1;
     c.r[i] = d.radius;
-    c.hp[i] = d.hp;
+    c.hp[i] = d.hp * hpMult;
     c.speed[i] = this.rng.range(d.speedMin, d.speedMax);
     c.hit[i] = 0;
     c.burnT[i] = c.slowT[i] = c.stunT[i] = c.pullT[i] = c.weakT[i] = 0;
@@ -353,7 +360,18 @@ export class Sim {
   }
 
   /** Görüş dışındaki halkada (oyuncu yönüne ağırlıklı) konum seçer. */
-  private ringPos(out: { x: number; y: number }) {
+  /** Belirli konumda düşman çağırır (dalga yöneticisi). Havuz doluysa false. */
+  spawnEnemy(kind: number, x: number, y: number, hpMult = 1): boolean {
+    const e = this.p.enemies, i = e.spawn();
+    if (i < 0) return false;
+    const c = e.c;
+    c.x[i] = c.px[i] = x; c.y[i] = c.py[i] = y;
+    this.initEnemy(i, kind, hpMult);
+    return true;
+  }
+
+  /** Görüş dışındaki halkada (oyuncu yönüne ağırlıklı) konum seçer. */
+  ringPos(out: { x: number; y: number }) {
     const pl = this.player, rng = this.rng;
     let a = rng.angle();
     const sp = Math.hypot(pl.vx, pl.vy);
@@ -362,9 +380,10 @@ export class Sim {
     out.x = pl.x + Math.cos(a) * d;
     out.y = pl.y + Math.sin(a) * d;
   }
-  private tmp = { x: 0, y: 0 };
+  readonly tmp = { x: 0, y: 0 };
 
   private spawnEnemies() {
+    if (this.cfg.waves) { this.wave.update(1 / 60); return; }
     const e = this.p.enemies, c = e.c, rng = this.rng;
     let budget = 40; // tick başına en fazla (ani sıçrama olmasın)
     while (e.count < this.cfg.enemies && budget-- > 0) {
@@ -663,7 +682,7 @@ export class Sim {
     if (c.hp[j] <= 0) {
       e.kill(j);
       this.kills++;
-      this.dropGem(c.x[j], c.y[j], this.xpOf[kind]);
+      this.dropGem(c.x[j], c.y[j], c.xp[j] > 0 ? c.xp[j] : (this.cfg.content.enemies[kind].xp ?? 1));
       this.burst(c.x[j], c.y[j], 10, this.cfg.content.enemies[kind].color, 220, 0.55);
     }
     return d;
@@ -755,7 +774,7 @@ export class Sim {
     }
   }
 
-  private burst(x: number, y: number, n: number, color: number, speed: number, life: number) {
+  burst(x: number, y: number, n: number, color: number, speed: number, life: number) {
     const p = this.p.particles, c = p.c, fx = this.fx;
     for (let k = 0; k < n; k++) {
       const i = p.spawn();

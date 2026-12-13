@@ -95,3 +95,17 @@ Son testte telefonda değerlendir; beğenmezsen `src/content/ring.ts` değerleri
 - Otomatik döngü mü, elle seçim mi daha iyi? (Elle seçim için göstergeye dokun.) Zincir penceresi 3 sn, +%15/halka, tavan ×2,5: zincir kurmak çok kolay/zor gelirse `comboWindow/comboStep/comboMax`.
 - Element güçleri (hasar çarpanı ve durum süreleri) kaba tahmin; denge S14'te.
 - Sonraki: S10 (Sonnet / medium): dalga yöneticisi, ilk 4 düşman tipi, formasyonlar, düşman tavanı ve elite birleşme.
+
+## S10 (dalga yöneticisi, formasyonlar, tavan, elite birleşme)
+- Yapıldı: `content/waves.ts` (tek kayıt: tavan 420, 7 evre, 7 formasyon, birleşme ayarı, dakikada +%22 can), `game/waves.ts` (`WaveDirector`: evreler arası doğrusal hedef sayı + karışım, saniyede en çok 90 tek çağrı, formasyonlar, elite birleşme). Sim: `cfg.waves` (varsayılan kapalı; oyunda açık, `?n=` veya `?waves=0` ile yük testi kipine döner), `spawnEnemy`, düşman başına `elite` ve `xp` alanları. 4. düşman: **Sürü** (küçük, hızlı, ağırlık 0: yalnız dalgalarda ve formasyonlarda).
+- Formasyonlar (görüş dışı, 760 birim): küme, çember (oyuncuyu çevreler), duvar, kıskaç (iki yandan duvar). Tavan doluysa formasyon 3 sn sonra yeniden denenir.
+- Elite birleşme: canlı sayı tavanın %85'ini aşınca, her 1,5 sn'de en çok 3 kez; oyuncudan ≥380 uzakta, 70 birim içindeki aynı türden 6 düşman tek elite olur (can toplamının %80'i, yarıçap ×1,7 en çok 28, hız ×0,9, tecrübe toplanır). Elite soluk altın renkte.
+- Test: 100 test geçiyor (+9 `waves.test.ts`: içerik denetimi, hedef/tavan, can çarpanı, her formasyon, elite can/tecrübe korunumu, dalgalı bot determinizmi), build temiz, Playwright'ta hatasız. 10 dk bot (dalgalı): tick ort 0,09 ms, maks 1,3 ms, tepe 393 düşman, 77 formasyon, 11 elite, havuz reddi yok, hata yok. Actions'taki 10 dk bot artık dalgalı çalışır.
+- Eksik: oyuncu hasar almıyor/ölmüyor (S13), bosslar (S12), yılan sürüsü ve elit + muhafız formasyonu (S22/S23), harita başına dalga tablosu (S27), "5 dk hızlı mod" (sonra). Ses/uyarı yok.
+- Dikkat: `ENEMY_R_MAX` 28'e çıktı (elite yarıçapı). Elite ızgara/halka testinde merkez noktasıyla sayılır. Debug panelinde "Dalga yöneticisi" satırı: aç/kapa, +30/60/120 sn ileri sar, sıfırla; "Hedef düşman sayısı" düğmeleri dalgayı kapatır.
+
+### KULLANICI ONAYI BEKLİYOR (S10: "10 dakikalık akış, zorluk artıyor")
+Son testte telefonda değerlendir; değerler `src/content/waves.ts`'te:
+- Akış tempo/yoğunluk: hedef sayılar (18→360), formasyon sıklığı, dakikada +%22 can. Çok kolay/zor gelirse `phases[].target`, `formations[].every`, `hpPerMin`.
+- Elite birleşme tavana yakın olduğu için ilk dakikalarda görünmez (en fazla 6. evrede). Daha erken görmek için `merge.at` düşürülür. Denge S14'te.
+

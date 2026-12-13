@@ -19,6 +19,10 @@ export const ENEMY = {
   r: 'f32', hp: 'f32', speed: 'f32',
   hit: 'f32', // vurulma flaşı (sn)
   kind: 'u8',
+  /** 1 = elite (birleşmiş düşman). */
+  elite: 'u8',
+  /** Öldüğünde düşen tecrübe. */
+  xp: 'f32',
   // Durum etkileri (kalan süre sn; 0 = yok)
   burnT: 'f32', burnDps: 'f32', burnSrc: 'u8',
   slowT: 'f32', slow: 'f32',

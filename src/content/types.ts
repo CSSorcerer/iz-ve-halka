@@ -161,8 +161,65 @@ export interface ProgressionDef {
   critMult: number;
 }
 
+/** Formasyon türleri: cluster = tek küme, ring = oyuncuyu çevreleyen çember, wall = dik duvar, pincer = iki yandan kıskaç. */
+export const FORMATION_KINDS = ['cluster', 'ring', 'wall', 'pincer'] as const;
+export type FormationKind = (typeof FORMATION_KINDS)[number];
+
+/** Zamanlanmış formasyon: `from` sn'den sonra yaklaşık `every` sn'de bir `count` düşmanı birlikte çağırır. */
+export interface FormationDef {
+  kind: FormationKind;
+  /** EnemyDef.id */
+  enemy: string;
+  count: number;
+  every: number;
+  from: number;
+}
+
+/** Dalga evresi: `from` sn'den itibaren geçerli. Hedef düşman sayısı ve karışım evreler arasında doğrusal geçer. */
+export interface WavePhaseDef {
+  from: number;
+  /** Bu evrenin başındaki hedef canlı düşman sayısı (sonraki evreye doğru artar/azalır). */
+  target: number;
+  /** Tek tek çağrılan düşman karışımı (EnemyDef.id → ağırlık). */
+  mix: Readonly<Record<string, number>>;
+}
+
+/** Elite birleşme: düşman sayısı tavana yaklaşınca yakın aynı tür düşmanlar tek güçlü düşmana dönüşür. */
+export interface EliteMergeDef {
+  /** Doluluk oranı (tavana göre) bu değeri geçince birleşme denenir. */
+  at: number;
+  /** Denemeler arası süre (sn). */
+  every: number;
+  /** Bir geçişte en çok kaç elite oluşur. */
+  perPass: number;
+  /** Birleşen düşman sayısı (elite dahil) ve toplama yarıçapı. */
+  count: number;
+  radius: number;
+  /** Oyuncudan en az bu kadar uzaktakiler birleşir (ekranda göz önünde olmasın). */
+  minDist: number;
+  /** Elite: toplam canın bu oranı, yarıçap çarpanı (en çok `maxRadius`), hız çarpanı. Tecrübe toplanır. */
+  hpKeep: number;
+  radiusMult: number;
+  maxRadius: number;
+  speedMult: number;
+}
+
+/** Dalga yöneticisi ayarları (tek kayıt). */
+export interface WaveDef {
+  /** Canlı düşman tavanı (≤ havuz kapasitesi). */
+  cap: number;
+  /** Tek düşman çağırma hızı üst sınırı (düşman/sn). */
+  spawnPerSec: number;
+  /** Dakika başına düşman canı artışı (0,25 = her dakika +%25). */
+  hpPerMin: number;
+  phases: readonly WavePhaseDef[];
+  formations: readonly FormationDef[];
+  merge: EliteMergeDef;
+}
+
 export interface Content {
   ring: RingDef;
+  waves: WaveDef;
   progression: ProgressionDef;
   enemies: readonly EnemyDef[];
   weapons: readonly WeaponDef[];

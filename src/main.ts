@@ -14,13 +14,14 @@ import { validateContent } from './content';
 /** Görüş: kısa kenar her zaman bu kadar dünya birimi gösterir (dikey/yatayda aynı his). */
 const VIEW_SHORT = 640;
 
-/** URL ayarları: ?seed=42&n=400&b=500&trails=0 (b = yük testi ateşi, varsayılan kapalı; silahlar otomatik) */
+/** URL ayarları: ?seed=42&n=400&b=500&trails=0 (b = yük testi ateşi, varsayılan kapalı; silahlar otomatik).
+ * `n` verilirse dalga yöneticisi kapalı, sabit hedef sayılı yük testi; `waves=0` da dalgayı kapatır. */
 function simConfigFromUrl() {
   const q = new URLSearchParams(location.search);
   const num = (k: string, d: number) => { const v = Number(q.get(k)); return q.has(k) && Number.isFinite(v) ? v : d; };
   const seedParam = q.get('seed');
   const seed = seedParam ? (Number.isFinite(Number(seedParam)) ? Number(seedParam) : seedParam) : (Math.random() * 1e9) | 0;
-  return { seed, enemies: Math.min(512, num('n', 400)), bulletsPerSec: num('b', 0), trails: q.get('trails') !== '0' };
+  return { seed, enemies: Math.min(512, num('n', 400)), bulletsPerSec: num('b', 0), trails: q.get('trails') !== '0', waves: !q.has('n') && q.get('waves') !== '0' };
 }
 
 function safeInsets() {
@@ -256,8 +257,9 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S09\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S10\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
+          (sim.cfg.waves ? `dalga ${Math.floor(sim.wave.t / 60)}:${String(Math.floor(sim.wave.t % 60)).padStart(2, '0')} · evre ${sim.wave.phase + 1} · hedef ${Math.round(sim.wave.targetNow())} · elite ${sim.wave.elites}\n` : '') +
           `seviye ${sim.level} · tecrübe ${sim.xp}/${sim.xpNeed} · taş ${p.gems.count} · kritik ${sim.crits}\n` +
           `tohum ${sim.rng.seedValue}${time.paused ? ' · DURAKLADI' : time.speed !== 1 ? ` · ${time.speed}x` : ''}${sim.god ? ' · ÖLÜMSÜZ' : ''}`;
         if (debug.isOpen) debug.refresh();
