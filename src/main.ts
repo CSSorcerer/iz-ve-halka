@@ -5,6 +5,8 @@ import { SimView } from './game/view';
 import { FpsMeter } from './core/fps';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
+import { TimeScale } from './core/timescale';
+import { DebugPanel } from './ui/debug';
 
 /** Görüş: kısa kenar her zaman bu kadar dünya birimi gösterir (dikey/yatayda aynı his). */
 const VIEW_SHORT = 640;
@@ -105,6 +107,12 @@ async function boot() {
   const camera = new Camera();
   camera.snap(0, 0);
 
+  const time = new TimeScale();
+  const debug = new DebugPanel(sim, time, { onResetCamera: () => camera.snap(0, 0) });
+  fps.eventMode = 'static';
+  fps.hitArea = { contains: (x: number, y: number) => x > -12 && x < 260 && y > -12 && y < 60 };
+  fps.on('pointertap', (e) => { e.stopPropagation(); debug.registerTap(); });
+
   const placeGrid = (cx: number, cy: number) => {
     // Sonsuz hissi: kamerayı izleyen döşeme, desen dünyaya sabit
     const { width: w, height: h } = app.screen;
@@ -126,7 +134,8 @@ async function boot() {
         ix = kx / kl; iy = ky / kl;
       }
       const t0 = performance.now();
-      sim.step(dt, ix, iy);
+      const n = time.steps(); // debug: duraklatma / hız
+      for (let k = 0; k < n; k++) sim.step(dt, ix, iy);
       simMs = simMs * 0.95 + (performance.now() - t0) * 0.05;
       const pl = sim.player;
       camera.update(dt, pl.x + pl.vx * 0.15, pl.y + pl.vy * 0.15); // hareket yönüne hafif öne bak
@@ -149,9 +158,10 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S03\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S04\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
-          `tohum ${sim.rng.seedValue}`;
+          `tohum ${sim.rng.seedValue}${time.paused ? ' · DURAKLADI' : time.speed !== 1 ? ` · ${time.speed}x` : ''}${sim.god ? ' · ÖLÜMSÜZ' : ''}`;
+        if (debug.isOpen) debug.refresh();
       }
       app.render();
       drawMs = drawMs * 0.95 + (performance.now() - r0) * 0.05;

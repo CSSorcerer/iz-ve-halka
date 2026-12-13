@@ -70,7 +70,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Ses motoru (Web Audio, ses havuzu, aynı anda çalan ses sınırı)
 - [ ] Kayıt sistemi (sürüm numaralı JSON)
 - [ ] **Veri odaklı içerik**: düşman, yetenek, harita tanımları ayrı dosyalarda, kod değiştirmeden denge ayarı yapılabilsin
-- [ ] Debug paneli: FPS, varlık sayısı, ölümsüzlük, seviye atlatma, düşman çağırma, zaman hızlandırma
+- [x] Debug paneli: FPS, varlık sayısı, ölümsüzlük, seviye atlatma, düşman çağırma, zaman hızlandırma
 - [x] GitHub Actions: test, derleme, GitHub Pages yayını
 - [ ] **Bot oyuncu testi**: oyunu 10 dakika otomatik oynayıp hata ve FPS raporu çıkaran script
 

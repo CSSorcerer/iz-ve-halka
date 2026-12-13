@@ -32,6 +32,12 @@
 - **Çizim:** havuz başına bir `ParticleContainer` (tek doku, tek draw call); Particle nesneleri baştan ayrılır. Renk `packColor` ile doğrudan yazılır. Zemin ızgarası TilingSprite. HUD yazısı saniyede ~4 güncellenir (Text pahalı).
 - Sonraki: S04 (Sonnet / medium): debug paneli.
 
+## S04 (debug paneli)
+- Yapıldı: `ui/debug.ts` DOM paneli (ölümsüzlük, seviye atlat, düşman çağır/sil, hedef sayı, duraklat/1 adım/0,25x–8x hız, canlı sayılar). `core/timescale.ts` hız/duraklatma. Sim'e debug kancaları: `god`, `level`, `pendingLevelUps`, `debugSpawn/ClearEnemies/LevelUp`. 38 test geçiyor, build temiz, Playwright ile panel doğrulandı.
+- Açma: sağ üstte "DBG" düğmesi, `?debug=1`, FPS yazısına 3 hızlı dokunma, klavyede ` tuşu.
+- Eksik: `god` ve `pendingLevelUps` henüz hiçbir sistem tarafından okunmuyor (hasar S08, kartlar S11 bağlayacak). Debug paneli yayın sürümünde de açık kalıyor (tek kullanıcı, sorun değil).
+- Sonraki: S05 (Sonnet / medium): veri odaklı içerik + kayıt sistemi.
+
 ## OTOMATİK ZİNCİR MODU (kullanıcı kararı, 2026-12-13)
 - Kullanıcı telefonda denemeyi EN SON, tüm maddeler bitince yapacak. Ara oturumlarda test/geri bildirim beklenmez, "telefonda test et" adımı atlanır.
 - Her oturum: kendi kapsamını yap, testleri/derlemeyi çalıştır (npm test, npm run build), maddeleri [x] yap, devir notu yaz, main'e push et.

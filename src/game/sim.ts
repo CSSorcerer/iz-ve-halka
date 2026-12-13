@@ -34,6 +34,12 @@ export class Sim {
   readonly grid = new SpatialGrid(48, CAP.enemies);
   tick = 0;
   kills = 0;
+  /** Debug: ölümsüzlük (hasar sistemi S08'de gelince okunacak). */
+  god = false;
+  /** Seviye (S11'de gerçek tecrübe sistemine bağlanacak). */
+  level = 1;
+  /** Bekleyen seviye atlama kartı seçimi sayısı (S11 tüketecek). */
+  pendingLevelUps = 0;
   player = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0 };
   private fireAcc = 0;
   private fireAngle = 0;
@@ -62,6 +68,40 @@ export class Sim {
     this.p.enemies.flush();
     this.p.bullets.flush();
     this.p.particles.flush();
+  }
+
+  // ---- debug kancaları (debug panelinden çağrılır) ----
+
+  /** n düşmanı oyuncunun çevresindeki halkada hemen çağırır; gerçekten eklenen sayıyı döndürür. */
+  debugSpawn(n: number, kind = -1): number {
+    const e = this.p.enemies, c = e.c, rng = this.rng;
+    let added = 0;
+    for (; added < n; added++) {
+      const i = e.spawn();
+      if (i < 0) break;
+      this.ringPos(this.tmp);
+      c.x[i] = c.px[i] = this.tmp.x;
+      c.y[i] = c.py[i] = this.tmp.y;
+      const k = kind >= 0 ? kind : rng.int(0, 2);
+      c.kind[i] = k;
+      c.r[i] = k === 2 ? 16 : 11;
+      c.hp[i] = k === 2 ? 6 : 3;
+      c.speed[i] = k === 1 ? rng.range(120, 150) : rng.range(65, 100);
+    }
+    return added;
+  }
+
+  /** Tüm düşmanları siler (hedef sayı 0 değilse yeniden dolar). */
+  debugClearEnemies() {
+    const e = this.p.enemies;
+    for (let i = 0; i < e.count; i++) e.kill(i);
+    e.flush();
+  }
+
+  /** Seviye atlatır: seviyeyi artırır, kart seçimi sırasına ekler. */
+  debugLevelUp() {
+    this.level++;
+    this.pendingLevelUps++;
   }
 
   // ---- sistemler ----

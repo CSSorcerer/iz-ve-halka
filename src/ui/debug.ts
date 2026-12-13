@@ -1,0 +1,128 @@
+/**
+ * Debug paneli (DOM). Açma: ?debug=1, sol üstteki FPS yazısına 3 kez hızlı dokunma,
+ * sağ üstteki küçük "DBG" düğmesi ya da klavyede ` (backtick) tuşu.
+ * Oyun mantığına yalnızca Sim'in debug kancaları ve TimeScale üzerinden dokunur.
+ */
+import type { Sim } from '../game/sim';
+import type { TimeScale } from '../core/timescale';
+
+const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
+const CSS = `
+#dbg-btn{position:fixed;z-index:20;right:calc(56px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));
+  font:600 12px system-ui,sans-serif;color:#b9b1d8;background:rgba(14,12,26,.7);border:1px solid #3a3360;border-radius:8px;padding:8px 10px;touch-action:manipulation}
+#dbg{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;box-sizing:border-box;
+  padding:10px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+  background:rgba(14,12,26,.94);border-top:1px solid #3a3360;color:#e8e4ff;font:13px system-ui,sans-serif;display:none;touch-action:pan-y}
+#dbg.open{display:block}
+#dbg .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+#dbg .lbl{width:100%;font-size:11px;color:#8a82b0;text-transform:uppercase;letter-spacing:.06em}
+#dbg button{font:inherit;color:#f6f3ff;background:#2a2450;border:1px solid #4a4280;border-radius:8px;padding:10px 12px;min-height:40px;touch-action:manipulation}
+#dbg button.on{background:#ff6b35;border-color:#ff6b35;color:#16101f}
+#dbg .stat{font:12px ui-monospace,monospace;color:#b9b1d8;white-space:pre-wrap}
+`;
+
+export class DebugPanel {
+  readonly el: HTMLDivElement;
+  private readonly stat: HTMLDivElement;
+  private readonly godBtn: HTMLButtonElement;
+  private readonly pauseBtn: HTMLButtonElement;
+  private readonly speedBtns: HTMLButtonElement[] = [];
+  private lastTap = [0, 0];
+
+  constructor(private sim: Sim, private time: TimeScale, opts: { onResetCamera?: () => void } = {}) {
+    const st = document.createElement('style');
+    st.textContent = CSS;
+    document.head.appendChild(st);
+
+    const btn = document.createElement('button');
+    btn.id = 'dbg-btn';
+    btn.textContent = 'DBG';
+    btn.addEventListener('click', () => this.toggle());
+    document.body.appendChild(btn);
+
+    this.el = document.createElement('div');
+    this.el.id = 'dbg';
+    this.el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    document.body.appendChild(this.el);
+
+    this.stat = document.createElement('div');
+    this.stat.className = 'stat';
+    this.el.appendChild(this.stat);
+
+    const mk = (label: string, fn: () => void, parent: HTMLElement) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.addEventListener('click', fn);
+      parent.appendChild(b);
+      return b;
+    };
+    const row = (title: string) => {
+      const r = document.createElement('div');
+      r.className = 'row';
+      const l = document.createElement('div');
+      l.className = 'lbl';
+      l.textContent = title;
+      r.appendChild(l);
+      this.el.appendChild(r);
+      return r;
+    };
+
+    const r1 = row('Oyuncu');
+    this.godBtn = mk('Ölümsüz: kapalı', () => { sim.god = !sim.god; this.refresh(); }, r1);
+    mk('Seviye atlat', () => { sim.debugLevelUp(); this.refresh(); }, r1);
+    mk('Merkeze dön', () => { sim.player.x = sim.player.px = 0; sim.player.y = sim.player.py = 0; opts.onResetCamera?.(); }, r1);
+
+    const r2 = row('Düşman çağır');
+    for (const n of [10, 50, 100]) mk(`+${n}`, () => { sim.debugSpawn(n); this.refresh(); }, r2);
+    mk('Hızlı +20', () => sim.debugSpawn(20, 1), r2);
+    mk('Tank +10', () => sim.debugSpawn(10, 2), r2);
+    mk('Hepsini sil', () => { sim.debugClearEnemies(); this.refresh(); }, r2);
+
+    const r3 = row('Hedef düşman sayısı');
+    for (const n of [0, 100, 200, 400, 512]) mk(String(n), () => { sim.cfg.enemies = n; this.refresh(); }, r3);
+
+    const r4 = row('Zaman');
+    this.pauseBtn = mk('Duraklat', () => { time.paused = !time.paused; this.refresh(); }, r4);
+    mk('1 adım', () => { time.paused = true; time.requestStep(); this.refresh(); }, r4);
+    for (const s of SPEEDS) {
+      const b = mk(`${s}x`, () => { time.speed = s; this.refresh(); }, r4);
+      this.speedBtns.push(b);
+    }
+
+    const r5 = row('Kapat');
+    mk('Paneli kapat', () => this.toggle(false), r5);
+
+    window.addEventListener('keydown', (e) => { if (e.key === '`') this.toggle(); });
+    if (new URLSearchParams(location.search).get('debug') === '1') this.toggle(true);
+    this.refresh();
+  }
+
+  get isOpen() { return this.el.classList.contains('open'); }
+  toggle(force?: boolean) {
+    this.el.classList.toggle('open', force ?? !this.isOpen);
+    this.refresh();
+  }
+
+  /** Sol üstteki yazıya üç hızlı dokunma paneli açar. */
+  registerTap(now = performance.now()) {
+    const t = this.lastTap;
+    if (now - t[0] < 700) this.toggle();
+    t[0] = t[1]; t[1] = now;
+  }
+
+  /** Düğme durumlarını ve canlı sayıları yeniler (panel açıkken saniyede birkaç kez). */
+  refresh(extra = '') {
+    const { sim, time } = this;
+    this.godBtn.textContent = `Ölümsüz: ${sim.god ? 'açık' : 'kapalı'}`;
+    this.godBtn.classList.toggle('on', sim.god);
+    this.pauseBtn.textContent = time.paused ? 'Devam' : 'Duraklat';
+    this.pauseBtn.classList.toggle('on', time.paused);
+    SPEEDS.forEach((s, i) => this.speedBtns[i].classList.toggle('on', s === time.speed));
+    if (this.isOpen) {
+      const p = sim.p;
+      this.stat.textContent =
+        `düşman ${p.enemies.count}/${p.enemies.cap} (hedef ${sim.cfg.enemies}) · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
+        `seviye ${sim.level} (bekleyen kart ${sim.pendingLevelUps}) · öldürme ${sim.kills} · tick ${sim.tick}${extra ? '\n' + extra : ''}`;
+    }
+  }
+}

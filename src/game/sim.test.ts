@@ -50,3 +50,24 @@ describe('sim', () => {
     expect(ms).toBeLessThan(8); // CI için geniş sınır; masaüstünde ~1 ms beklenir
   });
 });
+
+describe('debug kancaları', () => {
+  it('debugSpawn düşman ekler, tavanda durur', () => {
+    const s = new Sim({ seed: 1, enemies: 0, bulletsPerSec: 0 });
+    expect(s.debugSpawn(50)).toBe(50);
+    expect(s.p.enemies.count).toBe(50);
+    expect(s.debugSpawn(100000)).toBe(s.p.enemies.cap - 50);
+  });
+  it('debugClearEnemies hepsini siler', () => {
+    const s = new Sim({ seed: 1, enemies: 0, bulletsPerSec: 0 });
+    s.debugSpawn(30);
+    s.debugClearEnemies();
+    expect(s.p.enemies.count).toBe(0);
+  });
+  it('debugLevelUp seviye ve bekleyen sayacı artırır', () => {
+    const s = new Sim({ seed: 1, enemies: 0, bulletsPerSec: 0 });
+    s.debugLevelUp(); s.debugLevelUp();
+    expect(s.level).toBe(3);
+    expect(s.pendingLevelUps).toBe(2);
+  });
+});
