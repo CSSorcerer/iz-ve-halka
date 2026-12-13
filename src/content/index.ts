@@ -1,14 +1,15 @@
 import { ENEMIES } from './enemies';
-import { WEAPONS } from './weapons';
+import { WEAPONS, START_WEAPONS } from './weapons';
+import { PROGRESSION } from './progression';
 import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
 import { RING } from './ring';
-import type { Content } from './types';
+import { DAMAGE_TYPES, STATUS_KINDS, type Content } from './types';
 
 export * from './types';
-export { ENEMIES, WEAPONS, ABILITIES, MAPS, RING };
+export { ENEMIES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, PROGRESSION };
 
-export const CONTENT: Content = { ring: RING, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
+export const CONTENT: Content = { ring: RING, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
 
 /** Tanımları denetler; hata metinlerini döndürür (boş = geçerli). Test ve açılışta kullanılır. */
 export function validateContent(c: Content = CONTENT): string[] {
@@ -33,10 +34,32 @@ export function validateContent(c: Content = CONTENT): string[] {
     if (!(e.weight >= 0)) errs.push(`düşman ${e.id}: ağırlık < 0`);
   }
   if (c.enemies.length && !(totalW > 0)) errs.push('düşman: toplam ağırlık 0');
-  for (const w of c.weapons) {
-    if (!(w.rate > 0 && w.speed > 0 && w.life > 0 && w.dmg > 0 && w.radius > 0)) errs.push(`silah ${w.id}: sayısal alanlar > 0 olmalı`);
-    if (!(w.maxLevel >= 1)) errs.push(`silah ${w.id}: maxLevel >= 1`);
+  for (const e of c.enemies) {
+    if (!((e.armor ?? 0) >= 0)) errs.push(`düşman ${e.id}: zırh < 0`);
+    if (!((e.xp ?? 1) >= 0)) errs.push(`düşman ${e.id}: xp < 0`);
+    for (const [t, v] of Object.entries(e.resist ?? {})) {
+      if (!(DAMAGE_TYPES as readonly string[]).includes(t)) errs.push(`düşman ${e.id}: bilinmeyen direnç "${t}"`);
+      if (!(v! <= 0.9 && v! >= -2)) errs.push(`düşman ${e.id}: direnç ${t} -2..0,9 olmalı`);
+    }
   }
+  if (c.weapons.length > 254) errs.push('silah: en fazla 254 tür (u8)');
+  for (const w of c.weapons) {
+    if (!(w.rate > 0 && w.life > 0 && w.dmg > 0)) errs.push(`silah ${w.id}: sayısal alanlar > 0 olmalı`);
+    if ((w.behavior === 'aim' || w.behavior === 'loadtest') && !(w.speed > 0 && w.radius > 0)) errs.push(`silah ${w.id}: hız ve yarıçap > 0 olmalı`);
+    if (w.behavior === 'nova' && !(w.radius > 0)) errs.push(`silah ${w.id}: nova yarıçapı > 0 olmalı`);
+    if (w.behavior === 'chain' && !((w.chains ?? 0) >= 0 && (w.jump ?? 0) > 0)) errs.push(`silah ${w.id}: zincir sıçrama mesafesi > 0 olmalı`);
+    if ((w.behavior === 'aim' || w.behavior === 'chain') && !((w.range ?? 0) > 0)) errs.push(`silah ${w.id}: menzil > 0 olmalı`);
+    if (!(w.maxLevel >= 1)) errs.push(`silah ${w.id}: maxLevel >= 1`);
+    const cc = w.critChance ?? 0;
+    if (!(cc >= 0 && cc <= 1) || !((w.critMult ?? 1) >= 1)) errs.push(`silah ${w.id}: kritik şans 0–1, çarpan >= 1`);
+    const st = w.status;
+    if (st && (!(STATUS_KINDS as readonly string[]).includes(st.kind) || !(st.chance >= 0 && st.chance <= 1 && st.dur > 0 && st.power >= 0))) errs.push(`silah ${w.id}: durum etkisi geçersiz`);
+  }
+  const wById = new Set(c.weapons.filter((w) => w.behavior !== 'loadtest').map((w) => w.id));
+  for (const id of START_WEAPONS) if (!wById.has(id)) errs.push(`başlangıç silahı bilinmiyor: "${id}"`);
+  const pg = c.progression;
+  if (!(pg.xpBase > 0 && pg.xpLinear >= 0 && pg.xpQuad >= 0 && pg.magnetR > 0 && pg.gemSpeed > 0 && pg.mergeR >= 0 && pg.mergeAt > 0)) errs.push('ilerleme: sayısal alanlar geçersiz');
+  if (!(pg.critChance >= 0 && pg.critChance <= 1 && pg.critMult >= 1)) errs.push('ilerleme: kritik değerleri geçersiz');
   const r = c.ring;
   if (!(r.trailLife > 0 && r.pointStep > 0 && r.minArea > 0 && r.assistR >= 0 && r.assistRSimple >= r.assistR && r.hintR >= 0 && r.baseDamage >= 0 && r.perEnemyBonus >= 0)) errs.push('halka: sayısal alanlar geçersiz');
   if (!(r.minLoopPoints >= 3)) errs.push('halka: minLoopPoints >= 3 olmalı');

@@ -107,6 +107,14 @@ export class DebugPanel {
       sim.cfg.bulletsPerSec = v ? fireRate : 0;
     });
 
+    const rw = row('Silahlar');
+    for (const w of sim.cfg.content.weapons) {
+      if (w.behavior === 'loadtest') continue;
+      const b = mk('', () => { if (sim.hasWeapon(w.id)) sim.removeWeapon(w.id); else sim.addWeapon(w.id); this.refresh(); }, rw);
+      this.toggles.push(() => { const on = sim.hasWeapon(w.id); b.textContent = `${w.name}: ${on ? 'açık' : 'kapalı'}`; b.classList.toggle('on', on); });
+    }
+    mk('Seviye +1 (hepsi)', () => { for (const s of sim.weapons) sim.addWeapon(sim.cfg.content.weapons[s.idx].id); this.refresh(); }, rw);
+
     const r5 = row('Kapat');
     mk('Paneli kapat', () => this.toggle(false), r5);
 
@@ -142,7 +150,8 @@ export class DebugPanel {
       this.stat.textContent =
         `düşman ${p.enemies.count}/${p.enemies.cap} (hedef ${sim.cfg.enemies}) · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
         `seviye ${sim.level} (bekleyen kart ${sim.pendingLevelUps}) · öldürme ${sim.kills} · tick ${sim.tick}\n` +
-        `halka ${sim.rings} · en iyi ×${sim.bestRing} · iz ${sim.trail.length} nokta${extra ? '\n' + extra : ''}`;
+        `halka ${sim.rings} · en iyi ×${sim.bestRing} · iz ${sim.trail.length} nokta\n` +
+        `silah ${sim.weapons.map((s) => `${sim.cfg.content.weapons[s.idx].name} ${s.level}`).join(', ') || 'yok'} · tecrübe ${sim.xp}/${sim.xpNeed} · taş ${p.gems.count}${extra ? '\n' + extra : ''}`;
     }
   }
 }

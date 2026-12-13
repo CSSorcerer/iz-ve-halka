@@ -149,7 +149,7 @@ describe('halka simde', () => {
   }
 
   it('içerideki düşmanlar hasar alır, dışarıdakiler almaz; güç yakalanan sayıyla artar', () => {
-    const s = new Sim({ seed: 1, enemies: 0, bulletsPerSec: 0 });
+    const s = new Sim({ seed: 1, enemies: 0, bulletsPerSec: 0, weapons: [] });
     const R = 95;
     const inside = [put(s, 0, R, 1000), put(s, 30, R + 10, 1000), put(s, -25, R - 20, 1000)];
     const outside = [put(s, 0, -150, 1000), put(s, 400, 400, 1000)];
@@ -165,7 +165,7 @@ describe('halka simde', () => {
   });
   it('halka öldürür ve sayaçlar artar; deterministik', () => {
     const run = () => {
-      const s = new Sim({ seed: 9, enemies: 0, bulletsPerSec: 0 });
+      const s = new Sim({ seed: 9, enemies: 0, bulletsPerSec: 0, weapons: [] });
       for (let k = 0; k < 12; k++) put(s, Math.cos(k) * 40, 95 + Math.sin(k) * 40, 1);
       circleRun(s, 95, 200);
       return s;
@@ -177,7 +177,7 @@ describe('halka simde', () => {
     expect(a.checksum()).toBe(b.checksum());
   });
   it('ringMult halka gücünü çarpar', () => {
-    const s = new Sim({ seed: 1, enemies: 0, bulletsPerSec: 0 });
+    const s = new Sim({ seed: 1, enemies: 0, bulletsPerSec: 0, weapons: [] });
     s.ringMult = 2.5;
     put(s, 0, 95, 1000);
     circleRun(s, 95, 200);

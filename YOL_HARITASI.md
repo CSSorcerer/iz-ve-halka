@@ -96,12 +96,12 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] "Basit halka" modu (kapanma mesafesi daha geniş) (motor S07'de hazır, debug panelinde; ayar menüsü S17)
 
 ### Savaş
-- [ ] Otomatik silah sistemi (hedef seçimi, bekleme süresi, mermi davranışları)
-- [ ] Hasar tipleri: fiziksel, ateş, buz, şimşek, boşluk
-- [ ] Durum etkileri: yanma, donma, sersemleme, çekilme, zayıflama
-- [ ] Kritik vuruş, zırh, direnç
-- [ ] **Okunabilir hasar sayıları**: birleştirilmiş, büyük vuruş öne çıkan
-- [ ] Tecrübe taşları, mıknatıs, taş birleştirme
+- [x] Otomatik silah sistemi (hedef seçimi, bekleme süresi, mermi davranışları)
+- [x] Hasar tipleri: fiziksel, ateş, buz, şimşek, boşluk
+- [x] Durum etkileri: yanma, donma, sersemleme, çekilme, zayıflama
+- [x] Kritik vuruş, zırh, direnç
+- [ ] **Okunabilir hasar sayıları**: birleştirilmiş, büyük vuruş öne çıkan (S43; S08'de kritikte sarı kıvılcım var)
+- [x] Tecrübe taşları, mıknatıs, taş birleştirme
 
 ### Run akışı
 - [ ] Run süresi **10 dakika** (normal) ve 5 dakika (hızlı mod)

@@ -4,8 +4,9 @@
  * Sim durumuna dokunmaz, sadece okur.
  */
 import { Graphics, Particle, ParticleContainer, type Renderer, type Texture } from 'pixi.js';
-import type { Sim } from './sim';
+import { DMG_COLOR, FX_LINE, FX_NOVA, FX_SLOTS, WPN_LOADTEST, type Sim } from './sim';
 import { CAP } from './components';
+import { DAMAGE_TYPES } from '../content';
 
 /** RGB → Pixi parçacık rengi (BGR + alfa üst baytta). */
 function packColor(rgb: number, alpha: number): number {
@@ -40,10 +41,25 @@ function tex(renderer: Renderer, g: Graphics): Texture {
   return t;
 }
 
+/** Durum etkisi renkleri (düşman rengine karışır). */
+const TINT_FREEZE = 0x9fe8ff, TINT_BURN = 0xff8a3d, TINT_STUN = 0xfff36b, TINT_WEAK = 0xc08bff;
+const FX_LIFE = 0.22; // sn
+const DMG_INDEX: Record<string, number> = Object.fromEntries(DAMAGE_TYPES.map((t, i) => [t, i]));
+
+function mix(a: number, b: number, t: number): number {
+  const r = ((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * t);
+  const g = ((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * t);
+  const bl = (a & 255) + (((b & 255) - (a & 255)) * t);
+  return ((r & 255) << 16) | ((g & 255) << 8) | (bl & 255);
+}
+
 export class SimView {
   readonly enemies: Layer;
   readonly bullets: Layer;
   readonly particles: Layer;
+  readonly gems: Layer;
+  /** Şimşek çizgileri ve nova dalgaları (az sayıda, Graphics). */
+  readonly fx = new Graphics();
   /** Ölçek: doku yarıçapı → dünya yarıçapı */
   private readonly enemyTexR = 16;
 
@@ -55,13 +71,17 @@ export class SimView {
       .circle(0, 0, 6).fill({ color: 0xffe9a8, alpha: 0.35 })
       .circle(0, 0, 3.5).fill({ color: 0xffffff }));
     const partTex = tex(renderer, new Graphics().circle(0, 0, 3).fill({ color: 0xffffff }));
+    const gemTex = tex(renderer, new Graphics()
+      .poly([0, -7, 5, 0, 0, 7, -5, 0]).fill({ color: 0xffffff })
+      .poly([0, -7, 5, 0, 0, 7, -5, 0]).stroke({ width: 1.5, color: 0x0e0c1a, alpha: 0.6 }));
     this.particles = new Layer(partTex, CAP.particles, true, true);
+    this.gems = new Layer(gemTex, CAP.gems, true, true);
     this.enemies = new Layer(enemyTex, CAP.enemies, true, true);
-    this.bullets = new Layer(bulletTex, CAP.bullets, false, false);
+    this.bullets = new Layer(bulletTex, CAP.bullets, true, true);
   }
 
   /** Katmanları alttan üste sırayla ekle. */
-  get containers() { return [this.particles.pc, this.enemies.pc, this.bullets.pc]; }
+  get containers() { return [this.gems.pc, this.particles.pc, this.enemies.pc, this.bullets.pc, this.fx]; }
 
   sync(sim: Sim, a: number) {
     // Düşmanlar
@@ -73,17 +93,61 @@ export class SimView {
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
         p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
         p.scaleX = p.scaleY = c.r[i] * inv;
-        const base = enemies[c.kind[i]].color;
-        p.color = packColor(c.hit[i] > 0 ? 0xffffff : base, 1);
+        let col = enemies[c.kind[i]].color;
+        if (c.hit[i] > 0) col = 0xffffff;
+        else if (c.stunT[i] > 0) col = mix(col, TINT_STUN, 0.7);
+        else if (c.slowT[i] > 0) col = mix(col, TINT_FREEZE, 0.7);
+        else if (c.burnT[i] > 0) col = mix(col, TINT_BURN, 0.55);
+        else if (c.weakT[i] > 0) col = mix(col, TINT_WEAK, 0.5);
+        p.color = packColor(col, 1);
       }
     }
     // Mermiler
     {
-      const pool = sim.p.bullets, c = pool.c, ps = this.bullets.use(pool.count);
+      const pool = sim.p.bullets, c = pool.c, ps = this.bullets.use(pool.count), W = sim.cfg.content.weapons;
       for (let i = 0; i < pool.count; i++) {
         const p = ps[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
         p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
+        const wi = c.wpn[i];
+        p.scaleX = p.scaleY = Math.max(1, c.r[i] / 4);
+        p.color = packColor(wi === WPN_LOADTEST ? 0xffffff : DMG_COLOR[DMG_INDEX[W[wi].dmgType]], 1);
+      }
+    }
+    // Tecrübe taşları: değer büyüdükçe renk ve boy değişir
+    {
+      const pool = sim.p.gems, c = pool.c, ps = this.gems.use(pool.count);
+      const pulse = 0.85 + 0.15 * Math.sin(sim.tick * 0.15);
+      for (let i = 0; i < pool.count; i++) {
+        const p = ps[i];
+        p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
+        p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
+        const v = c.value[i];
+        p.scaleX = p.scaleY = (v >= 20 ? 1.9 : v >= 5 ? 1.45 : v >= 3 ? 1.15 : 0.9) * pulse;
+        p.color = packColor(v >= 20 ? 0xff6bd6 : v >= 5 ? 0x7dff8a : v >= 3 ? 0x5ad1ff : 0x7fb8ff, 1);
+      }
+    }
+    // Anlık efektler
+    {
+      const g = this.fx;
+      g.clear();
+      const now = sim.tick + a;
+      for (let k = 0; k < FX_SLOTS; k++) {
+        const age = (now - sim.fxTick[k]) / 60;
+        if (age < 0 || age > FX_LIFE) continue;
+        const t = 1 - age / FX_LIFE, col = sim.fxColor[k];
+        if (sim.fxKind[k] === FX_LINE) {
+          // Şimşek: ortası rastgele değil, sabit zikzak (titremesin diye tick'ten)
+          const x0 = sim.fxX0[k], y0 = sim.fxY0[k], x1 = sim.fxX1[k], y1 = sim.fxY1[k];
+          const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+          const j = 10 * (((sim.fxTick[k] * 7 + k) % 5) - 2) / 2;
+          g.moveTo(x0, y0).lineTo(x0 + dx * 0.33 + nx * j, y0 + dy * 0.33 + ny * j)
+            .lineTo(x0 + dx * 0.66 - nx * j, y0 + dy * 0.66 - ny * j).lineTo(x1, y1)
+            .stroke({ width: 4 * t + 1, color: col, alpha: t });
+        } else if (sim.fxKind[k] === FX_NOVA) {
+          const r = sim.fxX1[k] * (0.6 + 0.4 * (1 - t));
+          g.circle(sim.fxX0[k], sim.fxY0[k], r).fill({ color: col, alpha: 0.12 * t }).stroke({ width: 5 * t + 1, color: col, alpha: 0.8 * t });
+        }
       }
     }
     // Partiküller

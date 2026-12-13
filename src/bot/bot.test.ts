@@ -9,6 +9,8 @@ describe('bot oyuncu', () => {
     expect(a.checksum).toBe(b.checksum);
     expect(a.kills).toBeGreaterThan(0);
     expect(a.rings).toBeGreaterThan(5);
+    expect(a.level).toBeGreaterThan(1);
+    expect(a.gems).toBeGreaterThan(0);
     expect(a.avgTickMs).toBeLessThan(8);
   });
   // Tam 10 dk run: CI'da BOT_FULL=1 ile çalışır, rapor dosyaya yazılır.

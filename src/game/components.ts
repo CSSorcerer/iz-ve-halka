@@ -19,12 +19,24 @@ export const ENEMY = {
   r: 'f32', hp: 'f32', speed: 'f32',
   hit: 'f32', // vurulma flaşı (sn)
   kind: 'u8',
+  // Durum etkileri (kalan süre sn; 0 = yok)
+  burnT: 'f32', burnDps: 'f32', burnSrc: 'u8',
+  slowT: 'f32', slow: 'f32',
+  stunT: 'f32',
+  pullT: 'f32', pullX: 'f32', pullY: 'f32', pullV: 'f32',
+  weakT: 'f32', weak: 'f32',
 } as const;
 
 export const BULLET = {
   x: 'f32', y: 'f32', px: 'f32', py: 'f32',
   vx: 'f32', vy: 'f32',
   r: 'f32', life: 'f32', dmg: 'f32',
+  /** Silah sırası (WEAPONS); 255 = yük testi. */
+  wpn: 'u8',
+  /** Kalan delme hakkı. */
+  pierce: 'u8',
+  /** Son vurulan düşmanın handle'ı (aynı düşmanı art arda vurmasın). */
+  last: 'u32',
 } as const;
 
 export const PARTICLE = {
@@ -34,10 +46,10 @@ export const PARTICLE = {
   color: 'u32',
 } as const;
 
-/** Tecrübe taşı (S08'de kullanılacak). */
+/** Tecrübe taşı. mag = 1: mıknatısa yakalandı, oyuncuya uçuyor. v: uçuş hızı. */
 export const GEM = {
   x: 'f32', y: 'f32', px: 'f32', py: 'f32',
-  value: 'f32',
+  value: 'f32', mag: 'u8', v: 'f32',
 } as const;
 
 /** Uçan hasar yazısı (S08/S43'te kullanılacak). */

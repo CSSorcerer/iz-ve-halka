@@ -14,13 +14,13 @@ import { validateContent } from './content';
 /** Görüş: kısa kenar her zaman bu kadar dünya birimi gösterir (dikey/yatayda aynı his). */
 const VIEW_SHORT = 640;
 
-/** URL ayarları (yük testi): ?seed=42&n=400&b=500&trails=0 */
+/** URL ayarları: ?seed=42&n=400&b=500&trails=0 (b = yük testi ateşi, varsayılan kapalı; silahlar otomatik) */
 function simConfigFromUrl() {
   const q = new URLSearchParams(location.search);
   const num = (k: string, d: number) => { const v = Number(q.get(k)); return q.has(k) && Number.isFinite(v) ? v : d; };
   const seedParam = q.get('seed');
   const seed = seedParam ? (Number.isFinite(Number(seedParam)) ? Number(seedParam) : seedParam) : (Math.random() * 1e9) | 0;
-  return { seed, enemies: Math.min(512, num('n', 400)), bulletsPerSec: num('b', 500), trails: q.get('trails') !== '0' };
+  return { seed, enemies: Math.min(512, num('n', 400)), bulletsPerSec: num('b', 0), trails: q.get('trails') !== '0' };
 }
 
 function safeInsets() {
@@ -66,6 +66,13 @@ async function boot() {
   rings.showHint = save.data.settings.ringHint;
   world.addChild(grid, origin, rings.under, ...view.containers, player, rings.over);
 
+  // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
+  const xpBar = new Graphics();
+  const lvText = new Text({ text: 'Sv 1', style: { fill: '#f6f3ff', fontSize: 15, fontWeight: '800', fontFamily: 'system-ui, sans-serif', stroke: { color: '#0e0c1a', width: 4 } } });
+  lvText.anchor.set(0.5, 0);
+  ui.addChild(xpBar, lvText);
+  let shownLevel = 1, lvFlash = 0;
+
   const joyGfx = new Graphics();
   const fps = new Text({ text: 'FPS', style: { fill: '#b9b1d8', fontSize: 14, fontFamily: 'system-ui, sans-serif' } });
   ui.addChild(joyGfx, fps);
@@ -90,7 +97,8 @@ async function boot() {
     const { width: w, height: h } = app.screen;
     scale = Math.min(w, h) / VIEW_SHORT;
     world.scale.set(scale);
-    fps.position.set(12 + insets.left, 12 + insets.top);
+    fps.position.set(12 + insets.left, 36 + insets.top);
+    lvText.position.set(insets.left + (w - insets.left - insets.right) / 2, 10 + insets.top);
     fsBtn.position.set(w - 40 - insets.right, 8 + insets.top);
   };
   layout();
@@ -179,6 +187,17 @@ async function boot() {
         if (save.data.settings.vibration) try { navigator.vibrate?.(ev.caught >= 10 ? 40 : 15); } catch { /* destek yok */ }
         camera.addShake(ev.caught >= 10 ? 7 : ev.caught >= 3 ? 3 : 0);
       }
+      // Tecrübe çubuğu
+      if (sim.level !== shownLevel) { shownLevel = sim.level; lvFlash = 1; lvText.text = `Sv ${sim.level}`; }
+      lvFlash = Math.max(0, lvFlash - 0.03);
+      {
+        const x0 = insets.left, bw = w - insets.left - insets.right, y0 = insets.top;
+        const f = Math.min(1, sim.xp / sim.xpNeed);
+        xpBar.clear()
+          .rect(x0, y0, bw, 6).fill({ color: 0x1d1833, alpha: 0.9 })
+          .rect(x0, y0, bw * f, 6).fill({ color: lvFlash > 0 ? 0xffffff : 0x5ad1ff });
+        lvText.scale.set(1 + lvFlash * 0.5);
+      }
       joyGfx.clear();
       if (joy.active) {
         joyGfx.circle(joy.baseX, joy.baseY, joy.cfg.radius).stroke({ width: 3, color: 0xb9b1d8, alpha: 0.35 });
@@ -187,8 +206,9 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S07\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S08\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
+          `seviye ${sim.level} · tecrübe ${sim.xp}/${sim.xpNeed} · taş ${p.gems.count} · kritik ${sim.crits}\n` +
           `tohum ${sim.rng.seedValue}${time.paused ? ' · DURAKLADI' : time.speed !== 1 ? ` · ${time.speed}x` : ''}${sim.god ? ' · ÖLÜMSÜZ' : ''}`;
         if (debug.isOpen) debug.refresh();
       }

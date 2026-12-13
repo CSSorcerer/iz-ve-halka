@@ -11,18 +11,70 @@ export interface EnemyDef {
   speedMax: number;
   /** Rastgele çağırmada göreli ağırlık. */
   weight: number;
+  /** Düz zırh: doğrudan vuruştan düşülür (vuruşun en az %20'si geçer). Süreli hasarı etkilemez. */
+  armor?: number;
+  /** Hasar tipine göre direnç (0,25 = %25 az, -0,5 = %50 fazla). */
+  resist?: Partial<Record<DamageType, number>>;
+  /** Öldüğünde düşen tecrübe. */
+  xp?: number;
 }
+
+/** Hasar tipleri. Sıra = sim içindeki sayı (0 fiziksel ... 4 boşluk). */
+export const DAMAGE_TYPES = ['physical', 'fire', 'ice', 'lightning', 'void'] as const;
+export type DamageType = (typeof DAMAGE_TYPES)[number];
+
+/** Durum etkileri. burn: süreli hasar (power = hasar/sn), freeze: yavaşlatma (power = oran 0–1, ≥0,95 tam donma),
+ * stun: hareketsiz, pull: vuruş noktasına çekilme (power = birim/sn), weaken: alınan hasar +power oranı. */
+export const STATUS_KINDS = ['burn', 'freeze', 'stun', 'pull', 'weaken'] as const;
+export type StatusKind = (typeof STATUS_KINDS)[number];
+
+export interface StatusDef {
+  kind: StatusKind;
+  /** Uygulanma şansı (0–1). */
+  chance: number;
+  /** Süre (sn). */
+  dur: number;
+  power: number;
+}
+
+/**
+ * Mermi davranışları:
+ * - `aim`: en yakın düşmana nişanlı mermi (count adet, spread yelpazesi, pierce delme)
+ * - `nova`: oyuncu çevresinde alan darbesi (radius = alan yarıçapı)
+ * - `chain`: anlık zincir şimşek (chains sıçrama, jump sıçrama mesafesi)
+ * - `loadtest`: yalnızca yük testi ateşi (SimConfig.bulletsPerSec)
+ */
+export type WeaponBehavior = 'aim' | 'nova' | 'chain' | 'loadtest';
 
 export interface WeaponDef {
   id: string;
   name: string;
-  /** Saniyede mermi. */
+  behavior: WeaponBehavior;
+  dmgType: DamageType;
+  /** Bekleme süresi (sn). loadtest için: saniyede mermi. */
   rate: number;
+  /** Mermi hızı (aim). */
   speed: number;
+  /** Mermi ömrü (sn). */
   life: number;
   dmg: number;
+  /** Mermi yarıçapı ya da nova alan yarıçapı. */
   radius: number;
   maxLevel: number;
+  /** Hedef arama menzili (yoksa ateş etmez). */
+  range?: number;
+  count?: number;
+  /** Yelpaze açısı (radyan, count > 1). */
+  spread?: number;
+  /** Kaç düşmanı delip geçer (0 = ilkinde durur). */
+  pierce?: number;
+  chains?: number;
+  jump?: number;
+  critChance?: number;
+  critMult?: number;
+  status?: StatusDef;
+  /** Seviye başına hasar artışı (0,25 = +%25). */
+  dmgPerLevel?: number;
 }
 
 export type AbilityKind = 'weapon' | 'ring' | 'passive';
@@ -66,8 +118,28 @@ export interface RingDef {
   perEnemyBonus: number;
 }
 
+/** Tecrübe ve taş ayarları. */
+export interface ProgressionDef {
+  /** Seviye L → L+1 için gereken: base + linear·(L−1) + quad·(L−1)². */
+  xpBase: number;
+  xpLinear: number;
+  xpQuad: number;
+  /** Taş toplama (mıknatıs) yarıçapı. */
+  magnetR: number;
+  /** Çekilen taşın en yüksek hızı (birim/sn). */
+  gemSpeed: number;
+  /** Bu mesafedeki taşlar tek taşa birleşir. */
+  mergeR: number;
+  /** Taş sayısı bunu aşınca birleştirme her tick denenir (yoksa yarım saniyede bir). */
+  mergeAt: number;
+  /** Oyuncunun varsayılan kritik şansı ve çarpanı (silah kendi değerini vermezse). */
+  critChance: number;
+  critMult: number;
+}
+
 export interface Content {
   ring: RingDef;
+  progression: ProgressionDef;
   enemies: readonly EnemyDef[];
   weapons: readonly WeaponDef[];
   abilities: readonly AbilityDef[];

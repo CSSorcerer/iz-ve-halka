@@ -35,6 +35,11 @@ export interface BotReport {
   /** Kapanan halka sayısı ve tek halkada en çok yakalanan. */
   rings: number;
   bestRing: number;
+  level: number;
+  gems: number;
+  crits: number;
+  /** Kaynağa göre hasar (silah adı → toplam). */
+  dmgBy: Record<string, number>;
   peak: { enemies: number; bullets: number; particles: number };
   rejected: { enemies: number; bullets: number; particles: number };
   errors: string[];
@@ -42,7 +47,7 @@ export interface BotReport {
 }
 
 export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEvery = 1): BotReport {
-  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, ...cfg });
+  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, weapons: ['kivilcim', 'kor', 'ayaz', 'simsek', 'bosluk'], ...cfg });
   const ticks = Math.round(seconds / STEP);
   const times: number[] = [];
   const errors: string[] = [];
@@ -54,7 +59,8 @@ export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEver
     if (t % sampleEvery === 0) times.push(performance.now() - t0);
     if (t % 60 === 0) {
       if (!Number.isFinite(sim.player.x) || !Number.isFinite(sim.player.y)) { errors.push(`tick ${t}: oyuncu konumu NaN`); break; }
-      for (const [n, pool] of [['enemies', p.enemies], ['bullets', p.bullets], ['particles', p.particles]] as const) {
+      if (!Number.isFinite(sim.xp)) errors.push(`tick ${t}: tecrübe NaN`);
+      for (const [n, pool] of [['enemies', p.enemies], ['bullets', p.bullets], ['particles', p.particles], ['gems', p.gems]] as const) {
         if (pool.count > pool.cap) errors.push(`tick ${t}: ${n} kapasiteyi aştı`);
       }
     }
@@ -68,6 +74,8 @@ export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEver
     avgTickMs: +avg.toFixed(4), p95TickMs: +q(0.95).toFixed(4), maxTickMs: +max.toFixed(4),
     worstSimFps: Math.round(1000 / Math.max(max, 0.001)),
     kills: sim.kills, rings: sim.rings, bestRing: sim.bestRing,
+    level: sim.level, gems: sim.gemsCollected, crits: sim.crits,
+    dmgBy: Object.fromEntries([...sim.cfg.content.weapons.map((w) => w.name), 'Halka'].map((n, k) => [n, Math.round(sim.dmgBy[k])]).filter(([, v]) => (v as number) > 0)),
     peak: { enemies: p.enemies.peak, bullets: p.bullets.peak, particles: p.particles.peak },
     rejected: { enemies: p.enemies.rejected, bullets: p.bullets.rejected, particles: p.particles.rejected },
     errors, checksum: sim.checksum(),
@@ -82,6 +90,8 @@ export function reportMarkdown(r: BotReport): string {
     `| Sim en kötü FPS (çizimsiz) | ${r.worstSimFps} |`,
     `| Öldürme | ${r.kills} |`,
     `| Halka (en iyi yakalama) | ${r.rings} (×${r.bestRing}) |`,
+    `| Seviye / toplanan taş / kritik | ${r.level} / ${r.gems} / ${r.crits} |`,
+    `| Hasar dağılımı | ${Object.entries(r.dmgBy).map(([k, v]) => `${k} ${v}`).join(', ') || '-'} |`,
     `| Tepe düşman / mermi / partikül | ${r.peak.enemies} / ${r.peak.bullets} / ${r.peak.particles} |`,
     `| Reddedilen (havuz dolu) | ${r.rejected.enemies} / ${r.rejected.bullets} / ${r.rejected.particles} |`,
     `| Hata | ${r.errors.length ? r.errors.join('; ') : 'yok'} |`,
