@@ -11,10 +11,26 @@
 
 ## S02 (döngü, ölçekleme, joystick, kamera)
 - Yapıldı: Stepper (adım sınırı, sekme gizlenince durma), yüzen joystick (src/core/joystick.ts, ölü bölge + eğri), yumuşak kamera (camera.ts, sarsıntı altyapısı hazır), safe area + kısa kenar ölçekleme + tam ekran düğmesi, WASD/ok tuşları. 9 birim test geçiyor.
-- Eksik: tohumlu RNG (kullanıcının S02 kapsamında yoktu, yol haritasında açık). Sarsıntı henüz hiçbir olaya bağlı değil, ayarlardan kapatma S15'te.
+- Eksik: tohumlu RNG (S03'te yapıldı). Sarsıntı henüz hiçbir olaya bağlı değil, ayarlardan kapatma S15'te.
 - Dikkat: joystick yarıçapı/eğri ve oyuncu hızı (260) telefonda his testine göre ayarlanmalı. iOS Safari'de tam ekran düğmesi görünmez (destek yok), "Ana ekrana ekle" kullan.
 - Oyuncu konumu önceki/şimdiki olarak tutuluyor, render'da alpha ile ara değer alınıyor (S03 ECS'te bu desen korunmalı).
 - Sonraki: S03 (Opus / high): ECS, object pool, uzamsal ızgara.
+
+## S03 (ECS, object pool, uzamsal ızgara, yük testi, tohumlu RNG)
+- Yapıldı: `core/rng.ts` (sfc32, metin tohum, fork, durum kaydet/yükle), `core/pool.ts` (ECS havuzu), `core/grid.ts` (uzamsal ızgara), `game/components.ts` (düşman/mermi/partikül/taş/yazı şemaları), `game/sim.ts` (deterministik simülasyon), `game/view.ts` (ParticleContainer çizimi). 30 birim test geçiyor.
+- Yük testi varsayılan açık: 400 düşman kovalıyor + saniyede 500 mermi + iz partikülleri. URL: `?seed=42&n=400&b=500&trails=0`. HUD: FPS, sim ms, çizim ms, sayılar, tohum.
+- Ölçüm (masaüstü CPU, headless): tam yükte sim ~0,2 ms + çizim ~0,6 ms / kare (bütçe 16,6 ms). Headless FPS yazılımsal GPU ile sınırlı (boş sahne de 44), gerçek telefonda ölçülmedi: "400 düşman telefonda 60 FPS" son testte doğrulanacak (KULLANICI ONAYI BEKLİYOR).
+- Eksik: tecrübe taşı ve yazı havuzları tanımlı ama kullanılmıyor (S08). Yük testi ateşi geçici iskele, S08'de gerçek silahlarla değişecek.
+- Dikkat: oyun mantığı yalnızca `sim.rng` (görsel için `sim.fx`) kullanmalı, Math.random değil; yoksa determinizm testi bozulur.
+
+### Mimari kararlar (S03)
+- **ECS = arketip havuzu.** Her varlık türü bir `Pool`: SoA typed array sütunlar (`pool.c.x[i]`), sabit kapasite (oyunda bellek ayırma yok). Sistem = `for (i < pool.count)` döngüsü yapan düz fonksiyon. Genel bileşen-sorgu ECS'i bilerek yok: bullet heaven'da tür sayısı az, döngü hızı önemli.
+- **Silme ertelenir:** `kill(i)` döngü içinde güvenli, `flush()` tick sonunda swap-remove yapar (indeksler değişir!). Tick'ler arası referans için `pool.handle[i]` sakla, `indexOf(h)` ile çöz (nesil sayaçlı, ölünce geçersiz). `NO_HANDLE = 0`.
+- **Kapasite dolunca** `spawn()` -1 döner ve `rejected` sayılır; partikül gibi süslerde sessizce atla.
+- **Uzamsal ızgara:** hücre 48 birim, 4096 kovalı hash (sonsuz dünya), her tick `build` (sayma sıralaması). `query` kesin sonuç (mesafe süzgeçli, tekrarsız), `nearest` halka halka genişler (otomatik hedef için hazır).
+- **Sim / görünüm ayrımı:** `Sim` Pixi'ye dokunmaz, test edilebilir ve deterministik (`checksum()`). Sıra: önceki konumu kaydet → oyuncu → spawn → ızgara kur → düşman → ateş → mermi+çarpışma → partikül → flush. Render `px/py`'den alpha ile ara değer alır (S02 deseni korundu).
+- **Çizim:** havuz başına bir `ParticleContainer` (tek doku, tek draw call); Particle nesneleri baştan ayrılır. Renk `packColor` ile doğrudan yazılır. Zemin ızgarası TilingSprite. HUD yazısı saniyede ~4 güncellenir (Text pahalı).
+- Sonraki: S04 (Sonnet / medium): debug paneli.
 
 ## OTOMATİK ZİNCİR MODU (kullanıcı kararı, 2026-12-13)
 - Kullanıcı telefonda denemeyi EN SON, tüm maddeler bitince yapacak. Ara oturumlarda test/geri bildirim beklenmez, "telefonda test et" adımı atlanır.

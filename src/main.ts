@@ -1,12 +1,22 @@
-import { Application, Container, Graphics, Text } from 'pixi.js';
+import { Application, Container, Graphics, Text, TilingSprite } from 'pixi.js';
 import { startLoop } from './core/loop';
+import { Sim } from './game/sim';
+import { SimView } from './game/view';
 import { FpsMeter } from './core/fps';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
 
 /** Görüş: kısa kenar her zaman bu kadar dünya birimi gösterir (dikey/yatayda aynı his). */
 const VIEW_SHORT = 640;
-const PLAYER_SPEED = 260; // birim/sn
+
+/** URL ayarları (yük testi): ?seed=42&n=400&b=500&trails=0 */
+function simConfigFromUrl() {
+  const q = new URLSearchParams(location.search);
+  const num = (k: string, d: number) => { const v = Number(q.get(k)); return q.has(k) && Number.isFinite(v) ? v : d; };
+  const seedParam = q.get('seed');
+  const seed = seedParam ? (Number.isFinite(Number(seedParam)) ? Number(seedParam) : seedParam) : (Math.random() * 1e9) | 0;
+  return { seed, enemies: Math.min(512, num('n', 400)), bulletsPerSec: num('b', 500), trails: q.get('trails') !== '0' };
+}
 
 function safeInsets() {
   const el = document.createElement('div');
@@ -36,10 +46,14 @@ async function boot() {
   const ui = new Container();
   app.stage.addChild(world, ui);
 
-  const grid = new Graphics();
+  // Zemin: nokta ızgarası tek TilingSprite (her kare yeniden çizim yok)
+  const dotTex = app.renderer.generateTexture({ target: new Graphics().rect(0, 0, 64, 64).fill({ color: 0x0e0c1a, alpha: 0.001 }).circle(32, 32, 2).fill(0x2d2748), resolution: 2 });
+  const grid = new TilingSprite({ texture: dotTex, width: 100, height: 100 });
   const player = new Graphics().circle(0, 0, 14).fill(0xf6f3ff).circle(0, 0, 26).stroke({ width: 3, color: 0xff6b35, alpha: 0.9 });
   const origin = new Graphics().circle(0, 0, 180).stroke({ width: 4, color: 0xff6b35, alpha: 0.5 });
-  world.addChild(grid, origin, player);
+  const sim = new Sim(simConfigFromUrl());
+  const view = new SimView(app.renderer);
+  world.addChild(grid, origin, ...view.containers, player);
 
   const joyGfx = new Graphics();
   const fps = new Text({ text: 'FPS', style: { fill: '#b9b1d8', fontSize: 14, fontFamily: 'system-ui, sans-serif' } });
@@ -88,27 +102,22 @@ async function boot() {
   window.addEventListener('keydown', (e) => keys.add(e.key.toLowerCase()));
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 
-  // Oyuncu durumu (önceki + şimdiki konum: render'da ara değer)
-  let px = 0, py = 0, ppx = 0, ppy = 0;
-  let vx = 0, vy = 0;
   const camera = new Camera();
   camera.snap(0, 0);
 
-  const drawGrid = () => {
-    // Sonsuz hissi: kamera çevresindeki nokta ızgarası
+  const placeGrid = (cx: number, cy: number) => {
+    // Sonsuz hissi: kamerayı izleyen döşeme, desen dünyaya sabit
     const { width: w, height: h } = app.screen;
-    const halfW = w / scale / 2 + 60, halfH = h / scale / 2 + 60;
-    const cx = Math.round(camera.x / 64) * 64, cy = Math.round(camera.y / 64) * 64;
-    grid.clear();
-    for (let x = cx - Math.ceil(halfW / 64) * 64; x <= cx + halfW; x += 64)
-      for (let y = cy - Math.ceil(halfH / 64) * 64; y <= cy + halfH; y += 64) grid.circle(x, y, 2);
-    grid.fill(0x2d2748);
+    const gw = w / scale + 256, gh = h / scale + 256;
+    const gx = Math.floor((cx - gw / 2) / 64) * 64, gy = Math.floor((cy - gh / 2) / 64) * 64;
+    grid.position.set(gx, gy);
+    grid.width = gw + 64; grid.height = gh + 64;
   };
 
   const meter = new FpsMeter();
+  let simMs = 0, drawMs = 0, frame = 0;
   startLoop({
     update(dt) {
-      ppx = px; ppy = py;
       let ix = joy.x, iy = joy.y;
       if (!joy.active) {
         const kx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
@@ -116,27 +125,36 @@ async function boot() {
         const kl = Math.hypot(kx, ky) || 1;
         ix = kx / kl; iy = ky / kl;
       }
-      // Hızlanma: hedef hıza yumuşak yaklaş
-      const k = 1 - Math.exp(-14 * dt);
-      vx += (ix * PLAYER_SPEED - vx) * k;
-      vy += (iy * PLAYER_SPEED - vy) * k;
-      px += vx * dt; py += vy * dt;
-      camera.update(dt, px + vx * 0.15, py + vy * 0.15); // hareket yönüne hafif öne bak
+      const t0 = performance.now();
+      sim.step(dt, ix, iy);
+      simMs = simMs * 0.95 + (performance.now() - t0) * 0.05;
+      const pl = sim.player;
+      camera.update(dt, pl.x + pl.vx * 0.15, pl.y + pl.vy * 0.15); // hareket yönüne hafif öne bak
     },
     render(alpha) {
       const { width: w, height: h } = app.screen;
-      const rx = ppx + (px - ppx) * alpha, ry = ppy + (py - ppy) * alpha;
+      const pl = sim.player;
+      const rx = pl.px + (pl.x - pl.px) * alpha, ry = pl.py + (pl.y - pl.py) * alpha;
       const cx = camera.viewX(alpha), cy = camera.viewY(alpha);
       world.position.set(w / 2 - cx * scale, h / 2 - cy * scale);
       player.position.set(rx, ry);
-      drawGrid();
+      const r0 = performance.now();
+      placeGrid(cx, cy);
+      view.sync(sim, alpha);
       joyGfx.clear();
       if (joy.active) {
         joyGfx.circle(joy.baseX, joy.baseY, joy.cfg.radius).stroke({ width: 3, color: 0xb9b1d8, alpha: 0.35 });
         joyGfx.circle(joy.knobX, joy.knobY, 28).fill({ color: 0xf6f3ff, alpha: 0.45 });
       }
-      fps.text = meter.tick(performance.now()).toFixed(0) + ' FPS · S02';
+      const f = meter.tick(performance.now());
+      if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
+        const p = sim.p;
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S03\n` +
+          `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
+          `tohum ${sim.rng.seedValue}`;
+      }
       app.render();
+      drawMs = drawMs * 0.95 + (performance.now() - r0) * 0.05;
     },
   });
 }

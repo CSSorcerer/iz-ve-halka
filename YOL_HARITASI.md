@@ -62,9 +62,9 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Vite + TypeScript + PixiJS iskeleti
 - [x] Klasörler: `core/` (döngü, ECS, matematik), `game/` (sistemler), `content/` (veri), `ui/`
 - [x] **Sabit adımlı oyun döngüsü** (60 Hz mantık, akıcı render)
-- [ ] **Tohumlu rastgele sayı üreteci** (hata tekrarı için)
-- [ ] ECS çekirdeği ve **object pool** (düşman, mermi, partikül, yazı, tecrübe taşı)
-- [ ] **Uzamsal ızgara** ile hızlı çarpışma ve yakın düşman bulma
+- [x] **Tohumlu rastgele sayı üreteci** (hata tekrarı için)
+- [x] ECS çekirdeği ve **object pool** (düşman, mermi, partikül, yazı, tecrübe taşı)
+- [x] **Uzamsal ızgara** ile hızlı çarpışma ve yakın düşman bulma
 - [x] Ekran ölçekleme: dikey/yatay, çentik (safe area), tam ekran
 - [x] Girdi: dokunmatik yüzen joystick
 - [ ] Ses motoru (Web Audio, ses havuzu, aynı anda çalan ses sınırı)
@@ -282,3 +282,4 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 | 2026-12-13 | Ana mekanik: İz ve Halka. Web prototipi yapıldı. |
 | 2026-12-13 | Geliştirme telefon + Claude bulut oturumları + GitHub ile yapılacak. |
 | 2026-12-13 | Tek hedef: tam sürümü kendi telefonunda oynamak. Platform, mağaza ve para kazanma konuları tamamen çıkarıldı. |
+| 2026-12-13 | Mimari (S03): arketip başına SoA havuz (ECS), hash'li uzamsal ızgara, sfc32 tohumlu RNG, Pixi'den bağımsız deterministik Sim, ParticleContainer ile çizim. Ayrıntı NOTLAR.md > S03. |
