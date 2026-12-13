@@ -1,0 +1,122 @@
+/**
+ * Seviye atlama kartları (DOM). Sim'de `offer` doluyken görünür; dokunma joystick'e geçmez.
+ * Yanlış dokunmaya karşı kısa kilit: kartlar açıldıktan `cardLockMs` boyunca soluk ve basılamaz.
+ * Dikey ekranda kartlar alt alta (büyük, başparmak bölgesinde), yatayda yan yana.
+ */
+import type { Sim } from '../game/sim';
+
+const CSS = `
+#cards{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
+  padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+  background:rgba(8,6,20,.82);color:#f6f3ff;font-family:system-ui,sans-serif;touch-action:manipulation;overflow:auto}
+#cards.open{display:flex}
+#cards h2{margin:0;font-size:22px;font-weight:800;letter-spacing:.04em}
+#cards .sub{font-size:13px;color:#b9b1d8;margin-top:-6px}
+#cards .row{display:flex;flex-direction:column;gap:10px;width:min(440px,100%)}
+@media (orientation:landscape) and (max-height:520px){#cards .row{flex-direction:row;width:min(900px,100%)}#cards .card{flex:1}}
+#cards .card{position:relative;text-align:left;font:inherit;color:inherit;background:#1d1838;border:2px solid #4a4280;border-radius:16px;padding:14px 16px;min-height:88px;
+  display:flex;flex-direction:column;gap:4px;transition:opacity .15s,transform .1s}
+#cards .card .name{font-size:20px;font-weight:800}
+#cards .card .lv{font-size:12px;font-weight:700;color:#5ad1ff;letter-spacing:.05em}
+#cards .card .lv.new{color:#ffd24a}
+#cards .card .desc{font-size:15px;color:#d8d2f2;line-height:1.3}
+#cards .card .tag{position:absolute;top:12px;right:14px;font-size:11px;color:#8a82b0;text-transform:uppercase;letter-spacing:.06em}
+#cards .card.weapon{border-color:#ff6b35}#cards .card.ring{border-color:#5ad1ff}#cards .card.passive{border-color:#9b8cff}
+#cards .card:active:not(:disabled){transform:scale(.98)}
+#cards.locked .card{opacity:.45}
+#cards .ban{position:absolute;right:10px;bottom:10px;font:700 12px system-ui,sans-serif;color:#ffb3b3;background:#2a1626;border:1px solid #6b3a4a;border-radius:8px;padding:7px 10px;min-height:32px}
+#cards .tools{display:flex;gap:10px;width:min(440px,100%)}
+#cards .tools button{flex:1;font:700 15px system-ui,sans-serif;color:#f6f3ff;background:#2a2450;border:1px solid #4a4280;border-radius:12px;padding:14px 10px;min-height:48px}
+#cards button:disabled{opacity:.4}
+#cards .lock{height:3px;width:min(440px,100%);background:#2a2450;border-radius:2px;overflow:hidden}
+#cards .lock i{display:block;height:100%;background:#5ad1ff;width:0}
+`;
+
+export class CardsUi {
+  private readonly el: HTMLDivElement;
+  private readonly row: HTMLDivElement;
+  private readonly title: HTMLDivElement;
+  private readonly sub: HTMLDivElement;
+  private readonly rerollBtn: HTMLButtonElement;
+  private readonly bar: HTMLElement;
+  private shown: string[] | null = null;
+  private openedAt = 0;
+  private banishMode = false;
+  private readonly banishBtn: HTMLButtonElement;
+
+  constructor(private sim: Sim, private onChange: () => void = () => {}) {
+    const st = document.createElement('style');
+    st.textContent = CSS;
+    document.head.appendChild(st);
+    this.el = document.createElement('div');
+    this.el.id = 'cards';
+    for (const ev of ['pointerdown', 'pointermove', 'pointerup']) this.el.addEventListener(ev, (e) => e.stopPropagation());
+    this.title = document.createElement('h2');
+    this.sub = document.createElement('div');
+    this.sub.className = 'sub';
+    this.row = document.createElement('div');
+    this.row.className = 'row';
+    const lock = document.createElement('div');
+    lock.className = 'lock';
+    this.bar = document.createElement('i');
+    lock.appendChild(this.bar);
+    const tools = document.createElement('div');
+    tools.className = 'tools';
+    this.rerollBtn = document.createElement('button');
+    this.rerollBtn.addEventListener('click', () => { if (this.locked()) return; if (sim.rerollCards()) this.render(); });
+    this.banishBtn = document.createElement('button');
+    this.banishBtn.addEventListener('click', () => { if (this.locked() || sim.banishesLeft <= 0) return; this.banishMode = !this.banishMode; this.render(); });
+    tools.append(this.rerollBtn, this.banishBtn);
+    this.el.append(this.title, this.sub, lock, this.row, tools);
+    document.body.appendChild(this.el);
+  }
+
+  private locked() { return performance.now() - this.openedAt < this.sim.cfg.content.progression.cardLockMs; }
+
+  /** Her karede çağrılır: sim'deki açık seçime göre göster/gizle. */
+  sync() {
+    const offer = this.sim.offer;
+    if (offer && offer !== this.shown) { this.openedAt = performance.now(); this.banishMode = false; this.shown = offer; this.render(); this.el.classList.add('open'); }
+    else if (!offer && this.shown) { this.shown = null; this.el.classList.remove('open'); this.onChange(); }
+    if (this.shown) {
+      const lockMs = this.sim.cfg.content.progression.cardLockMs;
+      const f = Math.min(1, (performance.now() - this.openedAt) / Math.max(1, lockMs));
+      this.bar.style.width = `${f * 100}%`;
+      const lk = f < 1;
+      if (this.el.classList.contains('locked') !== lk) this.el.classList.toggle('locked', lk);
+    }
+  }
+
+  private render() {
+    const sim = this.sim, offer = sim.offer;
+    if (!offer) return;
+    this.shown = offer;
+    const defs = sim.cfg.content.abilities;
+    this.title.textContent = `SEVİYE ${sim.level}`;
+    this.sub.textContent = this.banishMode ? 'Havuzdan kaldırmak istediğin karta dokun' : sim.pendingLevelUps > 1 ? `Bir kart seç (${sim.pendingLevelUps} seçim bekliyor)` : 'Bir kart seç';
+    this.row.textContent = '';
+    for (const id of offer) {
+      const a = defs.find((x) => x.id === id)!;
+      const lv = sim.abilityLevel(id);
+      const b = document.createElement('button');
+      b.className = `card ${a.kind}`;
+      b.innerHTML = '';
+      const mk = (cls: string, text: string) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; b.appendChild(d); };
+      mk('name', a.name);
+      mk('lv' + (lv === 0 ? ' new' : ''), lv === 0 ? 'YENİ' : `SEVİYE ${lv} → ${lv + 1}`);
+      mk('desc', a.desc);
+      if (a.tag) mk('tag', a.tag);
+      b.addEventListener('click', () => {
+        if (this.locked()) return;
+        if (this.banishMode) { sim.banishCard(id); this.banishMode = false; this.render(); return; }
+        sim.pickCard(id);
+        this.sync();
+      });
+      this.row.appendChild(b);
+    }
+    this.rerollBtn.textContent = `Yeniden çek (${sim.rerollsLeft})`;
+    this.rerollBtn.disabled = sim.rerollsLeft <= 0 || this.banishMode;
+    this.banishBtn.textContent = this.banishMode ? 'Vazgeç' : `Kaldır (${sim.banishesLeft})`;
+    this.banishBtn.disabled = sim.banishesLeft <= 0 && !this.banishMode;
+  }
+}

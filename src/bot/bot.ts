@@ -39,6 +39,9 @@ export interface BotReport {
   bestCombo: number;
   ringsByElem: Record<string, number>;
   level: number;
+  /** Alınan kart sayısı ve yükseltme seviyeleri (id → seviye). */
+  picks: number;
+  upgrades: Record<string, number>;
   gems: number;
   crits: number;
   /** Kaynağa göre hasar (silah adı → toplam). */
@@ -52,12 +55,13 @@ export interface BotReport {
 }
 
 export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEvery = 1): BotReport {
-  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, weapons: ['kivilcim', 'kor', 'ayaz', 'simsek', 'bosluk'], ...cfg });
+  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, weapons: ['kivilcim', 'kor', 'ayaz', 'simsek', 'bosluk'], cards: true, ...cfg });
   const ticks = Math.round(seconds / STEP);
   const times: number[] = [];
   const errors: string[] = [];
   const p = sim.p;
   for (let t = 0; t < ticks; t++) {
+    if (sim.offer) sim.pickCard(sim.offer[0]); // kartlar açıksa ilkini al (deterministik)
     const [ix, iy] = botInput(sim, t);
     const t0 = performance.now();
     sim.step(STEP, ix, iy);
@@ -80,7 +84,8 @@ export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEver
     worstSimFps: Math.round(1000 / Math.max(max, 0.001)),
     kills: sim.kills, rings: sim.rings, bestRing: sim.bestRing, bestCombo: sim.bestCombo,
     ringsByElem: Object.fromEntries(sim.cfg.content.ring.elements.map((e, k) => [e.label, sim.ringsByElem[k]])),
-    level: sim.level, gems: sim.gemsCollected, crits: sim.crits,
+    level: sim.level, picks: sim.picks, upgrades: Object.fromEntries(sim.upLv),
+    gems: sim.gemsCollected, crits: sim.crits,
     dmgBy: Object.fromEntries([...sim.cfg.content.weapons.map((w) => w.name), 'Halka'].map((n, k) => [n, Math.round(sim.dmgBy[k])]).filter(([, v]) => (v as number) > 0)),
     wave: sim.cfg.waves ? { t: +sim.wave.t.toFixed(1), phase: sim.wave.phase + 1, formations: sim.wave.formations, elites: sim.wave.elites } : null,
     peak: { enemies: p.enemies.peak, bullets: p.bullets.peak, particles: p.particles.peak },
@@ -99,6 +104,7 @@ export function reportMarkdown(r: BotReport): string {
     `| Halka (en iyi yakalama) | ${r.rings} (×${r.bestRing}) |`,
     `| En uzun zincir / elemente göre halka | ×${r.bestCombo} / ${Object.entries(r.ringsByElem).map(([k, v]) => `${k} ${v}`).join(', ')} |`,
     `| Seviye / toplanan taş / kritik | ${r.level} / ${r.gems} / ${r.crits} |`,
+    `| Alınan kart / yükseltmeler | ${r.picks} / ${Object.entries(r.upgrades).map(([k, v]) => `${k} ${v}`).join(', ') || '-'} |`,
     `| Hasar dağılımı | ${Object.entries(r.dmgBy).map(([k, v]) => `${k} ${v}`).join(', ') || '-'} |`,
     ...(r.wave ? [`| Dalga (evre / formasyon / elite) | ${r.wave.phase} / ${r.wave.formations} / ${r.wave.elites} |`] : []),
     `| Tepe düşman / mermi / partikül | ${r.peak.enemies} / ${r.peak.bullets} / ${r.peak.particles} |`,

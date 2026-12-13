@@ -79,6 +79,10 @@ export interface WeaponDef {
 
 export type AbilityKind = 'weapon' | 'ring' | 'passive';
 
+/** Yükseltmelerin değiştirdiği oyuncu çarpanları (Sim.mods). Çarpanlar 1'den, eklemeler 0'dan başlar. */
+export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count'] as const;
+export type ModKey = (typeof MOD_KEYS)[number];
+
 export interface AbilityDef {
   id: string;
   name: string;
@@ -86,6 +90,12 @@ export interface AbilityDef {
   maxLevel: number;
   /** Silah yeteneğiyse WeaponDef.id. */
   weapon?: string;
+  /** Kartta gösterilen kısa açıklama (seviye başına etki; silahlarda ilk alınışta ne yaptığı). */
+  desc: string;
+  /** Sinerji etiketi (S21 evrimleri kullanacak). */
+  tag?: string;
+  /** Yükseltme etkisi: seviye başına `add` toplanır ya da `mul` çarpılır (silah yeteneklerinde yok). */
+  effect?: { stat: ModKey; add?: number; mul?: number };
 }
 
 export interface MapDef {
@@ -159,6 +169,11 @@ export interface ProgressionDef {
   /** Oyuncunun varsayılan kritik şansı ve çarpanı (silah kendi değerini vermezse). */
   critChance: number;
   critMult: number;
+  /** Seviye atlama kartları: sunulan kart sayısı, run başına yeniden çekme ve kaldırma hakkı, yanlış dokunma kilidi (ms). */
+  cardCount: number;
+  rerolls: number;
+  banishes: number;
+  cardLockMs: number;
 }
 
 /** Formasyon türleri: cluster = tek küme, ring = oyuncuyu çevreleyen çember, wall = dik duvar, pincer = iki yandan kıskaç. */

@@ -109,3 +109,18 @@ Son testte telefonda değerlendir; değerler `src/content/waves.ts`'te:
 - Akış tempo/yoğunluk: hedef sayılar (18→360), formasyon sıklığı, dakikada +%22 can. Çok kolay/zor gelirse `phases[].target`, `formations[].every`, `hpPerMin`.
 - Elite birleşme tavana yakın olduğu için ilk dakikalarda görünmez (en fazla 6. evrede). Daha erken görmek için `merge.at` düşürülür. Denge S14'te.
 
+
+## S11 (seviye atlama kartları, ilk 15 yükseltme)
+- Yapıldı: `content/abilities.ts` artık 5 silah kartı + **15 yükseltme** (9 pasif: Güç, Çeviklik, Menzil, Hız Ayağı, Mıknatıs, Keskin Göz, Ağır Vuruş, Bilgelik, Çift Atış; 6 halka: Halka Gücü, Uzun İz, Kenet, Zincir Süresi, Zincir Gücü, Sürü Avcısı). `AbilityDef`: `desc`, `tag` (sinerji etiketi, S21 kullanacak), `effect {stat, add|mul}`; `ModKey` listesi types.ts'te. `validateContent` etkisiz/yanlış yeteneği yakalar.
+- Sim: `mods` (çarpanlar; `recomputeMods()` seviyelerden baştan hesaplar), `upLv`, kart durumu `offer`, `rerollsLeft`, `banishesLeft`, `banished`. API: `openCards/pickCard/rerollCards/banishCard/abilityLevel/eligibleCards`. `cfg.cards` açıkken kart seçimi beklerken `step` durur (varsayılan KAPALI: eski testler/bot etkilenmez, `?cards=0` ile oyunda da kapanır). Kart havuzu: son seviyedeki ve kaldırılanlar çıkmaz; sahip olunan silahın seviye kartı ağırlık 1,5. Tüm kartlar dolarsa bekleyen seviye boşa düşer. Kartlar `rng.fork('cards')` ile deterministik.
+- Haklar `content/progression.ts`: `cardCount 3, rerolls 1, banishes 1, cardLockMs 600` (run başına).
+- Arayüz: `ui/cards.ts` (DOM, dikey ekranda alt alta büyük kartlar, yatayda yan yana, 600 ms kilit çubuğu, "Yeniden çek (n)" ve "Kaldır (n)" modu). Kartlar açıkken joystick bırakılır (`Joystick.release()`; önceki `up(-1)` aktif joystick'i bırakmıyordu, blur'da da bu kullanılıyor).
+- Test: 119 test geçiyor (+18 `cards.test.ts`: içerik, kart akışı, yeniden çekme/kaldırma, determinizm, her yükseltme sınıfının etkisi), build temiz, Playwright'ta kart açılışı/kilit/yeniden çekme/seçim hatasız. Bot kartları otomatik alır (ilk kart).
+- Eksik: Çift Atış yalnız nişanlı silahlara, Menzil nova/zincir/nişan menzilini büyütür ama mermi yarıçapı yarı oranda. Elementi seçtiren/halka elementi kartları S18/S20'de. Sandık kartı (elite) sonra. Kart sesleri S41. Sinerji etiketleri kartta küçük metin olarak var, evrim bağları S21.
+- Dikkat: yükseltme eklemek için `abilities.ts`'e satır yeter; yeni `ModKey` gerekiyorsa types.ts `MOD_KEYS` + sim.ts'te uygulama noktası.
+
+### KULLANICI ONAYI BEKLİYOR (S11: "kart seçimi akıcı, yanlış dokunma kilidi var")
+Son testte telefonda değerlendir; değerler `src/content/progression.ts` ve `abilities.ts`:
+- Kilit 600 ms çok uzun/kısa mı (`cardLockMs`)? Kart sayısı/hak sayısı (`cardCount/rerolls/banishes`).
+- Yükseltme güçleri kaba tahmin, denge S14'te. Oyun ilk dakikada sık seviye atlıyor: tecrübe eğrisi S14'te gözden geçirilecek.
+- Sonraki: S12 (Sonnet / high): ilk boss (Mühür Bekçisi), boss fazları ve uyarı sistemi.

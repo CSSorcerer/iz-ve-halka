@@ -8,6 +8,7 @@ import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
 import { TimeScale } from './core/timescale';
 import { DebugPanel } from './ui/debug';
+import { CardsUi } from './ui/cards';
 import { SaveManager } from './core/save';
 import { validateContent } from './content';
 
@@ -65,7 +66,7 @@ async function boot() {
   player.addChild(playerRing, playerCore);
   let shownColor = -1;
   const origin = new Graphics().circle(0, 0, 180).stroke({ width: 4, color: 0xff6b35, alpha: 0.5 });
-  const sim = new Sim({ ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing });
+  const sim = new Sim({ ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing, cards: new URLSearchParams(location.search).get('cards') !== '0' });
   const view = new SimView(app.renderer);
   const rings = new RingView();
   rings.showHint = save.data.settings.ringHint;
@@ -138,7 +139,7 @@ async function boot() {
   const end = (e: PointerEvent) => joy.up(e.pointerId);
   cv.addEventListener('pointerup', end);
   cv.addEventListener('pointercancel', end);
-  window.addEventListener('blur', () => joy.up(-1));
+  window.addEventListener('blur', () => joy.release());
   // Klavye (masaüstünde deneme için)
   const keys = new Set<string>();
   window.addEventListener('keydown', (e) => keys.add(e.key.toLowerCase()));
@@ -164,6 +165,7 @@ async function boot() {
       set simple(v: boolean) { sim.setSimpleRing(v); save.data.settings.simpleRing = v; save.save(); },
     },
   });
+  const cardsUi = new CardsUi(sim, () => joy.release());
   fps.eventMode = 'static';
   fps.hitArea = { contains: (x: number, y: number) => x > -12 && x < 260 && y > -12 && y < 60 };
   fps.on('pointertap', (e) => { e.stopPropagation(); debug.registerTap(); });
@@ -192,6 +194,7 @@ async function boot() {
         const kl = Math.hypot(kx, ky) || 1;
         ix = kx / kl; iy = ky / kl;
       }
+      if (sim.offer) joy.release();
       const t0 = performance.now();
       const n = time.steps(); // debug: duraklatma / hız
       for (let k = 0; k < n; k++) sim.step(dt, ix, iy);
@@ -257,13 +260,14 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S10\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S11\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
           (sim.cfg.waves ? `dalga ${Math.floor(sim.wave.t / 60)}:${String(Math.floor(sim.wave.t % 60)).padStart(2, '0')} · evre ${sim.wave.phase + 1} · hedef ${Math.round(sim.wave.targetNow())} · elite ${sim.wave.elites}\n` : '') +
           `seviye ${sim.level} · tecrübe ${sim.xp}/${sim.xpNeed} · taş ${p.gems.count} · kritik ${sim.crits}\n` +
           `tohum ${sim.rng.seedValue}${time.paused ? ' · DURAKLADI' : time.speed !== 1 ? ` · ${time.speed}x` : ''}${sim.god ? ' · ÖLÜMSÜZ' : ''}`;
         if (debug.isOpen) debug.refresh();
       }
+      cardsUi.sync();
       app.render();
       drawMs = drawMs * 0.95 + (performance.now() - r0) * 0.05;
     },

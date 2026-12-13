@@ -5,11 +5,19 @@
 import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
-import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, type Content, type WeaponDef, type StatusDef } from '../content';
+import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, type ModKey, type Content, type WeaponDef, type StatusDef } from '../content';
 import { WaveDirector } from './waves';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
 
 export const PLAYER_SPEED = 260; // birim/sn
+
+/** Varsayılan çarpanlar: çarpan olanlar 1, ekleme olanlar 0 (bkz. ModKey). */
+function newMods(): Record<ModKey, number> {
+  const m = {} as Record<ModKey, number>;
+  for (const k of MOD_KEYS) m[k] = 0;
+  m.dmg = m.cooldown = m.area = m.move = m.magnet = m.xp = m.ring = m.trail = 1;
+  return m;
+}
 export const PLAYER_R = 16;
 const ENEMY_R_MAX = 28; // elite dahil en büyük düşman yarıçapı (content: merge.maxRadius ≤ 28)
 const SEP_R = 26; // düşmanlar arası ayrılma yarıçapı
@@ -75,9 +83,11 @@ export interface SimConfig {
   weapons: readonly string[];
   /** Dalga yöneticisi: açıkken düşmanlar `content.waves`'e göre çağrılır (`enemies` hedefi yok sayılır). */
   waves: boolean;
+  /** Seviye atlama kartları: açıkken seçim bekleyen kart varsa `step` durur (arayüz `pickCard` çağırır). Kapalıyken `pendingLevelUps` birikir. */
+  cards: boolean;
 }
 
-export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, weapons: START_WEAPONS, waves: false };
+export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, weapons: START_WEAPONS, waves: false, cards: false };
 
 export class Sim {
   readonly cfg: SimConfig;
@@ -94,8 +104,21 @@ export class Sim {
   level = 1;
   xp = 0;
   xpNeed = 0;
-  /** Bekleyen seviye atlama kartı seçimi sayısı (S11 tüketecek). */
+  /** Bekleyen seviye atlama kartı seçimi sayısı. */
   pendingLevelUps = 0;
+  /** Yükseltmelerden gelen çarpanlar ve eklemeler (`recomputeMods` yeniden hesaplar). */
+  readonly mods: Record<ModKey, number> = newMods();
+  /** Yükseltme seviyeleri (silahlar hariç: onlar `weapons` içinde). */
+  readonly upLv = new Map<string, number>();
+  /** Açık kart seçimi (yetenek id'leri) ya da null. Doluyken `cfg.cards` açıksa sim durur. */
+  offer: string[] | null = null;
+  rerollsLeft = 0;
+  banishesLeft = 0;
+  /** Bu run'da kaldırılan (bir daha çıkmayacak) yetenekler. */
+  readonly banished = new Set<string>();
+  /** Alınan kart sayısı. */
+  picks = 0;
+  private readonly cardRng: Rng;
   /** Toplanan taş (birleşmiş taş tek sayılır) ve kritik vuruş sayısı. */
   gemsCollected = 0;
   crits = 0;
@@ -162,6 +185,7 @@ export class Sim {
     this.cfg = { ...DEFAULT_SIM, ...cfg };
     this.rng = new Rng(this.cfg.seed);
     this.fx = this.rng.fork('fx');
+    this.cardRng = this.rng.fork('cards');
     this.p = createPools();
     this.wave = new WaveDirector(this);
     this.weights = Float64Array.from(this.cfg.content.enemies, (d) => d.weight);
@@ -180,6 +204,8 @@ export class Sim {
     this.dmgBy = new Float64Array(ct.weapons.length + 1);
     this.ringSrc = ct.weapons.length;
     this.xpNeed = this.xpFor(1);
+    this.rerollsLeft = this.cfg.content.progression.rerolls;
+    this.banishesLeft = this.cfg.content.progression.banishes;
     for (const id of this.cfg.weapons) this.addWeapon(id);
     const r = this.cfg.content.ring;
     this.trail = new Trail({
@@ -187,6 +213,7 @@ export class Sim {
       assistR: this.cfg.simpleRing ? r.assistRSimple : r.assistR,
       assistMinCompact: r.assistMinCompact, minLoopPoints: r.minLoopPoints, hintR: r.hintR,
     });
+    this.recomputeMods();
     for (let k = 0; k < RING_FX_SLOTS; k++) {
       this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind, elem: 0, color: 0, combo: 0, comboMult: 1 });
     }
@@ -195,8 +222,14 @@ export class Sim {
   /** Basit halka modunu açar/kapatır (kapatma yardımı yarıçapı). */
   setSimpleRing(on: boolean) {
     this.cfg.simpleRing = on;
+    this.applyTrailMods();
+  }
+
+  /** İz ömrü ve kapatma yardımı: içerik değeri × yükseltmeler. */
+  private applyTrailMods() {
     const r = this.cfg.content.ring;
-    this.trail.prm.assistR = on ? r.assistRSimple : r.assistR;
+    this.trail.prm.life = r.trailLife * this.mods.trail;
+    this.trail.prm.assistR = (this.cfg.simpleRing ? r.assistRSimple : r.assistR) + this.mods.assist;
   }
 
   /** İz ve halka rengi: seçili elementin rengi. */
@@ -230,13 +263,14 @@ export class Sim {
   /** Zincir hasar çarpanı (zincir sırası n ≥ 1). */
   comboMultFor(n: number): number {
     const r = this.cfg.content.ring;
-    return Math.min(r.comboMax, 1 + r.comboStep * Math.max(0, n - 1));
+    return Math.min(r.comboMax, 1 + (r.comboStep + this.mods.comboStep) * Math.max(0, n - 1));
   }
 
   /** Sim saati (sn). */
   get time() { return this.tick / 60; }
 
   step(dt: number, ix: number, iy: number) {
+    if (this.cfg.cards && this.cardsBlocking()) return;
     this.tick++;
     this.savePrev();
     this.movePlayer(dt, ix, iy);
@@ -292,6 +326,108 @@ export class Sim {
       this.pendingLevelUps++;
       this.xpNeed = this.xpFor(this.level);
     }
+  }
+
+  // ---- yükseltmeler ve seviye atlama kartları ----
+
+  private critC(base: number) { return Math.min(1, base + this.mods.critChance); }
+  private critM(base: number) { return base + this.mods.critMult; }
+
+  /** Çarpanları sahip olunan yükseltmelerden baştan hesaplar (idempotent). */
+  recomputeMods() {
+    const m = this.mods;
+    Object.assign(m, newMods());
+    for (const a of this.cfg.content.abilities) {
+      const lv = this.upLv.get(a.id) ?? 0;
+      const ef = a.effect;
+      if (lv <= 0 || !ef) continue;
+      if (ef.add !== undefined) m[ef.stat] += ef.add * lv;
+      if (ef.mul !== undefined) m[ef.stat] *= Math.pow(ef.mul, lv);
+    }
+    this.ringMult = m.ring;
+    if (this.trail) this.applyTrailMods();
+  }
+
+  /** Bir yeteneğin mevcut seviyesi (silah ya da yükseltme; yoksa 0). */
+  abilityLevel(id: string): number {
+    const a = this.cfg.content.abilities.find((x) => x.id === id);
+    if (!a) return 0;
+    if (a.kind === 'weapon') return this.weapons.find((s) => this.cfg.content.weapons[s.idx].id === a.weapon)?.level ?? 0;
+    return this.upLv.get(id) ?? 0;
+  }
+
+  /** Kart olarak sunulabilecek yetenekler: kaldırılmamış ve son seviyede olmayanlar. */
+  eligibleCards(): string[] {
+    const out: string[] = [];
+    for (const a of this.cfg.content.abilities) {
+      if (this.banished.has(a.id) || this.abilityLevel(a.id) >= a.maxLevel) continue;
+      out.push(a.id);
+    }
+    return out;
+  }
+
+  /** Seçenek havuzundan (açık kartlar hariç) ağırlıklı n kart çeker. Sahip olunan silahın seviye kartı biraz daha sık çıkar. */
+  private drawCards(n: number, exclude: readonly string[]): string[] {
+    const pool = this.eligibleCards().filter((id) => !exclude.includes(id));
+    const abs = this.cfg.content.abilities;
+    const out: string[] = [];
+    while (out.length < n && pool.length) {
+      const w = pool.map((id) => { const a = abs.find((x) => x.id === id)!; return a.kind === 'weapon' && this.abilityLevel(id) > 0 ? 1.5 : 1; });
+      const k = this.cardRng.weighted(w);
+      out.push(pool[k]);
+      pool.splice(k, 1);
+    }
+    return out;
+  }
+
+  /** Bekleyen seviye varsa kart seçimini açar. Sunulacak kart yoksa bekleyen seviyeler boşa düşer. Açık seçim varsa true. */
+  openCards(): boolean {
+    if (this.offer) return true;
+    while (this.pendingLevelUps > 0) {
+      const cards = this.drawCards(this.cfg.content.progression.cardCount, []);
+      if (cards.length) { this.offer = cards; return true; }
+      this.pendingLevelUps--;
+    }
+    return false;
+  }
+
+  /** `step` durmalı mı (kart seçimi bekleniyor)? */
+  cardsBlocking(): boolean { return this.openCards(); }
+
+  /** Açık kartlardan birini alır. Geçersiz seçimde false. */
+  pickCard(id: string): boolean {
+    if (!this.offer || !this.offer.includes(id)) return false;
+    const a = this.cfg.content.abilities.find((x) => x.id === id)!;
+    if (a.kind === 'weapon') this.addWeapon(a.weapon!);
+    else { this.upLv.set(id, Math.min(a.maxLevel, (this.upLv.get(id) ?? 0) + 1)); this.recomputeMods(); }
+    this.offer = null;
+    this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1);
+    this.picks++;
+    return true;
+  }
+
+  /** Açık üç kartı yeniden çeker (run başına sınırlı). Eski kartlar mümkünse tekrar gelmez. */
+  rerollCards(): boolean {
+    if (!this.offer || this.rerollsLeft <= 0) return false;
+    const n = this.cfg.content.progression.cardCount;
+    let next = this.drawCards(n, this.offer);
+    if (next.length < n) next = [...next, ...this.drawCards(n - next.length, next)]; // yeterli yeni kart yoksa eskilerden doldur
+    if (!next.length) return false;
+    this.rerollsLeft--;
+    this.offer = next;
+    return true;
+  }
+
+  /** Açık kartlardan birini bu run boyunca havuzdan kaldırır; yerine yeni kart gelir (yoksa kart eksilir). */
+  banishCard(id: string): boolean {
+    if (!this.offer || !this.offer.includes(id) || this.banishesLeft <= 0) return false;
+    this.banishesLeft--;
+    this.banished.add(id);
+    const rest = this.offer.filter((x) => x !== id);
+    const add = this.drawCards(1, this.offer);
+    this.offer = [...rest, ...add];
+    if (!this.offer.length) { this.offer = null; this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1); }
+    return true;
   }
 
   // ---- debug kancaları (debug panelinden çağrılır) ----
@@ -354,8 +490,9 @@ export class Sim {
   private movePlayer(dt: number, ix: number, iy: number) {
     const pl = this.player;
     const k = 1 - Math.exp(-14 * dt); // hızlanma: hedef hıza yumuşak yaklaş
-    pl.vx += (ix * PLAYER_SPEED - pl.vx) * k;
-    pl.vy += (iy * PLAYER_SPEED - pl.vy) * k;
+    const sp = PLAYER_SPEED * this.mods.move;
+    pl.vx += (ix * sp - pl.vx) * k;
+    pl.vy += (iy * sp - pl.vy) * k;
     pl.x += pl.vx * dt; pl.y += pl.vy * dt;
   }
 
@@ -431,10 +568,10 @@ export class Sim {
     const ei = this.ringElem, el = r.elements[ei];
     // Zincir: pencere içinde art arda halkalar çarpanı artırır
     this.combo = this.comboT > 0 ? this.combo + 1 : 1;
-    this.comboT = r.comboWindow;
+    this.comboT = r.comboWindow + this.mods.comboWindow;
     if (this.combo > this.bestCombo) this.bestCombo = this.combo;
     const cm = this.comboMultFor(this.combo);
-    const dmg = r.baseDamage * (1 + r.perEnemyBonus * caught) * this.ringMult * el.dmgMult * cm;
+    const dmg = r.baseDamage * (1 + (r.perEnemyBonus + this.mods.perEnemy) * caught) * this.ringMult * el.dmgMult * cm;
     const ecx = ev.cx, ecy = ev.cy, bolts = el.bolts ?? 0;
     let kills = 0, boltN = 0;
     for (let k = 0; k < caught; k++) {
@@ -568,7 +705,7 @@ export class Sim {
           this.hurt(j, c.dmg[i], 0, this.loadTestIdx, 0, 1, true);
         } else {
           const w = W[wi];
-          this.hurt(j, c.dmg[i], this.wType[wi], wi, w.critChance ?? this.cfg.content.progression.critChance, w.critMult ?? this.cfg.content.progression.critMult, true);
+          this.hurt(j, c.dmg[i], this.wType[wi], wi, this.critC(w.critChance ?? this.cfg.content.progression.critChance), this.critM(w.critMult ?? this.cfg.content.progression.critMult), true);
           if (w.status) this.applyStatus(j, w, wi, c.x[i], c.y[i]);
         }
         this.burst(c.x[i], c.y[i], lt ? 3 : 4, lt ? 0xfff1c9 : DMG_COLOR[this.wType[wi]], 140, 0.25);
@@ -587,28 +724,28 @@ export class Sim {
       s.cd -= dt;
       if (s.cd > 0) continue;
       const w = W[s.idx];
-      const dmg = w.dmg * (1 + (w.dmgPerLevel ?? 0) * (s.level - 1));
+      const dmg = w.dmg * (1 + (w.dmgPerLevel ?? 0) * (s.level - 1)) * this.mods.dmg;
       const fired = w.behavior === 'aim' ? this.fireAim(w, s.idx, dmg)
         : w.behavior === 'nova' ? this.fireNova(w, s.idx, dmg)
         : w.behavior === 'chain' ? this.fireChain(w, s.idx, dmg) : false;
-      s.cd = fired ? w.rate : 0.1; // hedef yoksa kısa aralıkla yeniden dene
+      s.cd = fired ? w.rate * this.mods.cooldown : 0.1; // hedef yoksa kısa aralıkla yeniden dene
     }
   }
 
   private fireAim(w: WeaponDef, wi: number, dmg: number): boolean {
     const pl = this.player, e = this.p.enemies.c;
-    const t = this.grid.nearest(pl.x, pl.y, w.range ?? 400);
+    const t = this.grid.nearest(pl.x, pl.y, (w.range ?? 400) * this.mods.area);
     if (t < 0) return false;
     const b = this.p.bullets, c = b.c;
     const base = Math.atan2(e.y[t] - pl.y, e.x[t] - pl.x);
-    const n = w.count ?? 1, spread = w.spread ?? 0;
+    const n = (w.count ?? 1) + this.mods.count, spread = w.spread ?? (n > 1 ? 0.2 : 0);
     for (let q = 0; q < n; q++) {
       const i = b.spawn();
       if (i < 0) break;
       const a = n > 1 ? base + spread * (q / (n - 1) - 0.5) : base;
       c.x[i] = c.px[i] = pl.x; c.y[i] = c.py[i] = pl.y;
       c.vx[i] = Math.cos(a) * w.speed; c.vy[i] = Math.sin(a) * w.speed;
-      c.r[i] = w.radius; c.life[i] = w.life; c.dmg[i] = dmg;
+      c.r[i] = w.radius * (1 + (this.mods.area - 1) * 0.5); c.life[i] = w.life; c.dmg[i] = dmg;
       c.wpn[i] = wi; c.pierce[i] = Math.min(255, w.pierce ?? 0); c.last[i] = 0;
     }
     return true;
@@ -616,32 +753,32 @@ export class Sim {
 
   private fireNova(w: WeaponDef, wi: number, dmg: number): boolean {
     const pl = this.player, buf = this.ringBuf, e = this.p.enemies.c;
-    const m = this.grid.query(pl.x, pl.y, w.radius, buf);
+    const nr = w.radius * this.mods.area, m = this.grid.query(pl.x, pl.y, nr, buf);
     let any = false;
     for (let k = 0; k < m; k++) {
       const j = buf[k];
       if (e.hp[j] <= 0) continue;
       any = true;
-      this.hurt(j, dmg, this.wType[wi], wi, w.critChance ?? 0, w.critMult ?? 1, true);
+      this.hurt(j, dmg, this.wType[wi], wi, this.critC(w.critChance ?? 0), this.critM(w.critMult ?? 1), true);
       if (w.status) this.applyStatus(j, w, wi, pl.x, pl.y);
     }
     if (!any) return false;
-    this.pushFx(FX_NOVA, pl.x, pl.y, w.radius, 0, DMG_COLOR[this.wType[wi]]);
+    this.pushFx(FX_NOVA, pl.x, pl.y, nr, 0, DMG_COLOR[this.wType[wi]]);
     return true;
   }
 
   private fireChain(w: WeaponDef, wi: number, dmg: number): boolean {
     const pl = this.player, e = this.p.enemies.c, hit = this.chainHit, near = this.ringBuf;
-    let t = this.grid.nearest(pl.x, pl.y, w.range ?? 400);
+    let t = this.grid.nearest(pl.x, pl.y, (w.range ?? 400) * this.mods.area);
     if (t < 0) return false;
     const color = DMG_COLOR[this.wType[wi]];
     let fx = pl.x, fy = pl.y, nh = 0;
-    const jumps = Math.min(hit.length - 1, w.chains ?? 0), jr = w.jump ?? 120;
+    const jumps = Math.min(hit.length - 1, w.chains ?? 0), jr = (w.jump ?? 120) * this.mods.area;
     while (t >= 0) {
       this.pushFx(FX_LINE, fx, fy, e.x[t], e.y[t], color);
       hit[nh++] = t;
       fx = e.x[t]; fy = e.y[t];
-      this.hurt(t, dmg, this.wType[wi], wi, w.critChance ?? 0, w.critMult ?? 1, true);
+      this.hurt(t, dmg, this.wType[wi], wi, this.critC(w.critChance ?? 0), this.critM(w.critMult ?? 1), true);
       if (w.status) this.applyStatus(t, w, wi, fx, fy);
       if (nh > jumps) break;
       // Sonraki: sıçrama mesafesindeki en yakın, daha önce vurulmamış canlı düşman
@@ -735,7 +872,7 @@ export class Sim {
   /** Mıknatıs, toplama ve birleştirme. */
   private updateGems(dt: number) {
     const g = this.p.gems, c = g.c, pl = this.player, pg = this.cfg.content.progression;
-    const mr2 = pg.magnetR * pg.magnetR, pick = PLAYER_R + 6;
+    const mr = pg.magnetR * this.mods.magnet, mr2 = mr * mr, pick = PLAYER_R + 6;
     for (let i = 0; i < g.count; i++) {
       if (c.value[i] <= 0) continue;
       const dx = pl.x - c.x[i], dy = pl.y - c.y[i], d2 = dx * dx + dy * dy;
@@ -745,7 +882,7 @@ export class Sim {
       }
       const d = Math.sqrt(d2);
       if (d < pick) {
-        this.addXp(c.value[i]); this.gemsCollected++;
+        this.addXp(c.value[i] * this.mods.xp); this.gemsCollected++;
         c.value[i] = 0; g.kill(i);
         continue;
       }

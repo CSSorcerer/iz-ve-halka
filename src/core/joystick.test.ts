@@ -17,3 +17,14 @@ describe('joystick', () => {
     j.up(1); expect(j.active).toBe(false); expect(j.x).toBe(0);
   });
 });
+
+describe('joystick release', () => {
+  it('kimliğe bakmadan bırakır', () => {
+    const j = new Joystick();
+    j.down(7, 100, 100); j.move(7, 160, 100);
+    expect(j.active).toBe(true);
+    j.release();
+    expect(j.active).toBe(false);
+    expect(j.x).toBe(0);
+  });
+});

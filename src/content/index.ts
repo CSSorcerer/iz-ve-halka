@@ -5,7 +5,7 @@ import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
 import { WAVES } from './waves';
 import { RING, RING_ELEMENTS } from './ring';
-import { DAMAGE_TYPES, STATUS_KINDS, FORMATION_KINDS, type Content } from './types';
+import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, type Content } from './types';
 
 export * from './types';
 export { ENEMIES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, PROGRESSION };
@@ -60,6 +60,7 @@ export function validateContent(c: Content = CONTENT): string[] {
   for (const id of START_WEAPONS) if (!wById.has(id)) errs.push(`başlangıç silahı bilinmiyor: "${id}"`);
   const pg = c.progression;
   if (!(pg.xpBase > 0 && pg.xpLinear >= 0 && pg.xpQuad >= 0 && pg.magnetR > 0 && pg.gemSpeed > 0 && pg.mergeR >= 0 && pg.mergeAt > 0)) errs.push('ilerleme: sayısal alanlar geçersiz');
+  if (!(pg.cardCount >= 1 && pg.cardCount <= 5 && pg.rerolls >= 0 && pg.banishes >= 0 && pg.cardLockMs >= 0)) errs.push('ilerleme: kart ayarları geçersiz');
   if (!(pg.critChance >= 0 && pg.critChance <= 1 && pg.critMult >= 1)) errs.push('ilerleme: kritik değerleri geçersiz');
   const r = c.ring;
   if (!(r.trailLife > 0 && r.pointStep > 0 && r.minArea > 0 && r.assistR >= 0 && r.assistRSimple >= r.assistR && r.hintR >= 0 && r.baseDamage >= 0 && r.perEnemyBonus >= 0)) errs.push('halka: sayısal alanlar geçersiz');
@@ -100,7 +101,14 @@ export function validateContent(c: Content = CONTENT): string[] {
   const wIds = new Set(c.weapons.map((w) => w.id));
   for (const a of c.abilities) {
     if (!(a.maxLevel >= 1)) errs.push(`yetenek ${a.id}: maxLevel >= 1`);
-    if (a.kind === 'weapon' && !(a.weapon && wIds.has(a.weapon))) errs.push(`yetenek ${a.id}: bilinmeyen silah "${a.weapon}"`);
+    if (!a.name || !a.desc) errs.push(`yetenek ${a.id}: ad ve açıklama gerekli`);
+    if (a.kind === 'weapon') {
+      if (!(a.weapon && wIds.has(a.weapon))) errs.push(`yetenek ${a.id}: bilinmeyen silah "${a.weapon}"`);
+      else if (c.weapons.find((w) => w.id === a.weapon)!.maxLevel !== a.maxLevel) errs.push(`yetenek ${a.id}: maxLevel silahla aynı olmalı`);
+    } else {
+      const ef = a.effect;
+      if (!ef || !(MOD_KEYS as readonly string[]).includes(ef.stat) || !(ef.add !== undefined || (ef.mul !== undefined && ef.mul > 0))) errs.push(`yetenek ${a.id}: etki geçersiz`);
+    }
   }
   return errs;
 }

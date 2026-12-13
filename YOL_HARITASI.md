@@ -109,7 +109,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar (S10: küme, çember, duvar, kıskaç yapıldı; yılan sürüsü ve elit + muhafız eksik, S22/S23'te)
 - [x] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**
 - [ ] Ara boss (dakika 5) ve final boss (dakika 9–10)
-- [ ] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı
+- [x] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı (S11)
 - [ ] Sandıklar: elit düşmandan düşer, yükseltme verir
 - [ ] Run sonu ekranı: hangi yetenek ne kadar hasar verdi, istatistikler
 - [ ] Duraklatma, sekmeden çıkınca otomatik duraklatma, run'ı kaydedip devam etme
@@ -189,7 +189,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Ana menü: Oyna, Karakterler, Ruh Ağacı, Kodeks, Ayarlar
 - [ ] Tek elle oynanabilen dikey düzen, önemli butonlar başparmak bölgesinde
 - [ ] Yatay mod desteği
-- [ ] Seviye atlama kartları: büyük, okunaklı, yanlış dokunmaya karşı kısa kilit
+- [x] Seviye atlama kartları: büyük, okunaklı, yanlış dokunmaya karşı kısa kilit (S11)
 - [ ] **İlk açılış eğitimi** (60 saniye)
 - [ ] Ayarlar: ses, müzik, titreşim, ekran sarsıntısı, hasar sayıları, efekt yoğunluğu, FPS (30/60), joystick tipi
 - [ ] Dil: **Türkçe** (metinler dosyadan okunur, İngilizce sonradan eklenebilir)

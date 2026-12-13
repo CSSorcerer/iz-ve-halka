@@ -34,6 +34,8 @@ export class Joystick {
     this.x = (dx / Math.min(len, r)) * mag;
     this.y = (dy / Math.min(len, r)) * mag;
   }
+  /** Parmak kimliğine bakmadan bırakır (kartlar açılınca, sekme odağı kaybedince). */
+  release() { this.active = false; this.id = -1; this.x = this.y = 0; }
   up(id: number) {
     if (!this.active || id !== this.id) return;
     this.active = false; this.id = -1; this.x = this.y = 0;

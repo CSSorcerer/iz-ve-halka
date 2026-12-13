@@ -11,4 +11,8 @@ export const PROGRESSION: ProgressionDef = {
   mergeAt: 300,
   critChance: 0.05,
   critMult: 1.5,
+  cardCount: 3,
+  rerolls: 1,
+  banishes: 1,
+  cardLockMs: 600,
 };
