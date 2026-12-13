@@ -72,7 +72,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] **Veri odaklı içerik**: düşman, yetenek, harita tanımları ayrı dosyalarda, kod değiştirmeden denge ayarı yapılabilsin
 - [x] Debug paneli: FPS, varlık sayısı, ölümsüzlük, seviye atlatma, düşman çağırma, zaman hızlandırma
 - [x] GitHub Actions: test, derleme, GitHub Pages yayını
-- [ ] **Bot oyuncu testi**: oyunu 10 dakika otomatik oynayıp hata ve FPS raporu çıkaran script
+- [x] **Bot oyuncu testi**: oyunu 10 dakika otomatik oynayıp hata ve FPS raporu çıkaran script
 
 ---
 
@@ -231,7 +231,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ## AŞAMA 8: Test ve cila
 
 - [ ] Birim testler: halka tespiti, hasar formülleri, kayıt geçişleri
-- [ ] Bot oyuncu testi: her güncellemede otomatik 10 dakikalık run
+- [x] Bot oyuncu testi: her güncellemede otomatik 10 dakikalık run
 - [ ] **Senin oynaman**: her aşamadan sonra telefonda test, geri bildirim, düzeltme
 - [ ] Kesinti testleri: arama gelmesi, sekme değiştirme, ekran kapanması, düşük pil
 - [ ] Denge: karakter, silah ve evrimlerin kazanma oranları dengelenir

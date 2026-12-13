@@ -51,3 +51,9 @@
 - Eksik: sadece düşman/silah Sim'e bağlı; yetenek ve harita tanımları şema + veri olarak var ama oyunda okunmuyor (S11/S20/S27'de bağlanır). Ayarlar kayıtta tanımlı ama arayüzü S15'te.
 - Dikkat: kayıt şeması değişirse SAVE_VERSION artır ve `migrations[eskiSurum]` ekle.
 - Sonraki: S06 (Sonnet / medium): Vitest altyapısı, Actions, bot oyuncu testi, FPS raporu.
+
+## S06 (test altyapısı, bot oyuncu, FPS raporu)
+- Yapıldı: Vitest + Actions zaten vardı (S01). Eklendi: `src/bot/bot.ts` (kaçınan bot, `runBot(saniye)` → tick süresi ort/p95/maks, tepe sayılar, hata kontrolü, checksum), `bot.test.ts` (30 sn determinizm testi her `npm test`'te; 10 dk run `BOT_FULL=1` ile). Actions'ta 10 dk bot adımı: rapor job özetine yazılır, `bot-raporu` artifact'ı yüklenir. 51 test geçiyor.
+- Ölçüm (masaüstü, 10 dk, 400 düşman + 500 mermi/sn): tick ort 0,20 ms, p95 0,23, maks 2,0 ms; hata yok; havuz taşması yok. Partikül `rejected` büyük sayı normal (süs, sessizce atlanır).
+- Eksik: bot yalnız sim'i ölçer (çizim/gerçek FPS yok, Playwright FPS S44'te). Bot hasar/ölüm/halka bilmiyor; S07/S08 sonrası `botInput` genişletilmeli. Birim test maddeleri (halka, hasar) ilgili oturumlarda.
+- Sonraki: S07 (Opus / high): İz ve Halka çekirdeği. "Onay şart" kapısı otomatik geçilir, karar NOTLAR.md'ye "KULLANICI ONAYI BEKLİYOR" ile yazılacak.

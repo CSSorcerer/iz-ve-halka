@@ -1,0 +1,80 @@
+import { Sim, type SimConfig } from '../game/sim';
+import { STEP } from '../core/loop';
+
+/** Basit kaçınan bot: yakın düşmanlardan uzaklaşır, boşken daire çizer. Girdi [-1,1]. */
+export function botInput(sim: Sim, t: number): [number, number] {
+  const e = sim.p.enemies, c = e.c, px = sim.player.x, py = sim.player.y;
+  let fx = 0, fy = 0;
+  for (let i = 0; i < e.count; i++) {
+    const dx = px - c.x[i], dy = py - c.y[i];
+    const d2 = dx * dx + dy * dy;
+    if (d2 < 360 * 360 && d2 > 1) { const w = 1 / d2; fx += dx * w; fy += dy * w; }
+  }
+  const a = t * 0.02;
+  fx += Math.cos(a) * 0.0005; fy += Math.sin(a) * 0.0005;
+  const m = Math.hypot(fx, fy) || 1;
+  return [fx / m, fy / m];
+}
+
+export interface BotReport {
+  seed: number | string;
+  ticks: number;
+  simSeconds: number;
+  avgTickMs: number;
+  p95TickMs: number;
+  maxTickMs: number;
+  /** Tick süresinden türetilen tahmini en düşük FPS (yalnız sim, çizim hariç). */
+  worstSimFps: number;
+  kills: number;
+  peak: { enemies: number; bullets: number; particles: number };
+  rejected: { enemies: number; bullets: number; particles: number };
+  errors: string[];
+  checksum: number;
+}
+
+export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEvery = 1): BotReport {
+  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, ...cfg });
+  const ticks = Math.round(seconds / STEP);
+  const times: number[] = [];
+  const errors: string[] = [];
+  const p = sim.p;
+  for (let t = 0; t < ticks; t++) {
+    const [ix, iy] = botInput(sim, t);
+    const t0 = performance.now();
+    sim.step(STEP, ix, iy);
+    if (t % sampleEvery === 0) times.push(performance.now() - t0);
+    if (t % 60 === 0) {
+      if (!Number.isFinite(sim.player.x) || !Number.isFinite(sim.player.y)) { errors.push(`tick ${t}: oyuncu konumu NaN`); break; }
+      for (const [n, pool] of [['enemies', p.enemies], ['bullets', p.bullets], ['particles', p.particles]] as const) {
+        if (pool.count > pool.cap) errors.push(`tick ${t}: ${n} kapasiteyi aştı`);
+      }
+    }
+  }
+  times.sort((a, b) => a - b);
+  const q = (f: number) => times[Math.min(times.length - 1, Math.floor(times.length * f))] ?? 0;
+  const avg = times.reduce((s, v) => s + v, 0) / (times.length || 1);
+  const max = times[times.length - 1] ?? 0;
+  return {
+    seed: sim.cfg.seed, ticks, simSeconds: seconds,
+    avgTickMs: +avg.toFixed(4), p95TickMs: +q(0.95).toFixed(4), maxTickMs: +max.toFixed(4),
+    worstSimFps: Math.round(1000 / Math.max(max, 0.001)),
+    kills: sim.kills,
+    peak: { enemies: p.enemies.peak, bullets: p.bullets.peak, particles: p.particles.peak },
+    rejected: { enemies: p.enemies.rejected, bullets: p.bullets.rejected, particles: p.particles.rejected },
+    errors, checksum: sim.checksum(),
+  };
+}
+
+export function reportMarkdown(r: BotReport): string {
+  return [
+    `### Bot oyuncu raporu (tohum ${r.seed}, ${r.simSeconds} sn = ${r.ticks} tick)`,
+    `| Ölçü | Değer |`, `|---|---|`,
+    `| Tick süresi ort / p95 / maks | ${r.avgTickMs} / ${r.p95TickMs} / ${r.maxTickMs} ms |`,
+    `| Sim en kötü FPS (çizimsiz) | ${r.worstSimFps} |`,
+    `| Öldürme | ${r.kills} |`,
+    `| Tepe düşman / mermi / partikül | ${r.peak.enemies} / ${r.peak.bullets} / ${r.peak.particles} |`,
+    `| Reddedilen (havuz dolu) | ${r.rejected.enemies} / ${r.rejected.bullets} / ${r.rejected.particles} |`,
+    `| Hata | ${r.errors.length ? r.errors.join('; ') : 'yok'} |`,
+    `| Durum özeti | ${r.checksum} |`,
+  ].join('\n');
+}

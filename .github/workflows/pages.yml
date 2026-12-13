@@ -13,6 +13,12 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
+      - name: Bot oyuncu (10 dk run) ve rapor
+        run: |
+          BOT_FULL=1 npx vitest run src/bot
+          cat bot-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: bot-raporu, path: 'bot-report.*' }
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
