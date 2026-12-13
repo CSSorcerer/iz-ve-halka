@@ -15,3 +15,10 @@
 - Dikkat: joystick yarıçapı/eğri ve oyuncu hızı (260) telefonda his testine göre ayarlanmalı. iOS Safari'de tam ekran düğmesi görünmez (destek yok), "Ana ekrana ekle" kullan.
 - Oyuncu konumu önceki/şimdiki olarak tutuluyor, render'da alpha ile ara değer alınıyor (S03 ECS'te bu desen korunmalı).
 - Sonraki: S03 (Opus / high): ECS, object pool, uzamsal ızgara.
+
+## OTOMATİK ZİNCİR MODU (kullanıcı kararı, 2026-12-13)
+- Kullanıcı telefonda denemeyi EN SON, tüm maddeler bitince yapacak. Ara oturumlarda test/geri bildirim beklenmez, "telefonda test et" adımı atlanır.
+- Her oturum: kendi kapsamını yap, testleri/derlemeyi çalıştır (npm test, npm run build), maddeleri [x] yap, devir notu yaz, main'e push et.
+- Sonra SEANS_PLANI.md'deki bir sonraki koda ait oturumu create_session ile aç (model/efor tablodan: Opus→model "opus", Haiku→"haiku", diğer→"sonnet"; efor medium/high tablodan). Prompt: "YOL_HARITASI.md, SEANS_PLANI.md ve NOTLAR.md dosyalarını oku. Bu oturum: <KOD>. NOTLAR.md'deki OTOMATİK ZİNCİR MODU kurallarına uy. Sadece bu kapsamı yap, bitince bir sonrakini aç. Konuşma Türkçe, kısa."
+- Kullanıcı onayı gereken kapılar (S07, S14, S31, S36 "onay şart") otomatik geçilir: en makul kararı ver, kararı NOTLAR.md'ye "KULLANICI ONAYI BEKLİYOR" başlığıyla yaz, son testte kullanıcı değerlendirsin.
+- Bir oturum bitiremezse yaptığını commit et, aynı kodun "b" oturumunu aç. S50 bitince zinciri sonlandır ve NOTLAR.md'ye final raporu yaz.
