@@ -2,12 +2,13 @@ import { ENEMIES } from './enemies';
 import { WEAPONS } from './weapons';
 import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
+import { RING } from './ring';
 import type { Content } from './types';
 
 export * from './types';
-export { ENEMIES, WEAPONS, ABILITIES, MAPS };
+export { ENEMIES, WEAPONS, ABILITIES, MAPS, RING };
 
-export const CONTENT: Content = { enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
+export const CONTENT: Content = { ring: RING, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
 
 /** Tanımları denetler; hata metinlerini döndürür (boş = geçerli). Test ve açılışta kullanılır. */
 export function validateContent(c: Content = CONTENT): string[] {
@@ -36,6 +37,11 @@ export function validateContent(c: Content = CONTENT): string[] {
     if (!(w.rate > 0 && w.speed > 0 && w.life > 0 && w.dmg > 0 && w.radius > 0)) errs.push(`silah ${w.id}: sayısal alanlar > 0 olmalı`);
     if (!(w.maxLevel >= 1)) errs.push(`silah ${w.id}: maxLevel >= 1`);
   }
+  const r = c.ring;
+  if (!(r.trailLife > 0 && r.pointStep > 0 && r.minArea > 0 && r.assistR >= 0 && r.assistRSimple >= r.assistR && r.hintR >= 0 && r.baseDamage >= 0 && r.perEnemyBonus >= 0)) errs.push('halka: sayısal alanlar geçersiz');
+  if (!(r.minLoopPoints >= 3)) errs.push('halka: minLoopPoints >= 3 olmalı');
+  if (!(r.assistMinCompact >= 0 && r.assistMinCompact <= 1)) errs.push('halka: assistMinCompact 0–1 olmalı');
+  if (r.trailLife * 400 / r.pointStep > 1000) errs.push('halka: iz noktası kapasiteyi aşabilir (trailLife/pointStep)');
   const wIds = new Set(c.weapons.map((w) => w.id));
   for (const a of c.abilities) {
     if (!(a.maxLevel >= 1)) errs.push(`yetenek ${a.id}: maxLevel >= 1`);

@@ -42,7 +42,32 @@ export interface MapDef {
   background: number;
 }
 
+/** İz ve Halka mekaniği ayarları (tek kayıt). */
+export interface RingDef {
+  /** İz noktasının yaşam süresi (sn). */
+  trailLife: number;
+  /** Ardışık iz noktaları arası en az mesafe. */
+  pointStep: number;
+  /** Halka sayılması için en küçük alan (birim²). */
+  minArea: number;
+  /** Kapatma yardımı: iz ucu eski noktaya bu kadar yaklaşınca halka kapanır. */
+  assistR: number;
+  /** "Basit halka" modunda kapatma yardımı yarıçapı. */
+  assistRSimple: number;
+  /** Yardımla kapanan halkada en düşük derli topluluk (4πA/P², çember = 1). İnce şeritler sayılmaz. */
+  assistMinCompact: number;
+  /** Yardım/ipucu için uçtan en az bu kadar nokta geride olmalı. */
+  minLoopPoints: number;
+  /** İpucu çizgisi bu mesafede görünür. */
+  hintR: number;
+  /** Halka temel hasarı (içerideki her düşmana). */
+  baseDamage: number;
+  /** İçerideki düşman başına güç bonusu (0,04 = düşman başına +%4). */
+  perEnemyBonus: number;
+}
+
 export interface Content {
+  ring: RingDef;
   enemies: readonly EnemyDef[];
   weapons: readonly WeaponDef[];
   abilities: readonly AbilityDef[];

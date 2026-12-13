@@ -2,6 +2,7 @@ import { Application, Container, Graphics, Text, TilingSprite } from 'pixi.js';
 import { startLoop } from './core/loop';
 import { Sim } from './game/sim';
 import { SimView } from './game/view';
+import { RingView } from './game/ringView';
 import { FpsMeter } from './core/fps';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
@@ -59,9 +60,11 @@ async function boot() {
   const grid = new TilingSprite({ texture: dotTex, width: 100, height: 100 });
   const player = new Graphics().circle(0, 0, 14).fill(0xf6f3ff).circle(0, 0, 26).stroke({ width: 3, color: 0xff6b35, alpha: 0.9 });
   const origin = new Graphics().circle(0, 0, 180).stroke({ width: 4, color: 0xff6b35, alpha: 0.5 });
-  const sim = new Sim(simConfigFromUrl());
+  const sim = new Sim({ ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing });
   const view = new SimView(app.renderer);
-  world.addChild(grid, origin, ...view.containers, player);
+  const rings = new RingView();
+  rings.showHint = save.data.settings.ringHint;
+  world.addChild(grid, origin, rings.under, ...view.containers, player, rings.over);
 
   const joyGfx = new Graphics();
   const fps = new Text({ text: 'FPS', style: { fill: '#b9b1d8', fontSize: 14, fontFamily: 'system-ui, sans-serif' } });
@@ -112,9 +115,18 @@ async function boot() {
 
   const camera = new Camera();
   camera.snap(0, 0);
+  camera.shakeEnabled = save.data.settings.shake;
 
   const time = new TimeScale();
-  const debug = new DebugPanel(sim, time, { onResetCamera: () => camera.snap(0, 0) });
+  const debug = new DebugPanel(sim, time, {
+    onResetCamera: () => camera.snap(0, 0),
+    ring: {
+      get hint() { return rings.showHint; },
+      set hint(v: boolean) { rings.showHint = save.data.settings.ringHint = v; save.save(); },
+      get simple() { return sim.cfg.simpleRing; },
+      set simple(v: boolean) { sim.setSimpleRing(v); save.data.settings.simpleRing = v; save.save(); },
+    },
+  });
   fps.eventMode = 'static';
   fps.hitArea = { contains: (x: number, y: number) => x > -12 && x < 260 && y > -12 && y < 60 };
   fps.on('pointertap', (e) => { e.stopPropagation(); debug.registerTap(); });
@@ -160,6 +172,13 @@ async function boot() {
       const r0 = performance.now();
       placeGrid(cx, cy);
       view.sync(sim, alpha);
+      const fresh = rings.sync(sim, alpha, rx, ry, performance.now());
+      if (fresh) {
+        // Halka kapanış hissi: titreşim + büyük halkada sarsıntı (ses S41'de)
+        const ev = sim.ringFx[(sim.rings - 1) % sim.ringFx.length];
+        if (save.data.settings.vibration) try { navigator.vibrate?.(ev.caught >= 10 ? 40 : 15); } catch { /* destek yok */ }
+        camera.addShake(ev.caught >= 10 ? 7 : ev.caught >= 3 ? 3 : 0);
+      }
       joyGfx.clear();
       if (joy.active) {
         joyGfx.circle(joy.baseX, joy.baseY, joy.cfg.radius).stroke({ width: 3, color: 0xb9b1d8, alpha: 0.35 });
@@ -168,8 +187,8 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S05\n` +
-          `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S07\n` +
+          `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
           `tohum ${sim.rng.seedValue}${time.paused ? ' · DURAKLADI' : time.speed !== 1 ? ` · ${time.speed}x` : ''}${sim.god ? ' · ÖLÜMSÜZ' : ''}`;
         if (debug.isOpen) debug.refresh();
       }

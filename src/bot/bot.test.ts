@@ -8,6 +8,7 @@ describe('bot oyuncu', () => {
     expect(a.errors).toEqual([]);
     expect(a.checksum).toBe(b.checksum);
     expect(a.kills).toBeGreaterThan(0);
+    expect(a.rings).toBeGreaterThan(5);
     expect(a.avgTickMs).toBeLessThan(8);
   });
   // Tam 10 dk run: CI'da BOT_FULL=1 ile çalışır, rapor dosyaya yazılır.
@@ -18,6 +19,7 @@ describe('bot oyuncu', () => {
     console.log(reportMarkdown(r));
     expect(r.errors).toEqual([]);
     expect(r.rejected.enemies).toBe(0);
+    expect(r.rings).toBeGreaterThan(50);
     expect(r.avgTickMs).toBeLessThan(8);
   }, 300000);
 });

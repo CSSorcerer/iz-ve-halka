@@ -6,6 +6,7 @@ import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
 import { CONTENT, type Content } from '../content';
+import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
 
 export const PLAYER_SPEED = 260; // birim/sn
 export const PLAYER_R = 16;
@@ -13,6 +14,25 @@ const ENEMY_R_MAX = 16;
 const SEP_R = 26; // düşmanlar arası ayrılma yarıçapı
 const SPAWN_R0 = 700, SPAWN_R1 = 820; // görüş dışı halka
 const DESPAWN_R = 1150;
+/** İz rengi (S09'da elemente göre değişecek). */
+export const TRAIL_COLOR = 0xff6b35;
+/** Görsel için saklanan son halka sayısı. */
+export const RING_FX_SLOTS = 8;
+
+/** Kapanan bir halkanın kaydı (görünüm efekti + istatistik). */
+export interface RingEvent {
+  tick: number;
+  n: number;
+  xs: Float32Array;
+  ys: Float32Array;
+  cx: number;
+  cy: number;
+  /** İçeride yakalanan düşman sayısı. */
+  caught: number;
+  kills: number;
+  dmg: number;
+  kind: CloseKind;
+}
 
 export interface SimConfig {
   seed: number | string;
@@ -24,9 +44,11 @@ export interface SimConfig {
   trails: boolean;
   /** İçerik tanımları (varsayılan: src/content). Testler kendi verisini verebilir. */
   content: Content;
+  /** "Basit halka" modu: kapatma yardımı daha geniş (erişilebilirlik, S17'de ayara bağlanır). */
+  simpleRing: boolean;
 }
 
-export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: CONTENT.weapons[0].rate, trails: true, content: CONTENT };
+export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: CONTENT.weapons[0].rate, trails: true, content: CONTENT, simpleRing: false };
 
 export class Sim {
   readonly cfg: SimConfig;
@@ -44,6 +66,17 @@ export class Sim {
   /** Bekleyen seviye atlama kartı seçimi sayısı (S11 tüketecek). */
   pendingLevelUps = 0;
   player = { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0 };
+  /** Oyuncunun izi ve halka tespiti. */
+  readonly trail: Trail;
+  /** Halka gücü çarpanı (yükseltmeler S11/S20'de değiştirir). */
+  ringMult = 1;
+  /** Toplam halka ve tek halkada en çok yakalanan. */
+  rings = 0;
+  bestRing = 0;
+  /** Son halkalar (halka tampon: rings % RING_FX_SLOTS). Görünüm `rings` sayacının değişimini izler. */
+  readonly ringFx: RingEvent[] = [];
+  private ringPending = false;
+  private readonly ringBuf = new Int32Array(CAP.enemies);
   private readonly weights: Float64Array;
   private fireAcc = 0;
   private fireAngle = 0;
@@ -57,15 +90,36 @@ export class Sim {
     this.p = createPools();
     this.weights = Float64Array.from(this.cfg.content.enemies, (d) => d.weight);
     this.moving = [this.p.enemies, this.p.bullets, this.p.particles];
+    const r = this.cfg.content.ring;
+    this.trail = new Trail({
+      life: r.trailLife, pointStep: r.pointStep, minArea: r.minArea,
+      assistR: this.cfg.simpleRing ? r.assistRSimple : r.assistR,
+      assistMinCompact: r.assistMinCompact, minLoopPoints: r.minLoopPoints, hintR: r.hintR,
+    });
+    for (let k = 0; k < RING_FX_SLOTS; k++) {
+      this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind });
+    }
   }
+
+  /** Basit halka modunu açar/kapatır (kapatma yardımı yarıçapı). */
+  setSimpleRing(on: boolean) {
+    this.cfg.simpleRing = on;
+    const r = this.cfg.content.ring;
+    this.trail.prm.assistR = on ? r.assistRSimple : r.assistR;
+  }
+
+  /** Sim saati (sn). */
+  get time() { return this.tick / 60; }
 
   step(dt: number, ix: number, iy: number) {
     this.tick++;
     this.savePrev();
     this.movePlayer(dt, ix, iy);
+    this.updateTrail();
     this.spawnEnemies();
     const e = this.p.enemies;
     this.grid.build(e.c.x, e.c.y, e.count);
+    if (this.ringPending) this.resolveRing();
     this.moveEnemies(dt);
     this.fire(dt);
     this.moveBullets(dt);
@@ -160,9 +214,61 @@ export class Sim {
     }
   }
 
+  private updateTrail() {
+    const pl = this.player, tr = this.trail;
+    if (tr.update(pl.x, pl.y, this.time)) this.ringPending = true;
+    tr.updateHint(pl.x, pl.y);
+  }
+
+  /**
+   * Halka gücü = temel × (1 + düşman başı bonus × yakalanan) × çarpan (yükseltmeler).
+   * İçeridekiler: poligonun sınır kutusunu kapsayan çemberle ızgara sorgusu + nokta-poligon testi.
+   */
+  private resolveRing() {
+    this.ringPending = false;
+    const tr = this.trail, n = tr.polyN, xs = tr.polyX, ys = tr.polyY;
+    const ev = this.ringFx[this.rings % RING_FX_SLOTS];
+    this.rings++;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, sx = 0, sy = 0;
+    for (let k = 0; k < n; k++) {
+      const x = xs[k], y = ys[k];
+      ev.xs[k] = x; ev.ys[k] = y; sx += x; sy += y;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    ev.n = n; ev.tick = this.tick; ev.kind = tr.closeKind;
+    ev.cx = sx / n; ev.cy = sy / n;
+    const e = this.p.enemies, c = e.c, buf = this.ringBuf;
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, rad = Math.hypot(x1 - x0, y1 - y0) / 2 + 1;
+    const m = this.grid.query(mx, my, rad, buf);
+    let caught = 0;
+    for (let k = 0; k < m; k++) {
+      const j = buf[k];
+      if (c.hp[j] > 0 && pointInPoly(c.x[j], c.y[j], xs, ys, n)) buf[caught++] = j; // yerinde süz
+    }
+    const r = this.cfg.content.ring;
+    const dmg = r.baseDamage * (1 + r.perEnemyBonus * caught) * this.ringMult;
+    let kills = 0;
+    for (let k = 0; k < caught; k++) {
+      const j = buf[k];
+      c.hp[j] -= dmg;
+      c.hit[j] = 0.12;
+      if (c.hp[j] <= 0) {
+        e.kill(j); kills++;
+        this.burst(c.x[j], c.y[j], 6, TRAIL_COLOR, 200, 0.5);
+      }
+    }
+    this.kills += kills;
+    ev.caught = caught; ev.kills = kills; ev.dmg = dmg;
+    if (caught > this.bestRing) this.bestRing = caught;
+    // Kenar boyunca kıvılcım
+    const every = Math.max(1, Math.floor(n / 24));
+    for (let k = 0; k < n; k += every) this.burst(xs[k], ys[k], 1, 0xffd1b0, 90, 0.45);
+  }
+
   private moveEnemies(dt: number) {
     const e = this.p.enemies, c = e.c, pl = this.player, near = this.near;
     for (let i = 0; i < e.count; i++) {
+      if (c.hp[i] <= 0) continue; // bu tick öldü (flush bekliyor)
       let dx = pl.x - c.x[i], dy = pl.y - c.y[i];
       const d = Math.hypot(dx, dy);
       if (d > DESPAWN_R) { // çok geride kaldı: öne taşı
@@ -275,7 +381,7 @@ export class Sim {
   checksum(): number {
     let h = 0x811c9dc5;
     const mix = (v: number) => { h = Math.imul(h ^ (Math.round(v * 100) | 0), 0x01000193); };
-    mix(this.player.x); mix(this.player.y); mix(this.kills);
+    mix(this.player.x); mix(this.player.y); mix(this.kills); mix(this.rings);
     const e = this.p.enemies;
     mix(e.count);
     for (let i = 0; i < e.count; i++) { mix(e.c.x[i]); mix(e.c.y[i]); mix(e.c.hp[i]); }

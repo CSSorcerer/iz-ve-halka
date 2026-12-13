@@ -29,7 +29,9 @@ export class DebugPanel {
   private readonly speedBtns: HTMLButtonElement[] = [];
   private lastTap = [0, 0];
 
-  constructor(private sim: Sim, private time: TimeScale, opts: { onResetCamera?: () => void } = {}) {
+  private readonly toggles: Array<() => void> = [];
+
+  constructor(private sim: Sim, private time: TimeScale, opts: { onResetCamera?: () => void; ring?: { hint: boolean; simple: boolean } } = {}) {
     const st = document.createElement('style');
     st.textContent = CSS;
     document.head.appendChild(st);
@@ -89,6 +91,22 @@ export class DebugPanel {
       this.speedBtns.push(b);
     }
 
+    const rh = row('Halka');
+    const tog = (label: string, get: () => boolean, set: (v: boolean) => void) => {
+      const b = mk('', () => { set(!get()); this.refresh(); }, rh);
+      this.toggles.push(() => { b.textContent = `${label}: ${get() ? 'açık' : 'kapalı'}`; b.classList.toggle('on', get()); });
+    };
+    const ring = opts.ring;
+    if (ring) {
+      tog('İpucu çizgisi', () => ring.hint, (v) => { ring.hint = v; });
+      tog('Basit halka', () => ring.simple, (v) => { ring.simple = v; });
+    }
+    let fireRate = sim.cfg.bulletsPerSec || 500;
+    tog('Yük testi ateşi', () => sim.cfg.bulletsPerSec > 0, (v) => {
+      if (!v) fireRate = sim.cfg.bulletsPerSec;
+      sim.cfg.bulletsPerSec = v ? fireRate : 0;
+    });
+
     const r5 = row('Kapat');
     mk('Paneli kapat', () => this.toggle(false), r5);
 
@@ -118,11 +136,13 @@ export class DebugPanel {
     this.pauseBtn.textContent = time.paused ? 'Devam' : 'Duraklat';
     this.pauseBtn.classList.toggle('on', time.paused);
     SPEEDS.forEach((s, i) => this.speedBtns[i].classList.toggle('on', s === time.speed));
+    for (const f of this.toggles) f();
     if (this.isOpen) {
       const p = sim.p;
       this.stat.textContent =
         `düşman ${p.enemies.count}/${p.enemies.cap} (hedef ${sim.cfg.enemies}) · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
-        `seviye ${sim.level} (bekleyen kart ${sim.pendingLevelUps}) · öldürme ${sim.kills} · tick ${sim.tick}${extra ? '\n' + extra : ''}`;
+        `seviye ${sim.level} (bekleyen kart ${sim.pendingLevelUps}) · öldürme ${sim.kills} · tick ${sim.tick}\n` +
+        `halka ${sim.rings} · en iyi ×${sim.bestRing} · iz ${sim.trail.length} nokta${extra ? '\n' + extra : ''}`;
     }
   }
 }

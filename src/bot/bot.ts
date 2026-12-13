@@ -1,17 +1,23 @@
 import { Sim, type SimConfig } from '../game/sim';
 import { STEP } from '../core/loop';
 
-/** Basit kaçınan bot: yakın düşmanlardan uzaklaşır, boşken daire çizer. Girdi [-1,1]. */
+/**
+ * Basit bot: daire çizerek halka kapatır (yarıçap ~96), çok yakın düşmandan kaçar. Girdi [-1,1].
+ * Çember yönü 8 sn'de bir değişir (farklı halka biçimleri denensin).
+ */
 export function botInput(sim: Sim, t: number): [number, number] {
   const e = sim.p.enemies, c = e.c, px = sim.player.x, py = sim.player.y;
-  let fx = 0, fy = 0;
+  const dir = Math.floor(t / 480) % 2 ? -1 : 1;
+  const a = t * 0.045 * dir;
+  let fx = Math.cos(a), fy = Math.sin(a);
+  let ax = 0, ay = 0;
   for (let i = 0; i < e.count; i++) {
     const dx = px - c.x[i], dy = py - c.y[i];
     const d2 = dx * dx + dy * dy;
-    if (d2 < 360 * 360 && d2 > 1) { const w = 1 / d2; fx += dx * w; fy += dy * w; }
+    if (d2 < 70 * 70 && d2 > 1) { const w = 1 / d2; ax += dx * w; ay += dy * w; }
   }
-  const a = t * 0.02;
-  fx += Math.cos(a) * 0.0005; fy += Math.sin(a) * 0.0005;
+  const al = Math.hypot(ax, ay);
+  if (al > 0) { fx += (ax / al) * 0.6; fy += (ay / al) * 0.6; }
   const m = Math.hypot(fx, fy) || 1;
   return [fx / m, fy / m];
 }
@@ -26,6 +32,9 @@ export interface BotReport {
   /** Tick süresinden türetilen tahmini en düşük FPS (yalnız sim, çizim hariç). */
   worstSimFps: number;
   kills: number;
+  /** Kapanan halka sayısı ve tek halkada en çok yakalanan. */
+  rings: number;
+  bestRing: number;
   peak: { enemies: number; bullets: number; particles: number };
   rejected: { enemies: number; bullets: number; particles: number };
   errors: string[];
@@ -58,7 +67,7 @@ export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEver
     seed: sim.cfg.seed, ticks, simSeconds: seconds,
     avgTickMs: +avg.toFixed(4), p95TickMs: +q(0.95).toFixed(4), maxTickMs: +max.toFixed(4),
     worstSimFps: Math.round(1000 / Math.max(max, 0.001)),
-    kills: sim.kills,
+    kills: sim.kills, rings: sim.rings, bestRing: sim.bestRing,
     peak: { enemies: p.enemies.peak, bullets: p.bullets.peak, particles: p.particles.peak },
     rejected: { enemies: p.enemies.rejected, bullets: p.bullets.rejected, particles: p.particles.rejected },
     errors, checksum: sim.checksum(),
@@ -72,6 +81,7 @@ export function reportMarkdown(r: BotReport): string {
     `| Tick süresi ort / p95 / maks | ${r.avgTickMs} / ${r.p95TickMs} / ${r.maxTickMs} ms |`,
     `| Sim en kötü FPS (çizimsiz) | ${r.worstSimFps} |`,
     `| Öldürme | ${r.kills} |`,
+    `| Halka (en iyi yakalama) | ${r.rings} (×${r.bestRing}) |`,
     `| Tepe düşman / mermi / partikül | ${r.peak.enemies} / ${r.peak.bullets} / ${r.peak.particles} |`,
     `| Reddedilen (havuz dolu) | ${r.rejected.enemies} / ${r.rejected.bullets} / ${r.rejected.particles} |`,
     `| Hata | ${r.errors.length ? r.errors.join('; ') : 'yok'} |`,

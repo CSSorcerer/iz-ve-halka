@@ -10,7 +10,13 @@ export interface SaveData {
   version: number;
   /** Kalıcı kaynaklar (Ruh Ağacı vb., S32). */
   meta: { souls: number; unlocked: string[] };
-  settings: { sound: number; music: number; vibration: boolean; shake: boolean; fps: 30 | 60 };
+  settings: {
+    sound: number; music: number; vibration: boolean; shake: boolean; fps: 30 | 60;
+    /** Halka kapatma ipucu çizgisi. */
+    ringHint: boolean;
+    /** Basit halka modu (geniş kapatma yardımı). */
+    simpleRing: boolean;
+  };
   stats: { runs: number; kills: number; bestTime: number };
 }
 
@@ -18,7 +24,7 @@ export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
     meta: { souls: 0, unlocked: [] },
-    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60 },
+    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false },
     stats: { runs: 0, kills: 0, bestTime: 0 },
   };
 }

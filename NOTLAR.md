@@ -57,3 +57,19 @@
 - Ölçüm (masaüstü, 10 dk, 400 düşman + 500 mermi/sn): tick ort 0,20 ms, p95 0,23, maks 2,0 ms; hata yok; havuz taşması yok. Partikül `rejected` büyük sayı normal (süs, sessizce atlanır).
 - Eksik: bot yalnız sim'i ölçer (çizim/gerçek FPS yok, Playwright FPS S44'te). Bot hasar/ölüm/halka bilmiyor; S07/S08 sonrası `botInput` genişletilmeli. Birim test maddeleri (halka, hasar) ilgili oturumlarda.
 - Sonraki: S07 (Opus / high): İz ve Halka çekirdeği. "Onay şart" kapısı otomatik geçilir, karar NOTLAR.md'ye "KULLANICI ONAYI BEKLİYOR" ile yazılacak.
+
+## S07 (İz ve Halka çekirdeği)
+- Yapıldı: `game/trail.ts` (iz, segment kesişimi, alan/çevre, nokta-poligon, kapatma yardımı, ipucu; sabit kapasiteli dizi, bellek ayırma yok), `content/ring.ts` (tüm halka ayarları veri dosyasında), Sim'de `resolveRing` (ızgara sorgusu + poligon testi, güç = temel × (1 + 0,04 × yakalanan) × `ringMult`), `game/ringView.ts` (iz parıltısı, kesikli ipucu çizgisi + nabız halkası, halka dolgu/flaş/kalınlaşan kontur, "HALKA ×n" yazısı). main: titreşim (ayara bağlı) + büyük halkada sarsıntı. Debug panelinde "Halka" satırı: ipucu, basit halka, yük testi ateşi aç/kapa (ateşi kapatıp halkayı tek başına denemek için). 63 test geçiyor (+1 atlanan 10 dk bot), build temiz, Playwright'ta ipucu ve yardımla kapanma görüldü.
+- Bot artık daire çizip halka kapatıyor (10 dk: 225 halka; ateş kapalıyken tek halkada 117 düşman). Rapor tablosunda halka satırı var.
+- Eksik: halka sesi (S41), basit halka/ipucu ayar menüsü (S15/S17; değerler kayıtta `settings.ringHint/simpleRing`), element/kombo (S09), iz silen düşman (S22). İz rengi sabit `TRAIL_COLOR`.
+- Dikkat: Sim sırası artık: önceki konum → oyuncu → iz (halka tespiti) → spawn → ızgara → halka çözümü → düşman → ... Halka bu tick öldürdüğü düşmanlar flush'a kadar havuzda kalır (`hp <= 0` olanlar atlanıyor). Kayda yeni alan eklemek (varsayılanla birleşiyor) sürüm artırmayı gerektirmez; alan adı/anlamı değişirse artır.
+- Halka geometri kuralları: kesişimde en yeni segment seçilir; alanı `minArea` altı döngü izden kesilir (iz hiç kendini kesmez → halka hep basit poligon). Yardım, uçtan ≥ 8 nokta geride ve ≤ 30 birim yakın en eski noktayı dener; alan ≥ 2400 ve 4πA/P² ≥ 0,55 şartı ince U dönüşlerini eler.
+
+### KULLANICI ONAYI BEKLİYOR (S07: "halka çizmek telefonda doğal geliyor mu?")
+Otomatik zincir modunda şu varsayılanlar seçildi; son testte telefonda değerlendir, beğenmezsen `src/content/ring.ts` değerleri değişir:
+- İz süresi 2,8 sn (hız 260 ile ~730 birim yol, yarıçapı ~115'e kadar tam çember). Prototip 3 sn / hız 175 idi.
+- Kapatma yardımı 30 birim (basit halka 56). En küçük halka alanı 2400 birim² (yarıçap ~28).
+- İpucu çizgisi 130 birim içinde, varsayılan açık. Halka sonrası iz tamamen sıfırlanır (prototipteki gibi).
+- Halka temel hasarı 12, yakalanan düşman başına +%4 (şimdiki düşman canı 3–6: içerideki her şey ölür; denge S14).
+- Yük testi ateşi (saniyede 500 mermi) varsayılan açık ve düşmanları halkadan önce öldürüyor: halkayı hissetmek için debug panelinden "Yük testi ateşi"ni kapat veya `?b=0` ile aç. S08'de gerçek silahlar gelince bu sorun kalkacak.
+- Sonraki: S08 (Sonnet / medium): otomatik silah, hasar tipleri, durum etkileri, kritik, tecrübe taşları.

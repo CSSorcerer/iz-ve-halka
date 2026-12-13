@@ -84,16 +84,16 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Hasar alınca kısa dokunulmazlık, kırmızı flaş, titreşim
 
 ### İz ve Halka (ana mekanik)
-- [ ] İz noktaları ve iz süresi
-- [ ] Segment kesişimiyle halka tespiti, minimum alan eşiği
-- [ ] Nokta-poligon testiyle hızlı içerideki düşman bulma
-- [ ] Halka gücü: temel × yakalanan düşman bonusu × yükseltmeler
-- [ ] **Kapatma yardımı**: iz ucu eski noktaya yaklaşınca halka otomatik kapanır (mobilde çok önemli)
-- [ ] Kapatma ipucu çizgisi (ayarlardan kapatılabilir)
-- [ ] Halka kapanış efekti: flaş, ses, titreşim
+- [x] İz noktaları ve iz süresi
+- [x] Segment kesişimiyle halka tespiti, minimum alan eşiği
+- [x] Nokta-poligon testiyle hızlı içerideki düşman bulma
+- [x] Halka gücü: temel × yakalanan düşman bonusu × yükseltmeler
+- [x] **Kapatma yardımı**: iz ucu eski noktaya yaklaşınca halka otomatik kapanır (mobilde çok önemli)
+- [x] Kapatma ipucu çizgisi (ayarlardan kapatılabilir)
+- [ ] Halka kapanış efekti: flaş, ses, titreşim (flaş + titreşim + sarsıntı S07'de; ses S41)
 - [ ] **Halka zinciri (kombo)**: 3 saniye içinde art arda halkalar çarpanı artırır
 - [ ] İz silen düşmanlar ve izi koruyan yükseltmeler
-- [ ] "Basit halka" modu (kapanma mesafesi daha geniş)
+- [ ] "Basit halka" modu (kapanma mesafesi daha geniş) (motor S07'de hazır, debug panelinde; ayar menüsü S17)
 
 ### Savaş
 - [ ] Otomatik silah sistemi (hedef seçimi, bekleme süresi, mermi davranışları)
@@ -282,4 +282,5 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 | 2026-12-13 | Ana mekanik: İz ve Halka. Web prototipi yapıldı. |
 | 2026-12-13 | Geliştirme telefon + Claude bulut oturumları + GitHub ile yapılacak. |
 | 2026-12-13 | Tek hedef: tam sürümü kendi telefonunda oynamak. Platform, mağaza ve para kazanma konuları tamamen çıkarıldı. |
+| 2026-12-13 | Halka (S07): kesişim + kapatma yardımı (30 birim, kompaktlık ≥ 0,55), küçük döngüler izden kesilir, iz hep basit kalır. Ayarlar `content/ring.ts`. KULLANICI ONAYI BEKLİYOR (NOTLAR.md > S07). |
 | 2026-12-13 | Mimari (S03): arketip başına SoA havuz (ECS), hash'li uzamsal ızgara, sfc32 tohumlu RNG, Pixi'den bağımsız deterministik Sim, ParticleContainer ile çizim. Ayrıntı NOTLAR.md > S03. |
