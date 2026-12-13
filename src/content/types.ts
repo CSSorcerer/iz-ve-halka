@@ -94,6 +94,22 @@ export interface MapDef {
   background: number;
 }
 
+/** Halka elementi: içerideki düşmanlara hasar tipi + durum etkileri uygular. */
+export interface RingElementDef {
+  id: string;
+  /** Kısa ekran etiketi (büyük harf). */
+  label: string;
+  /** Halka/iz rengi 0xRRGGBB. */
+  color: number;
+  dmgType: DamageType;
+  /** Halka hasarına çarpan (elementler arası denge). */
+  dmgMult: number;
+  /** İçerideki her düşmana uygulanan durumlar (pull: halka merkezine çeker). */
+  statuses: readonly StatusDef[];
+  /** Şimşek: merkezden en çok bu kadar yakalanan düşmana yıldırım çizgisi (görsel). */
+  bolts?: number;
+}
+
 /** İz ve Halka mekaniği ayarları (tek kayıt). */
 export interface RingDef {
   /** İz noktasının yaşam süresi (sn). */
@@ -116,6 +132,14 @@ export interface RingDef {
   baseDamage: number;
   /** İçerideki düşman başına güç bonusu (0,04 = düşman başına +%4). */
   perEnemyBonus: number;
+  /** Halka elementleri (sıra = sim içindeki element sırası). */
+  elements: readonly RingElementDef[];
+  /** Kombo: bu süre (sn) içinde art arda kapanan halkalar zincir kurar. */
+  comboWindow: number;
+  /** Zincirdeki her ek halka için hasar artışı (0,15 = +%15). */
+  comboStep: number;
+  /** Zincir çarpanının üst sınırı (hasar çarpanı). */
+  comboMax: number;
 }
 
 /** Tecrübe ve taş ayarları. */

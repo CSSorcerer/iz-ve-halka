@@ -4,7 +4,7 @@
  * grup başına tek yol çizilir (az çizim komutu).
  */
 import { Container, Graphics, Text } from 'pixi.js';
-import { RING_FX_SLOTS, TRAIL_COLOR, type Sim } from './sim';
+import { RING_FX_SLOTS, type Sim } from './sim';
 import { STEP } from '../core/loop';
 
 const FX_LIFE = 0.75; // sn
@@ -25,7 +25,7 @@ export class RingView {
   constructor() {
     this.under.addChild(this.fill, this.trail);
     for (let k = 0; k < LABELS; k++) {
-      const t = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontWeight: '800', fontSize: 26, fill: 0xffffff, stroke: { color: 0x0e0c1a, width: 6 } } });
+      const t = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontWeight: '800', fontSize: 26, fill: 0xffffff, align: 'center', stroke: { color: 0x0e0c1a, width: 6 } } });
       t.anchor.set(0.5);
       t.visible = false;
       this.labels.push(t);
@@ -52,21 +52,35 @@ export class RingView {
       if (age < 0 || age > FX_LIFE || ev.n < 3) continue;
       const u = age / FX_LIFE, a = 1 - u;
       const xs = ev.xs, ys = ev.ys;
+      const col = ev.color, elem = ev.elem;
       g.moveTo(xs[0], ys[0]);
       for (let i = 1; i < ev.n; i++) g.lineTo(xs[i], ys[i]);
       g.closePath();
-      g.fill({ color: TRAIL_COLOR, alpha: 0.34 * a * a });
-      // dış hat: kalınlaşarak söner; ilk anda beyaz flaş
-      g.stroke({ width: 4 + 10 * u, color: age < 0.08 ? 0xffffff : TRAIL_COLOR, alpha: a, join: 'round' });
+      // Element görünümü: buz daha dolu ve uzun beyaz flaş, şimşek ince ve parlak, boşluk içe büzülen ikinci halka
+      const fillA = elem === 1 ? 0.42 : elem === 2 ? 0.22 : 0.34;
+      g.fill({ color: col, alpha: fillA * a * a });
+      const flash = elem === 1 ? 0.16 : 0.08;
+      const w0 = elem === 2 ? 3 : 4, grow = elem === 2 ? 6 : 10;
+      // zincir büyüdükçe dış hat kalınlaşır
+      const comboW = 1 + Math.min(4, ev.combo - 1) * 0.18;
+      g.stroke({ width: (w0 + grow * u) * comboW, color: age < flash ? 0xffffff : col, alpha: a, join: 'round' });
+      if (elem === 3) { // boşluk: poligon merkeze doğru küçülür
+        const k = 1 - u, cx = ev.cx, cy = ev.cy;
+        g.moveTo(cx + (xs[0] - cx) * k, cy + (ys[0] - cy) * k);
+        for (let i = 1; i < ev.n; i++) g.lineTo(cx + (xs[i] - cx) * k, cy + (ys[i] - cy) * k);
+        g.closePath();
+        g.stroke({ width: 3, color: 0xffffff, alpha: 0.55 * a, join: 'round' });
+      }
     }
     // Yazı: "HALKA ×n"
     const start = Math.max(0, sim.rings - fresh);
     for (let r = start; r < sim.rings; r++) {
       const ev = sim.ringFx[r % RING_FX_SLOTS];
       const t = this.labels[this.labelSeq++ % LABELS];
-      t.text = ev.caught ? `HALKA ×${ev.caught}` : 'HALKA';
+      const lab = sim.cfg.content.ring.elements[ev.elem]?.label ?? 'HALKA';
+      t.text = (ev.caught ? `${lab} ×${ev.caught}` : lab) + (ev.combo > 1 ? `\nZİNCİR ×${ev.combo}` : '');
       t.style.fontSize = ev.caught >= 15 ? 34 : ev.caught >= 5 ? 28 : 22;
-      t.style.fill = ev.caught ? 0xffd1b0 : 0xffffff;
+      t.style.fill = ev.color;
       t.position.set(ev.cx, ev.cy);
       (t as Text & { born?: number }).born = ev.tick;
       t.visible = true;
@@ -86,7 +100,7 @@ export class RingView {
     g.clear();
     const n = tr.end - tr.start;
     if (n <= 0) return;
-    const life = tr.prm.life, t0 = sim.time;
+    const life = tr.prm.life, t0 = sim.time, col = sim.trailColor;
     // iki geçiş: geniş yarı saydam parıltı + ince parlak çekirdek
     for (let pass = 0; pass < 2; pass++) {
       const width = pass === 0 ? 16 : 5, amul = pass === 0 ? 0.16 : 1;
@@ -104,7 +118,7 @@ export class RingView {
         }
         if (j >= tr.end) g.lineTo(rx, ry); // son nokta → oyuncunun çizilen konumu
         const a = Math.max(0.05, (band + 1) / ALPHA_BANDS);
-        g.stroke({ width, color: TRAIL_COLOR, alpha: a * amul, cap: 'round', join: 'round' });
+        g.stroke({ width, color: col, alpha: a * amul, cap: 'round', join: 'round' });
         i = j >= tr.end ? tr.end : j;
       }
     }

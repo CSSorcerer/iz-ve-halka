@@ -5,7 +5,7 @@
 import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
-import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, type Content, type WeaponDef } from '../content';
+import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, type Content, type WeaponDef, type StatusDef } from '../content';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
 
 export const PLAYER_SPEED = 260; // birim/sn
@@ -14,7 +14,7 @@ const ENEMY_R_MAX = 16;
 const SEP_R = 26; // düşmanlar arası ayrılma yarıçapı
 const SPAWN_R0 = 700, SPAWN_R1 = 820; // görüş dışı halka
 const DESPAWN_R = 1150;
-/** İz rengi (S09'da elemente göre değişecek). */
+/** Element dışı (yedek) iz rengi. Gerçek renk `sim.trailColor` (seçili elemente göre). */
 export const TRAIL_COLOR = 0xff6b35;
 /** Görsel için saklanan son halka sayısı. */
 export const RING_FX_SLOTS = 8;
@@ -50,6 +50,12 @@ export interface RingEvent {
   kills: number;
   dmg: number;
   kind: CloseKind;
+  /** Element sırası (content.ring.elements), rengi ve zincir (kombo) bilgisi. */
+  elem: number;
+  color: number;
+  /** Zincirdeki sıra (1 = ilk halka) ve uygulanan zincir hasar çarpanı. */
+  combo: number;
+  comboMult: number;
 }
 
 export interface SimConfig {
@@ -113,6 +119,17 @@ export class Sim {
   /** Toplam halka ve tek halkada en çok yakalanan. */
   rings = 0;
   bestRing = 0;
+  /** Seçili halka elementi (sıradaki halka bununla kapanır). `ringAuto` açıksa her halkadan sonra sıradaki sahip olunan elemente geçer. */
+  ringElem = 0;
+  ringAuto = true;
+  /** Sahip olunan elementler (content.ring.elements sırası). Yükseltmeler S11/S18'de ekler; şimdilik hepsi açık. */
+  readonly ringElems: boolean[];
+  /** Zincir (kombo): art arda halka sayısı, kalan süre (sn), en yüksek zincir. */
+  combo = 0;
+  comboT = 0;
+  bestCombo = 0;
+  /** Elemente göre kapanan halka sayısı. */
+  readonly ringsByElem: Int32Array;
   /** Son halkalar (halka tampon: rings % RING_FX_SLOTS). Görünüm `rings` sayacının değişimini izler. */
   readonly ringFx: RingEvent[] = [];
   private ringPending = false;
@@ -128,6 +145,9 @@ export class Sim {
   /** Silah sırası → hasar tipi / durum etkisi sırası (-1 yok). */
   private readonly wType: Uint8Array;
   private readonly wStatus: Int8Array;
+  /** Halka elementi sırası → hasar tipi ve durum sıraları. */
+  private readonly eType: Uint8Array;
+  private readonly eStat: Int8Array[];
   private readonly gemGrid = new SpatialGrid(48, CAP.gems, 10);
   private readonly gemBuf = new Int32Array(CAP.gems);
   private readonly chainHit = new Int32Array(16);
@@ -148,6 +168,10 @@ export class Sim {
     ct.enemies.forEach((d, k) => DAMAGE_TYPES.forEach((t, ti) => { this.resist[k * nt + ti] = d.resist?.[t] ?? 0; }));
     this.wType = Uint8Array.from(ct.weapons, (w) => DAMAGE_TYPES.indexOf(w.dmgType));
     this.wStatus = Int8Array.from(ct.weapons, (w) => (w.status ? STATUS_KINDS.indexOf(w.status.kind) : -1));
+    this.eType = Uint8Array.from(ct.ring.elements, (d) => DAMAGE_TYPES.indexOf(d.dmgType));
+    this.eStat = ct.ring.elements.map((d) => Int8Array.from(d.statuses, (st) => STATUS_KINDS.indexOf(st.kind)));
+    this.ringElems = ct.ring.elements.map(() => true);
+    this.ringsByElem = new Int32Array(ct.ring.elements.length);
     this.loadTestIdx = ct.weapons.findIndex((w) => w.behavior === 'loadtest');
     this.dmgBy = new Float64Array(ct.weapons.length + 1);
     this.ringSrc = ct.weapons.length;
@@ -160,7 +184,7 @@ export class Sim {
       assistMinCompact: r.assistMinCompact, minLoopPoints: r.minLoopPoints, hintR: r.hintR,
     });
     for (let k = 0; k < RING_FX_SLOTS; k++) {
-      this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind });
+      this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind, elem: 0, color: 0, combo: 0, comboMult: 1 });
     }
   }
 
@@ -171,6 +195,40 @@ export class Sim {
     this.trail.prm.assistR = on ? r.assistRSimple : r.assistR;
   }
 
+  /** İz ve halka rengi: seçili elementin rengi. */
+  get trailColor(): number { return this.cfg.content.ring.elements[this.ringElem]?.color ?? TRAIL_COLOR; }
+
+  /** Elementi sabitler (otomatik döngü kapanır). Sahip olunmayan/bilinmeyen için false. */
+  setRingElement(k: number): boolean {
+    if (!(k >= 0 && k < this.ringElems.length) || !this.ringElems[k]) return false;
+    this.ringElem = k; this.ringAuto = false;
+    return true;
+  }
+
+  /** Otomatik döngüyü açar: her halkadan sonra sıradaki sahip olunan elemente geçilir. */
+  setRingAuto() { this.ringAuto = true; }
+
+  /** Seçim sırası: otomatik → Ateş → Buz → Şimşek → Boşluk → otomatik (telefonda tek dokunuşla). */
+  cycleRingSelection() {
+    const n = this.ringElems.length;
+    if (this.ringAuto) { for (let k = 0; k < n; k++) if (this.ringElems[k]) { this.ringElem = k; this.ringAuto = false; return; } return; }
+    for (let k = this.ringElem + 1; k < n; k++) if (this.ringElems[k]) { this.ringElem = k; return; }
+    this.ringAuto = true;
+  }
+
+  /** Sahip olunan bir sonraki element (yoksa aynısı). */
+  private nextElem(from: number): number {
+    const n = this.ringElems.length;
+    for (let d = 1; d <= n; d++) { const k = (from + d) % n; if (this.ringElems[k]) return k; }
+    return from;
+  }
+
+  /** Zincir hasar çarpanı (zincir sırası n ≥ 1). */
+  comboMultFor(n: number): number {
+    const r = this.cfg.content.ring;
+    return Math.min(r.comboMax, 1 + r.comboStep * Math.max(0, n - 1));
+  }
+
   /** Sim saati (sn). */
   get time() { return this.tick / 60; }
 
@@ -179,6 +237,7 @@ export class Sim {
     this.savePrev();
     this.movePlayer(dt, ix, iy);
     this.updateTrail();
+    if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     this.spawnEnemies();
     const e = this.p.enemies;
     this.grid.build(e.c.x, e.c.y, e.count);
@@ -350,20 +409,48 @@ export class Sim {
       if (c.hp[j] > 0 && pointInPoly(c.x[j], c.y[j], xs, ys, n)) buf[caught++] = j; // yerinde süz
     }
     const r = this.cfg.content.ring;
-    const dmg = r.baseDamage * (1 + r.perEnemyBonus * caught) * this.ringMult;
-    let kills = 0;
+    const ei = this.ringElem, el = r.elements[ei];
+    // Zincir: pencere içinde art arda halkalar çarpanı artırır
+    this.combo = this.comboT > 0 ? this.combo + 1 : 1;
+    this.comboT = r.comboWindow;
+    if (this.combo > this.bestCombo) this.bestCombo = this.combo;
+    const cm = this.comboMultFor(this.combo);
+    const dmg = r.baseDamage * (1 + r.perEnemyBonus * caught) * this.ringMult * el.dmgMult * cm;
+    const ecx = ev.cx, ecy = ev.cy, bolts = el.bolts ?? 0;
+    let kills = 0, boltN = 0;
     for (let k = 0; k < caught; k++) {
       const j = buf[k];
-      // Halka zırhı yok sayar (ana mekanik), kritik yok; element S09'da.
-      this.hurt(j, dmg, 0, this.ringSrc, 0, 1, false);
+      // Halka zırhı yok sayar (ana mekanik), kritik yok. Direnç elemente göre işler.
+      this.hurt(j, dmg, this.eType[ei], this.ringSrc, 0, 1, false);
       c.hit[j] = 0.12;
-      if (c.hp[j] <= 0) { kills++; this.burst(c.x[j], c.y[j], 6, TRAIL_COLOR, 200, 0.5); }
+      if (c.hp[j] > 0) {
+        const sts = el.statuses, ks = this.eStat[ei];
+        for (let q = 0; q < sts.length; q++) this.applyStatusDef(j, sts[q], ks[q], this.ringSrc, ecx, ecy);
+      }
+      if (boltN < bolts) { this.pushFx(FX_LINE, ecx, ecy, c.x[j], c.y[j], el.color); boltN++; }
+      if (c.hp[j] <= 0) { kills++; this.burst(c.x[j], c.y[j], 6, el.color, 200, 0.5); }
     }
     ev.caught = caught; ev.kills = kills; ev.dmg = dmg;
+    ev.elem = ei; ev.color = el.color; ev.combo = this.combo; ev.comboMult = cm;
+    this.ringsByElem[ei]++;
     if (caught > this.bestRing) this.bestRing = caught;
-    // Kenar boyunca kıvılcım
+    this.ringEdgeFx(ei, el.color, xs, ys, n, ecx, ecy);
+    if (this.ringAuto) this.ringElem = this.nextElem(ei);
+  }
+
+  /** Halka kenarı boyunca elemente özgü parçacıklar: ateş kor, buz kristal, şimşek kıvılcım, boşluk içe çekilir. */
+  private ringEdgeFx(ei: number, color: number, xs: Float32Array, ys: Float32Array, n: number, cx: number, cy: number) {
     const every = Math.max(1, Math.floor(n / 24));
-    for (let k = 0; k < n; k += every) this.burst(xs[k], ys[k], 1, 0xffd1b0, 90, 0.45);
+    for (let k = 0; k < n; k += every) {
+      const x = xs[k], y = ys[k];
+      switch (this.cfg.content.ring.elements[ei].dmgType) {
+        case 'fire': this.burst(x, y, 2, k % 2 ? 0xffd27a : color, 150, 0.7); break;
+        case 'ice': this.burst(x, y, 2, k % 2 ? 0xffffff : color, 240, 0.35); break;
+        case 'lightning': this.burst(x, y, 1, 0xffffff, 340, 0.22); this.burst(x, y, 1, color, 200, 0.3); break;
+        case 'void': this.burstTo(x, y, cx, cy, color, 0.55); break;
+        default: this.burst(x, y, 1, 0xffd1b0, 90, 0.45);
+      }
+    }
   }
 
   private moveEnemies(dt: number) {
@@ -583,13 +670,18 @@ export class Sim {
   }
 
   private applyStatus(j: number, w: WeaponDef, wi: number, x: number, y: number) {
-    const st = w.status!, c = this.p.enemies.c;
+    this.applyStatusDef(j, w.status!, this.wStatus[wi], wi, x, y);
+  }
+
+  /** Durum etkisi uygular. `kind` = STATUS_KINDS sırası, `src` = hasar kaynağı sırası (silah ya da halka). */
+  private applyStatusDef(j: number, st: StatusDef, kind: number, src: number, x: number, y: number) {
+    const c = this.p.enemies.c;
     if (c.hp[j] <= 0) return;
     if (st.chance < 1 && !this.rng.chance(st.chance)) return;
-    switch (this.wStatus[wi]) {
+    switch (kind) {
       case ST_BURN:
         c.burnT[j] = Math.max(c.burnT[j], st.dur);
-        if (st.power >= c.burnDps[j] || c.burnT[j] <= st.dur) { c.burnDps[j] = st.power; c.burnSrc[j] = wi; }
+        if (st.power >= c.burnDps[j] || c.burnT[j] <= st.dur) { c.burnDps[j] = st.power; c.burnSrc[j] = src; }
         break;
       case ST_FREEZE:
         c.slow[j] = Math.min(1, Math.max(c.slowT[j] > 0 ? c.slow[j] : 0, st.power));
@@ -677,6 +769,19 @@ export class Sim {
     }
   }
 
+  /** (x,y)'den (tx,ty)'ye doğru kayan tek parçacık (boşluk halkasının içe çekilmesi). */
+  private burstTo(x: number, y: number, tx: number, ty: number, color: number, life: number) {
+    const p = this.p.particles, c = p.c;
+    const i = p.spawn();
+    if (i < 0) return;
+    c.x[i] = c.px[i] = x; c.y[i] = c.py[i] = y;
+    // sürtünme exp(-5t): toplam yol = v0/5, merkeze yaklaşmak için v0 = 5 × mesafe × 0,8
+    c.vx[i] = (tx - x) * 4; c.vy[i] = (ty - y) * 4;
+    c.life[i] = c.max[i] = life;
+    c.size[i] = this.fx.range(0.8, 1.3);
+    c.color[i] = color;
+  }
+
   private moveParticles(dt: number) {
     const p = this.p.particles, c = p.c;
     const drag = Math.exp(-5 * dt);
@@ -693,7 +798,7 @@ export class Sim {
     let h = 0x811c9dc5;
     const mix = (v: number) => { h = Math.imul(h ^ (Math.round(v * 100) | 0), 0x01000193); };
     mix(this.player.x); mix(this.player.y); mix(this.kills); mix(this.rings);
-    mix(this.xp); mix(this.level); mix(this.p.gems.count); mix(this.crits);
+    mix(this.xp); mix(this.level); mix(this.combo); mix(this.ringElem); mix(this.p.gems.count); mix(this.crits);
     const e = this.p.enemies;
     mix(e.count);
     for (let i = 0; i < e.count; i++) { mix(e.c.x[i]); mix(e.c.y[i]); mix(e.c.hp[i]); }

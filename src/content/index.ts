@@ -3,11 +3,11 @@ import { WEAPONS, START_WEAPONS } from './weapons';
 import { PROGRESSION } from './progression';
 import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
-import { RING } from './ring';
+import { RING, RING_ELEMENTS } from './ring';
 import { DAMAGE_TYPES, STATUS_KINDS, type Content } from './types';
 
 export * from './types';
-export { ENEMIES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, PROGRESSION };
+export { ENEMIES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, PROGRESSION };
 
 export const CONTENT: Content = { ring: RING, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
 
@@ -65,6 +65,16 @@ export function validateContent(c: Content = CONTENT): string[] {
   if (!(r.minLoopPoints >= 3)) errs.push('halka: minLoopPoints >= 3 olmalı');
   if (!(r.assistMinCompact >= 0 && r.assistMinCompact <= 1)) errs.push('halka: assistMinCompact 0–1 olmalı');
   if (r.trailLife * 400 / r.pointStep > 1000) errs.push('halka: iz noktası kapasiteyi aşabilir (trailLife/pointStep)');
+  if (!(r.comboWindow > 0 && r.comboStep >= 0 && r.comboMax >= 1)) errs.push('halka: kombo değerleri geçersiz');
+  if (r.elements.length < 1 || r.elements.length > 8) errs.push('halka: 1–8 element olmalı');
+  ids('halka elementi', r.elements);
+  for (const el of r.elements) {
+    if (!(DAMAGE_TYPES as readonly string[]).includes(el.dmgType)) errs.push(`element ${el.id}: bilinmeyen hasar tipi`);
+    if (!(el.dmgMult > 0)) errs.push(`element ${el.id}: dmgMult > 0 olmalı`);
+    for (const st of el.statuses) {
+      if (!(STATUS_KINDS as readonly string[]).includes(st.kind) || !(st.chance >= 0 && st.chance <= 1 && st.dur > 0 && st.power >= 0)) errs.push(`element ${el.id}: durum etkisi geçersiz`);
+    }
+  }
   const wIds = new Set(c.weapons.map((w) => w.id));
   for (const a of c.abilities) {
     if (!(a.maxLevel >= 1)) errs.push(`yetenek ${a.id}: maxLevel >= 1`);

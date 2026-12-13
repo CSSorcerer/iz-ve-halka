@@ -82,3 +82,16 @@ Otomatik zincir modunda şu varsayılanlar seçildi; son testte telefonda değer
 - Dikkat: `content.weapons` sırası = mermi `wpn` (u8) ve `dmgBy` sırası; yük testi silahı `behavior: 'loadtest'` ile bulunur (sıra 0 olmak zorunda değil). Başlangıç silahı ilk ateşi 0,3 sn sonra yapar. Tüm şans zarları `sim.rng` (determinizm).
 - Denge (S14'e): düşman canı arttı (6/4/12), halka 12 hasarla hâlâ içeriyi temizliyor. Tecrübe: 5 + 4(L−1) + 0,35(L−1)².
 - Sonraki: S09 (Sonnet / high): 4 element halkası ve halka kombosu.
+
+## S09 (4 element halkası, halka zinciri)
+- Yapıldı: `content/ring.ts` içinde 4 element (`RING_ELEMENTS`) + zincir ayarları (`comboWindow 3 sn`, `comboStep +%15`, `comboMax ×2,5`). Sim: halka seçili elementle kapanır → hasar tipi + direnç, durumlar: **Ateş** yakar (5/sn, 3,5 sn), **Buz** neredeyse dondurur (2,4 sn, hasar ×0,85), **Şimşek** sersemletir (0,9 sn) + merkezden yıldırım çizgileri (hasar ×1,15), **Boşluk** halka merkezine çeker + %30 zayıflatır (hasar ×0,9). Zincir: pencere içinde art arda halka → hasar çarpanı artar, süre dolunca sıfırlanır. İz/halka/oyuncu halkası rengi elemente göre.
+- Seçim: varsayılan **otomatik döngü** (her halkadan sonra sıradaki element; iz rengi sıradakini gösterir). Üst ortadaki gösterge: dokununca Oto → Ateş → Buz → Şimşek → Boşluk → Oto. Klavye: 1–4 sabitle, 0 otomatik, E sıradaki. Debug panelinde "Halka elementi" satırı. Görünüm: ateş kor, buz beyaz flaş + kristal, şimşek ince çerçeve + kıvılcım, boşluk içe büzülen ikinci halka + içe akan parçacık; yazı "ŞİMŞEK ×47 / ZİNCİR ×3", gösterge altında zincir süre çubuğu.
+- Test: 92 test geçiyor (+12 `ring-element.test.ts`: her elementin etkisi, direnç, otomatik döngü, sahiplik, zincir/sınır/kopma, determinizm), build temiz, Playwright'ta hatasız. 10 dk bot: tick ort 0,26 ms, 212 halka, en uzun zincir ×8, hata yok. Bot raporuna zincir ve element satırı eklendi.
+- Eksik: element **birleşimleri** S18'de (`ringElems` sahiplik dizisi hazır, `ringsByElem` sayaç var); elementi seçtiren yükseltmeler S11/S20; ses S41; zincirle yükselen ses perdesi için `ev.combo` hazır. Kodeks metinleri S24.
+- Dikkat: `Sim.ringElems` (bool dizi) şimdilik hepsi true. Yeni element eklemek `RING_ELEMENTS`'e satır eklemek; sıra = element sırası. Halka hasarı kaynağı tek (`dmgBy` son eleman); elemente göre ayrım gerekirse S13'te `ringsByElem` kullanılabilir.
+
+### KULLANICI ONAYI BEKLİYOR (S09: "her element ayrı ve belirgin mi?")
+Son testte telefonda değerlendir; beğenmezsen `src/content/ring.ts` değerleri değişir:
+- Otomatik döngü mü, elle seçim mi daha iyi? (Elle seçim için göstergeye dokun.) Zincir penceresi 3 sn, +%15/halka, tavan ×2,5: zincir kurmak çok kolay/zor gelirse `comboWindow/comboStep/comboMax`.
+- Element güçleri (hasar çarpanı ve durum süreleri) kaba tahmin; denge S14'te.
+- Sonraki: S10 (Sonnet / medium): dalga yöneticisi, ilk 4 düşman tipi, formasyonlar, düşman tavanı ve elite birleşme.

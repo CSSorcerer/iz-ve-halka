@@ -58,7 +58,11 @@ async function boot() {
   // Zemin: nokta ızgarası tek TilingSprite (her kare yeniden çizim yok)
   const dotTex = app.renderer.generateTexture({ target: new Graphics().rect(0, 0, 64, 64).fill({ color: 0x0e0c1a, alpha: 0.001 }).circle(32, 32, 2).fill(0x2d2748), resolution: 2 });
   const grid = new TilingSprite({ texture: dotTex, width: 100, height: 100 });
-  const player = new Graphics().circle(0, 0, 14).fill(0xf6f3ff).circle(0, 0, 26).stroke({ width: 3, color: 0xff6b35, alpha: 0.9 });
+  const player = new Container();
+  const playerCore = new Graphics().circle(0, 0, 14).fill(0xf6f3ff);
+  const playerRing = new Graphics();
+  player.addChild(playerRing, playerCore);
+  let shownColor = -1;
   const origin = new Graphics().circle(0, 0, 180).stroke({ width: 4, color: 0xff6b35, alpha: 0.5 });
   const sim = new Sim({ ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing });
   const view = new SimView(app.renderer);
@@ -72,6 +76,23 @@ async function boot() {
   lvText.anchor.set(0.5, 0);
   ui.addChild(xpBar, lvText);
   let shownLevel = 1, lvFlash = 0;
+
+  // Element göstergesi (üst orta): sıradaki halkanın elementi + zincir sayacı. Dokunmak seçimi değiştirir.
+  const chip = new Container();
+  const chipGfx = new Graphics();
+  const chipStyle = { fill: '#f6f3ff', fontSize: 14, fontWeight: '800', fontFamily: 'system-ui, sans-serif', stroke: { color: '#0e0c1a', width: 4 } } as const;
+  const chipText = new Text({ text: '', style: chipStyle });
+  chipText.anchor.set(0.5);
+  const comboText = new Text({ text: '', style: { ...chipStyle, fontSize: 13 } });
+  comboText.anchor.set(0.5);
+  chip.addChild(chipGfx, chipText, comboText);
+  chip.eventMode = 'static';
+  chip.cursor = 'pointer';
+  chip.hitArea = { contains: (x: number, y: number) => Math.abs(x) < 90 && y > -4 && y < 62 };
+  chip.on('pointertap', (e) => { e.stopPropagation(); sim.cycleRingSelection(); });
+  ui.addChild(chip);
+  const CHIP_W = 150, CHIP_H = 28;
+  let chipKey = '', comboKey = '';
 
   const joyGfx = new Graphics();
   const fps = new Text({ text: 'FPS', style: { fill: '#b9b1d8', fontSize: 14, fontFamily: 'system-ui, sans-serif' } });
@@ -98,6 +119,7 @@ async function boot() {
     scale = Math.min(w, h) / VIEW_SHORT;
     world.scale.set(scale);
     fps.position.set(12 + insets.left, 36 + insets.top);
+    chip.position.set(insets.left + (w - insets.left - insets.right) / 2, 44 + insets.top);
     lvText.position.set(insets.left + (w - insets.left - insets.right) / 2, 10 + insets.top);
     fsBtn.position.set(w - 40 - insets.right, 8 + insets.top);
   };
@@ -120,6 +142,12 @@ async function boot() {
   const keys = new Set<string>();
   window.addEventListener('keydown', (e) => keys.add(e.key.toLowerCase()));
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  // Klavye: 1–4 elementi sabitler, 0 otomatik döngü, E sıradaki seçim
+  window.addEventListener('keydown', (e) => {
+    if (e.key >= '1' && e.key <= '9') sim.setRingElement(Number(e.key) - 1);
+    else if (e.key === '0') sim.setRingAuto();
+    else if (e.key.toLowerCase() === 'e') sim.cycleRingSelection();
+  });
 
   const camera = new Camera();
   camera.snap(0, 0);
@@ -184,8 +212,30 @@ async function boot() {
       if (fresh) {
         // Halka kapanış hissi: titreşim + büyük halkada sarsıntı (ses S41'de)
         const ev = sim.ringFx[(sim.rings - 1) % sim.ringFx.length];
-        if (save.data.settings.vibration) try { navigator.vibrate?.(ev.caught >= 10 ? 40 : 15); } catch { /* destek yok */ }
-        camera.addShake(ev.caught >= 10 ? 7 : ev.caught >= 3 ? 3 : 0);
+        if (save.data.settings.vibration) try { navigator.vibrate?.(ev.caught >= 10 || ev.combo >= 4 ? 40 : 15); } catch { /* destek yok */ }
+        camera.addShake(ev.caught >= 10 ? 7 : ev.caught >= 3 || ev.combo >= 3 ? 3 : 0);
+      }
+      // Element göstergesi + zincir
+      {
+        const el = sim.cfg.content.ring.elements[sim.ringElem];
+        const key = `${sim.ringElem}${sim.ringAuto ? 'a' : 'm'}`;
+        if (key !== chipKey) { chipKey = key; chipText.text = sim.ringAuto ? `OTO · ${el.label}` : el.label; }
+        if (el.color !== shownColor) {
+          shownColor = el.color;
+          playerRing.clear().circle(0, 0, 26).stroke({ width: 3, color: el.color, alpha: 0.9 });
+        }
+        const lit = sim.combo > 0 ? sim.comboT / sim.cfg.content.ring.comboWindow : 0;
+        chipGfx.clear().roundRect(-CHIP_W / 2, -CHIP_H / 2 + 10, CHIP_W, CHIP_H, 10).fill({ color: 0x14102a, alpha: 0.82 }).stroke({ width: 2, color: el.color, alpha: 0.95 });
+        chipText.position.set(0, 10);
+        if (sim.combo > 1) {
+          const ck = `${sim.combo}`;
+          if (ck !== comboKey) { comboKey = ck; comboText.text = `ZİNCİR ×${sim.combo}  +%${Math.round((sim.comboMultFor(sim.combo) - 1) * 100)}`; comboText.style.fill = el.color; }
+          comboText.visible = true; comboText.position.set(0, 10 + CHIP_H / 2 + 12);
+          chipGfx.roundRect(-CHIP_W / 2, 10 + CHIP_H / 2 + 24, CHIP_W * lit, 4, 2).fill({ color: el.color, alpha: 0.95 });
+        } else if (sim.combo === 1 && lit > 0) {
+          comboKey = ''; comboText.visible = false;
+          chipGfx.roundRect(-CHIP_W / 2, 10 + CHIP_H / 2 + 6, CHIP_W * lit, 3, 2).fill({ color: 0xffffff, alpha: 0.5 });
+        } else { comboKey = ''; comboText.visible = false; }
       }
       // Tecrübe çubuğu
       if (sim.level !== shownLevel) { shownLevel = sim.level; lvFlash = 1; lvText.text = `Sv ${sim.level}`; }
@@ -206,7 +256,7 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S08\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S09\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
           `seviye ${sim.level} · tecrübe ${sim.xp}/${sim.xpNeed} · taş ${p.gems.count} · kritik ${sim.crits}\n` +
           `tohum ${sim.rng.seedValue}${time.paused ? ' · DURAKLADI' : time.speed !== 1 ? ` · ${time.speed}x` : ''}${sim.god ? ' · ÖLÜMSÜZ' : ''}`;

@@ -35,6 +35,9 @@ export interface BotReport {
   /** Kapanan halka sayısı ve tek halkada en çok yakalanan. */
   rings: number;
   bestRing: number;
+  /** En uzun halka zinciri ve elemente göre halka sayısı (element adı → adet). */
+  bestCombo: number;
+  ringsByElem: Record<string, number>;
   level: number;
   gems: number;
   crits: number;
@@ -73,7 +76,8 @@ export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEver
     seed: sim.cfg.seed, ticks, simSeconds: seconds,
     avgTickMs: +avg.toFixed(4), p95TickMs: +q(0.95).toFixed(4), maxTickMs: +max.toFixed(4),
     worstSimFps: Math.round(1000 / Math.max(max, 0.001)),
-    kills: sim.kills, rings: sim.rings, bestRing: sim.bestRing,
+    kills: sim.kills, rings: sim.rings, bestRing: sim.bestRing, bestCombo: sim.bestCombo,
+    ringsByElem: Object.fromEntries(sim.cfg.content.ring.elements.map((e, k) => [e.label, sim.ringsByElem[k]])),
     level: sim.level, gems: sim.gemsCollected, crits: sim.crits,
     dmgBy: Object.fromEntries([...sim.cfg.content.weapons.map((w) => w.name), 'Halka'].map((n, k) => [n, Math.round(sim.dmgBy[k])]).filter(([, v]) => (v as number) > 0)),
     peak: { enemies: p.enemies.peak, bullets: p.bullets.peak, particles: p.particles.peak },
@@ -90,6 +94,7 @@ export function reportMarkdown(r: BotReport): string {
     `| Sim en kötü FPS (çizimsiz) | ${r.worstSimFps} |`,
     `| Öldürme | ${r.kills} |`,
     `| Halka (en iyi yakalama) | ${r.rings} (×${r.bestRing}) |`,
+    `| En uzun zincir / elemente göre halka | ×${r.bestCombo} / ${Object.entries(r.ringsByElem).map(([k, v]) => `${k} ${v}`).join(', ')} |`,
     `| Seviye / toplanan taş / kritik | ${r.level} / ${r.gems} / ${r.crits} |`,
     `| Hasar dağılımı | ${Object.entries(r.dmgBy).map(([k, v]) => `${k} ${v}`).join(', ') || '-'} |`,
     `| Tepe düşman / mermi / partikül | ${r.peak.enemies} / ${r.peak.bullets} / ${r.peak.particles} |`,

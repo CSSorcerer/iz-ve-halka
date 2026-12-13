@@ -1,4 +1,20 @@
-import type { RingDef } from './types';
+import type { RingDef, RingElementDef } from './types';
+
+/**
+ * 4 temel element. Sıra: Ateş, Buz, Şimşek, Boşluk (S18 birleşimleri bu sıraya bağlanacak).
+ * Her biri farklı iş görür: Ateş yakar (süreli hasar), Buz yavaşlatıp dondurur, Şimşek sersemletir ve yıldırım çakar,
+ * Boşluk merkeze çeker ve zayıflatır (bir sonraki halka için kümeler).
+ */
+export const RING_ELEMENTS: readonly RingElementDef[] = [
+  { id: 'ates', label: 'ATEŞ', color: 0xff7a2f, dmgType: 'fire', dmgMult: 1,
+    statuses: [{ kind: 'burn', chance: 1, dur: 3.5, power: 5 }] },
+  { id: 'buz', label: 'BUZ', color: 0x8fe3ff, dmgType: 'ice', dmgMult: 0.85,
+    statuses: [{ kind: 'freeze', chance: 1, dur: 2.4, power: 0.97 }] },
+  { id: 'simsek', label: 'ŞİMŞEK', color: 0xfff36b, dmgType: 'lightning', dmgMult: 1.15,
+    statuses: [{ kind: 'stun', chance: 1, dur: 0.9, power: 1 }], bolts: 6 },
+  { id: 'bosluk', label: 'BOŞLUK', color: 0xc08bff, dmgType: 'void', dmgMult: 0.9,
+    statuses: [{ kind: 'pull', chance: 1, dur: 0.7, power: 420 }, { kind: 'weaken', chance: 1, dur: 4, power: 0.3 }] },
+];
 
 /**
  * İz ve Halka ayarları (denge S14'te). Birimler: dünya birimi, saniye.
@@ -15,4 +31,8 @@ export const RING: RingDef = {
   hintR: 130,
   baseDamage: 12,
   perEnemyBonus: 0.04,
+  elements: RING_ELEMENTS,
+  comboWindow: 3,
+  comboStep: 0.15,
+  comboMax: 2.5,
 };

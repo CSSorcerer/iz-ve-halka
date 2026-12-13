@@ -101,6 +101,15 @@ export class DebugPanel {
       tog('İpucu çizgisi', () => ring.hint, (v) => { ring.hint = v; });
       tog('Basit halka', () => ring.simple, (v) => { ring.simple = v; });
     }
+    const re = row('Halka elementi');
+    const oto = mk('Oto', () => { sim.setRingAuto(); this.refresh(); }, re);
+    this.toggles.push(() => oto.classList.toggle('on', sim.ringAuto));
+    sim.cfg.content.ring.elements.forEach((el, k) => {
+      const b = mk(el.label, () => { sim.setRingElement(k); this.refresh(); }, re);
+      this.toggles.push(() => b.classList.toggle('on', !sim.ringAuto && sim.ringElem === k));
+    });
+    mk('Zinciri sıfırla', () => { sim.combo = 0; sim.comboT = 0; this.refresh(); }, re);
+
     let fireRate = sim.cfg.bulletsPerSec || 500;
     tog('Yük testi ateşi', () => sim.cfg.bulletsPerSec > 0, (v) => {
       if (!v) fireRate = sim.cfg.bulletsPerSec;
@@ -150,7 +159,7 @@ export class DebugPanel {
       this.stat.textContent =
         `düşman ${p.enemies.count}/${p.enemies.cap} (hedef ${sim.cfg.enemies}) · mermi ${p.bullets.count} · partikül ${p.particles.count}\n` +
         `seviye ${sim.level} (bekleyen kart ${sim.pendingLevelUps}) · öldürme ${sim.kills} · tick ${sim.tick}\n` +
-        `halka ${sim.rings} · en iyi ×${sim.bestRing} · iz ${sim.trail.length} nokta\n` +
+        `halka ${sim.rings} · en iyi ×${sim.bestRing} · zincir ${sim.combo} (en iyi ${sim.bestCombo}) · iz ${sim.trail.length} nokta\n` +
         `silah ${sim.weapons.map((s) => `${sim.cfg.content.weapons[s.idx].name} ${s.level}`).join(', ') || 'yok'} · tecrübe ${sim.xp}/${sim.xpNeed} · taş ${p.gems.count}${extra ? '\n' + extra : ''}`;
     }
   }
