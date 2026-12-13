@@ -1,0 +1,284 @@
+# İz ve Halka: Yol haritası (kendi telefonunda oynanacak tam sürüm)
+
+> **Hedef:** Tek bir amaç: oyunun **tam sürümünü yapıp kendi telefonunda oynamak**.
+> **Kapsam dışı:** Mağaza, para kazanma, reklam, satın alma, hesaplar, analitik, farklı platformlar. Hiçbiri yok.
+> **Tür:** Survivors / bullet heaven. Hareketle halka çizme mekaniği oyunun merkezinde.
+> **Ekip:** Sen (yapımcı, test eden, karar veren) ve Claude (kod, içerik, araçlar).
+> **Prototip:** https://claude.ai/artifact/TE32mV3J5w8MAiC7RZpPLd
+
+---
+
+## Yeni oturumda nasıl devam edilir
+
+Yeni Claude oturumuna şunu yaz:
+
+```
+YOL_HARITASI.md dosyasını oku. İşaretlenmemiş ilk maddeden devam et.
+Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
+```
+
+**Kurallar**
+
+- Bu dosya projenin tek doğru kaynağı. Karar ve değişiklikler buraya işlenir.
+- Her oturumda birkaç madde bitirilir, sen telefonda denersin, geri bildirimini yazarsın.
+- Kapsam dışı bir fikir çıkarsa `Sonra` listesine yazılır, yapılmaz.
+
+---
+
+## Nasıl oynayacaksın
+
+- Oyun bir **web oyunu** olacak. Telefonunun tarayıcısında bir linkten açılır.
+- Tam ekran ve uygulama gibi açılması için tarayıcıdan "Ana ekrana ekle" yaparsın. Kurulum, mağaza ve hesap gerekmez.
+- Kayıtlar telefonda saklanır.
+- Her güncellemede aynı link yenilenir, sen sayfayı yenilersin.
+
+---
+
+## Teknik kararlar
+
+| Konu | Seçim | Neden |
+|---|---|---|
+| Dil | **TypeScript** | Tip güvenliği, büyük projede hata azaltır |
+| Render | **PixiJS** (WebGL) | Yüzlerce düşmanı mobilde akıcı çizer |
+| Derleme | **Vite** | Hızlı, basit |
+| Mimari | Hafif **ECS** + object pool | Çok düşmanda performans |
+| Test | **Vitest** + **Playwright** | Telefon olmadan da hata yakalamak için |
+| Barındırma | **GitHub Pages** | Ücretsiz, her güncellemede otomatik yayın |
+| Kayıt | Tarayıcı yerel depolama (JSON, sürüm numaralı) | Basit ve yeterli |
+
+---
+
+## AŞAMA 0: Hazırlık
+
+- [ ] GitHub hesabını Claude'a bağla (telefondan yapılabilir)
+- [ ] `iz-ve-halka` adlı **private** repo aç
+- [ ] Bu dosyayı repoya ekle
+- [ ] GitHub Pages'i aç, telefondan açılan test linkini al
+
+---
+
+## AŞAMA 1: Teknik altyapı
+
+- [ ] Vite + TypeScript + PixiJS iskeleti
+- [ ] Klasörler: `core/` (döngü, ECS, matematik), `game/` (sistemler), `content/` (veri), `ui/`
+- [ ] **Sabit adımlı oyun döngüsü** (60 Hz mantık, akıcı render)
+- [ ] **Tohumlu rastgele sayı üreteci** (hata tekrarı için)
+- [ ] ECS çekirdeği ve **object pool** (düşman, mermi, partikül, yazı, tecrübe taşı)
+- [ ] **Uzamsal ızgara** ile hızlı çarpışma ve yakın düşman bulma
+- [ ] Ekran ölçekleme: dikey/yatay, çentik (safe area), tam ekran
+- [ ] Girdi: dokunmatik yüzen joystick
+- [ ] Ses motoru (Web Audio, ses havuzu, aynı anda çalan ses sınırı)
+- [ ] Kayıt sistemi (sürüm numaralı JSON)
+- [ ] **Veri odaklı içerik**: düşman, yetenek, harita tanımları ayrı dosyalarda, kod değiştirmeden denge ayarı yapılabilsin
+- [ ] Debug paneli: FPS, varlık sayısı, ölümsüzlük, seviye atlatma, düşman çağırma, zaman hızlandırma
+- [ ] GitHub Actions: test, derleme, GitHub Pages yayını
+- [ ] **Bot oyuncu testi**: oyunu 10 dakika otomatik oynayıp hata ve FPS raporu çıkaran script
+
+---
+
+## AŞAMA 2: Çekirdek oynanış
+
+### Hareket ve his
+- [ ] Yüzen joystick: ölü bölge, hızlanma eğrisi
+- [ ] Kamera takibi, büyük vuruşta hafif sarsıntı (ayarlardan kapatılır)
+- [ ] Hasar alınca kısa dokunulmazlık, kırmızı flaş, titreşim
+
+### İz ve Halka (ana mekanik)
+- [ ] İz noktaları ve iz süresi
+- [ ] Segment kesişimiyle halka tespiti, minimum alan eşiği
+- [ ] Nokta-poligon testiyle hızlı içerideki düşman bulma
+- [ ] Halka gücü: temel × yakalanan düşman bonusu × yükseltmeler
+- [ ] **Kapatma yardımı**: iz ucu eski noktaya yaklaşınca halka otomatik kapanır (mobilde çok önemli)
+- [ ] Kapatma ipucu çizgisi (ayarlardan kapatılabilir)
+- [ ] Halka kapanış efekti: flaş, ses, titreşim
+- [ ] **Halka zinciri (kombo)**: 3 saniye içinde art arda halkalar çarpanı artırır
+- [ ] İz silen düşmanlar ve izi koruyan yükseltmeler
+- [ ] "Basit halka" modu (kapanma mesafesi daha geniş)
+
+### Savaş
+- [ ] Otomatik silah sistemi (hedef seçimi, bekleme süresi, mermi davranışları)
+- [ ] Hasar tipleri: fiziksel, ateş, buz, şimşek, boşluk
+- [ ] Durum etkileri: yanma, donma, sersemleme, çekilme, zayıflama
+- [ ] Kritik vuruş, zırh, direnç
+- [ ] **Okunabilir hasar sayıları**: birleştirilmiş, büyük vuruş öne çıkan
+- [ ] Tecrübe taşları, mıknatıs, taş birleştirme
+
+### Run akışı
+- [ ] Run süresi **10 dakika** (normal) ve 5 dakika (hızlı mod)
+- [ ] Dalga yöneticisi: zaman çizelgesine göre düşman tipi, sayısı, formasyonu
+- [ ] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar
+- [ ] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**
+- [ ] Ara boss (dakika 5) ve final boss (dakika 9–10)
+- [ ] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı
+- [ ] Sandıklar: elit düşmandan düşer, yükseltme verir
+- [ ] Run sonu ekranı: hangi yetenek ne kadar hasar verdi, istatistikler
+- [ ] Duraklatma, sekmeden çıkınca otomatik duraklatma, run'ı kaydedip devam etme
+
+---
+
+## AŞAMA 3: İçerik
+
+### Elementler ve birleşimler
+- [ ] 4 temel element: Ateş, Buz, Şimşek, Boşluk
+- [ ] **Birleşimler** (iki halka üst üste binerse ya da Çift element yükseltmesiyle):
+
+| | Buz | Şimşek | Boşluk |
+|---|---|---|---|
+| **Ateş** | Buhar patlaması (kör eder, iter) | Plazma (iz yanar, uzun süre hasar) | Kara güneş (çeker ve yakar) |
+| **Buz** | | Kristal (donmuşlar kırılınca parça saçar) | Mutlak sıfır (alanı tamamen dondurur) |
+| **Şimşek** | | | Fırtına gözü (halka 3 sn dönen girdaba dönüşür) |
+
+- [ ] Her birleşimin kendine özel efekti, sesi ve hasar profili
+
+### Karakterler (6 adet, her biri izi farklı kullanır)
+- [ ] **Gezgin**: dengeli, başlangıç karakteri
+- [ ] **Kor Rahibe**: izi yerde yanar, halka gücü düşük
+- [ ] **Buz Çizeri**: izi uzun kalır, yavaş hareket eder
+- [ ] **Sürat Ruhu**: çok hızlı, izi kısa, küçük ve sık halkalar
+- [ ] **Mühürcü**: halkaları kalıcı tuzağa dönüşür (en fazla 2)
+- [ ] **Çift Gölge**: ikinci gölge izi, iki iz birbirine bağlanınca halka
+- [ ] Her karakter için: başlangıç silahı, pasif yetenek, açılma koşulu
+
+### Yetenekler
+- [ ] 12 aktif silah (her biri 5 seviye)
+- [ ] 12 halka yükseltmesi (Yankı, Yayılım, Dikenli iz, Halka şifası, Çift element...)
+- [ ] 10 pasif (hız, can, mıknatıs, bekleme süresi, alan...)
+- [ ] **Evrimler**: silah + belirli pasif maks seviye olunca güçlü forma dönüşür (en az 8)
+- [ ] Kartlarda sinerji etiketleri
+
+### Düşmanlar (en az 16)
+- [ ] Temel: Sürüngen, Koşucu, Tank, Silgi
+- [ ] Menzilli: Okçu, Büyücü (mermileri parlak ve okunaklı)
+- [ ] Halka karşıtları: Bölünen, Kalkan Taşıyıcı, Sıçrayan
+- [ ] Destekçiler: Şifacı, Hızlandırıcı totem
+- [ ] Her harita için 3–4 özel düşman
+- [ ] Elit varyantlar: büyük, renkli aura, sandık düşürür
+
+### Bosslar (her haritada 1 ara + 1 final)
+- [ ] **Mühür Bekçisi**: sadece halkayla tam hasar alır
+- [ ] **Silgi Kraliçe**: arenadaki izleri siler
+- [ ] **Ayna**: senin izini taklit eder
+- [ ] **Sonsuz Yılan**: ancak kendi etrafında halka çizilirse sersemler
+- [ ] Her boss: saldırı uyarısı, 2–3 faz, özel müzik
+
+### Haritalar (4 adet, arazi mekaniğe etki eder)
+- [ ] **Gece Bozkırı**: açık alan, öğretici harita
+- [ ] **Sütunlar Tapınağı**: etrafında dönmesi kolay sütunlar
+- [ ] **Lav Ovası**: lavda iz iki kat uzar ama hasar alırsın
+- [ ] **Buz Gölü**: kaygan zemin, kayarken büyük halkalar
+- [ ] Her harita: zemin, dekor, ortam sesi, renk paleti
+
+---
+
+## AŞAMA 4: İlerleme ve tekrar oynanabilirlik
+
+- [ ] **Meta ilerleme seçenek kazandırır**: yeni karakter, silah, harita, element
+- [ ] Kalıcı stat artışları en fazla %20–25
+- [ ] Ruh Ağacı: ~40 düğüm, sıfırlanabilir
+- [ ] **Mühür seviyeleri** (zorluk 1–10): her seviye yeni bir kural
+- [ ] **Run kuralı kartları**: her run başında 1 rastgele kural
+- [ ] **Günlük mücadele**: her gün aynı seed, kendi rekorunu kırmaya çalış
+- [ ] Başarımlar (oyun içi liste)
+- [ ] Kodeks: düşman, silah ve evrim ansiklopedisi
+- [ ] **Yankı sistemi**: önceki run'ın build'i sonraki run'da hayalet müttefik
+
+---
+
+## AŞAMA 5: Arayüz
+
+- [ ] Ana menü: Oyna, Karakterler, Ruh Ağacı, Kodeks, Ayarlar
+- [ ] Tek elle oynanabilen dikey düzen, önemli butonlar başparmak bölgesinde
+- [ ] Yatay mod desteği
+- [ ] Seviye atlama kartları: büyük, okunaklı, yanlış dokunmaya karşı kısa kilit
+- [ ] **İlk açılış eğitimi** (60 saniye)
+- [ ] Ayarlar: ses, müzik, titreşim, ekran sarsıntısı, hasar sayıları, efekt yoğunluğu, FPS (30/60), joystick tipi
+- [ ] Dil: **Türkçe** (metinler dosyadan okunur, İngilizce sonradan eklenebilir)
+- [ ] Erişilebilirlik: renk körlüğü modu (elementlerde şekil farkı), yazı boyutu, sol el modu
+
+---
+
+## AŞAMA 6: Görsel ve ses
+
+### Görsel
+- [ ] Stil: **parlak "neon gece" vektör stili**, kodla üretilebilir, okunaklı, hafif
+- [ ] Renk dili: düşman tehlikeleri parlak ve konturlu, oyuncu efektleri yarı saydam
+- [ ] Karakter ve düşman çizimleri (tek texture atlas)
+- [ ] Animasyonlar: yürüme, vurulma, ölüm, boss fazları
+- [ ] Partikül sistemi (toplam partikül sınırlı)
+- [ ] Shader efektleri: halka parlaması, donma, boşluk bükülmesi, ekran flaşı
+- [ ] UI tasarım sistemi: renkler, yazı tipleri, buton ve kart bileşenleri
+
+### Ses
+- [ ] Ses efektleri: halka kapanma (kombo arttıkça perde yükselir), her element, vuruş, seviye atlama, boss
+- [ ] Müzik: menü, her harita, boss, zafer, yenilgi (ücretsiz lisanslı paketlerden)
+- [ ] Dinamik müzik: sürü yoğunluğuna göre katman
+- [ ] Ses karışımı: çok ses çalınca öncelik ve kısma
+
+---
+
+## AŞAMA 7: Performans (telefonunda akıcı)
+
+- [ ] Hedef: **senin telefonunda** sabit 60 FPS (ilk ölçümle gerçek hedef belirlenir)
+- [ ] Sahnede en fazla 400 düşman, 600 mermi, 1500 partikül
+- [ ] Sprite batching, draw call ölçümü
+- [ ] Oyun sırasında sıfır bellek ayırma (takılma olmasın)
+- [ ] Isınma ve pil: 30 FPS modu, otomatik kalite düşürme
+- [ ] Hızlı yükleme, küçük dosya boyutu
+- [ ] Telefonda FPS ölçüm göstergesi (debug panelinden)
+
+---
+
+## AŞAMA 8: Test ve cila
+
+- [ ] Birim testler: halka tespiti, hasar formülleri, kayıt geçişleri
+- [ ] Bot oyuncu testi: her güncellemede otomatik 10 dakikalık run
+- [ ] **Senin oynaman**: her aşamadan sonra telefonda test, geri bildirim, düzeltme
+- [ ] Kesinti testleri: arama gelmesi, sekme değiştirme, ekran kapanması, düşük pil
+- [ ] Denge: karakter, silah ve evrimlerin kazanma oranları dengelenir
+- [ ] Hata düzeltme turu
+- [ ] Son oynanış turu: baştan sona tüm haritaları, bossları ve karakterleri oyna
+
+---
+
+## Kilometre taşları
+
+| # | Kilometre taşı | Bitti sayılması için | Tahmini süre |
+|---|---|---|---|
+| M1 | **Altyapı** | Boş arena, 300 düşman, telefonda akıcı, link çalışıyor | 1–2 hafta |
+| M2 | **Dikey dilim** | 1 harita, 1 karakter, 4 element, 10 yetenek, 1 boss, tam run. "Eğlenceli mi?" testi geçildi. | 3–4 hafta |
+| M3 | **İçerik tamam** | 4 harita, 6 karakter, tüm düşman ve bosslar, ilerleme sistemi | 6–8 hafta |
+| M4 | **Cila** | Görsel, ses, efektler, performans hedefi tutuyor | 4–6 hafta |
+| M5 | **Tam sürüm** | Baştan sona oynanabilir, dengeli, hatasız | 2–3 hafta |
+
+**Toplam:** yarı zamanlı çalışmayla yaklaşık **4–6 ay**.
+
+---
+
+## Riskler
+
+| Risk | Önlem |
+|---|---|
+| Halka çizmek telefonda zor ya da yorucu gelir | M2'de test et. Kapatma yardımı ve basit halka modu. Gerekirse mekaniği sadeleştir. |
+| Çok düşmanda telefon ısınır, kasar | Erken performans hedefi, düşman tavanı, 30 FPS modu |
+| Görsel kalite yetersiz kalır | Vektör/neon stil, tutarlı renk dili, cila aşamasına yeterli süre |
+| Kapsam büyüyüp oyun bitmez | Kilometre taşları dışına çıkma, yeni fikirler `Sonra` listesine |
+| Oturumlar arası bilgi kaybolur | Her şey GitHub reposunda ve bu dosyada, her oturum buradan devam eder |
+
+---
+
+## Sonra (şimdilik yapılmayacak)
+
+- Başka cihazlar, mağazalar, para kazanma, reklam, satın alma
+- Co-op mod
+- Kullanıcı yapımı kurallar ve modlar
+
+---
+
+## Karar günlüğü
+
+| Tarih | Karar |
+|---|---|
+| 2026-12-13 | Godot yok. TypeScript + PixiJS, web oyunu. |
+| 2026-12-13 | Ana mekanik: İz ve Halka. Web prototipi yapıldı. |
+| 2026-12-13 | Geliştirme telefon + Claude bulut oturumları + GitHub ile yapılacak. |
+| 2026-12-13 | Tek hedef: tam sürümü kendi telefonunda oynamak. Platform, mağaza ve para kazanma konuları tamamen çıkarıldı. |
