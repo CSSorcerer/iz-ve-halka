@@ -65,8 +65,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] **Tohumlu rastgele sayı üreteci** (hata tekrarı için)
 - [ ] ECS çekirdeği ve **object pool** (düşman, mermi, partikül, yazı, tecrübe taşı)
 - [ ] **Uzamsal ızgara** ile hızlı çarpışma ve yakın düşman bulma
-- [ ] Ekran ölçekleme: dikey/yatay, çentik (safe area), tam ekran
-- [ ] Girdi: dokunmatik yüzen joystick
+- [x] Ekran ölçekleme: dikey/yatay, çentik (safe area), tam ekran
+- [x] Girdi: dokunmatik yüzen joystick
 - [ ] Ses motoru (Web Audio, ses havuzu, aynı anda çalan ses sınırı)
 - [ ] Kayıt sistemi (sürüm numaralı JSON)
 - [ ] **Veri odaklı içerik**: düşman, yetenek, harita tanımları ayrı dosyalarda, kod değiştirmeden denge ayarı yapılabilsin
@@ -79,8 +79,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ## AŞAMA 2: Çekirdek oynanış
 
 ### Hareket ve his
-- [ ] Yüzen joystick: ölü bölge, hızlanma eğrisi
-- [ ] Kamera takibi, büyük vuruşta hafif sarsıntı (ayarlardan kapatılır)
+- [x] Yüzen joystick: ölü bölge, hızlanma eğrisi
+- [x] Kamera takibi, büyük vuruşta hafif sarsıntı (ayarlardan kapatılır)
 - [ ] Hasar alınca kısa dokunulmazlık, kırmızı flaş, titreşim
 
 ### İz ve Halka (ana mekanik)
