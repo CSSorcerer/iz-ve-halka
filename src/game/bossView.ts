@@ -1,0 +1,107 @@
+/**
+ * Boss çizimi: saldırı bölgeleri (uyarı), boss çevresindeki mühür halkası, can çubuğu ve duyuru yazısı.
+ * Sim'i yalnızca okurlar. Bölgeler "tehlike" dilindedir: parlak, konturlu, kırmızı; oyuncu efektleri yarı saydam kalır.
+ */
+import { Container, Graphics, Text } from 'pixi.js';
+import { ZONE_AFTER, ZONE_NOVA, ZONE_SLAM, ZONE_SLOTS, ZONE_SUMMON } from './boss';
+import type { Sim } from './sim';
+
+const ALERT_LIFE = 150; // tick (2,5 sn)
+const DANGER = 0xff3b3b;
+
+export class BossView {
+  /** Dünya katmanı: bölgeler düşmanların altında, mühür boss'un üstünde. */
+  readonly under = new Container();
+  readonly over = new Container();
+  /** Ekran katmanı: can çubuğu + duyuru. */
+  readonly hud = new Container();
+  private readonly zones = new Graphics();
+  private readonly seal = new Graphics();
+  private readonly bar = new Graphics();
+  private readonly name: Text;
+  private readonly banner: Text;
+  private seenAlert = 0;
+  private shownName = '';
+  private w = 0;
+  private h = 0;
+  private top = 0;
+
+  constructor() {
+    this.under.addChild(this.zones);
+    this.over.addChild(this.seal);
+    const st = { fontFamily: 'system-ui, sans-serif', fontWeight: '800', fill: 0xffffff, stroke: { color: 0x0e0c1a, width: 5 } } as const;
+    this.name = new Text({ text: '', style: { ...st, fontSize: 14 } });
+    this.name.anchor.set(0.5, 1);
+    this.banner = new Text({ text: '', style: { ...st, fontSize: 30, align: 'center', stroke: { color: 0x0e0c1a, width: 7 } } });
+    this.banner.anchor.set(0.5);
+    this.banner.visible = false;
+    this.hud.addChild(this.bar, this.name, this.banner);
+  }
+
+  /** Ekran yerleşimi: can çubuğunun üst kenarı (güvenli alan dahil) ve ekran boyutu. */
+  layout(w: number, h: number, top: number) { this.w = w; this.h = h; this.top = top; }
+
+  /** Yeni vuruş (oyuncu bölgeye girdi) olup olmadığını main'e bildirmez; sim.hitTick okunur. */
+  sync(sim: Sim, alpha: number) {
+    const bd = sim.boss, g = this.zones, now = sim.tick + alpha;
+    g.clear();
+    for (let k = 0; k < ZONE_SLOTS; k++) {
+      const z = bd.zones[k];
+      if (!z.kind) continue;
+      const total = Math.max(1, z.t1 - z.t0), p = Math.min(1, (now - z.t0) / total);
+      if (!z.fired || now < z.t1) {
+        // Uyarı: dolgu giderek koyulaşır, içte büyüyen halka vuruşa kalan süreyi gösterir, dış kontur sabit
+        const tint = z.kind === ZONE_SUMMON ? 0x5ee6a8 : DANGER;
+        const pulse = 0.5 + 0.5 * Math.sin(now * 0.45);
+        g.circle(z.x, z.y, z.r).fill({ color: tint, alpha: 0.08 + 0.22 * p });
+        g.circle(z.x, z.y, z.r * Math.max(0.05, p)).fill({ color: tint, alpha: 0.12 + 0.18 * p });
+        g.circle(z.x, z.y, z.r).stroke({ width: 4, color: tint, alpha: 0.7 + 0.3 * pulse });
+        if (z.kind === ZONE_SLAM) g.circle(z.x, z.y, 6).fill({ color: 0xffffff, alpha: 0.9 });
+      } else {
+        // Vuruş: kısa beyaz flaş, vurduysa kırmızı
+        const t = 1 - Math.min(1, (now - z.t1) / ZONE_AFTER);
+        g.circle(z.x, z.y, z.r * (1 + 0.08 * (1 - t))).fill({ color: z.hit ? 0xff2a2a : 0xffffff, alpha: 0.5 * t })
+          .stroke({ width: 6 * t + 1, color: z.kind === ZONE_NOVA ? 0xffb0b0 : 0xffffff, alpha: t });
+      }
+    }
+    // Mühür: boss'un çevresinde dönen kesikli halka. Halka dışı hasar azalırken soluk, dokunulmazken dolu.
+    const s = this.seal;
+    s.clear();
+    const i = bd.index, def = bd.def;
+    if (i >= 0 && def) {
+      const c = sim.p.enemies.c;
+      const x = c.px[i] + (c.x[i] - c.px[i]) * alpha, y = c.py[i] + (c.y[i] - c.py[i]) * alpha, r = c.r[i] + 10;
+      const spin = now * 0.02, segs = 10, shield = bd.shield > 0;
+      for (let q = 0; q < segs; q++) {
+        const a0 = spin + (q / segs) * Math.PI * 2, a1 = a0 + (Math.PI * 2) / segs * 0.55;
+        s.arc(x, y, r, a0, a1).stroke({ width: shield ? 6 : 4, color: shield ? 0xffffff : def.color, alpha: shield ? 0.95 : 0.65 });
+      }
+      if (bd.casting) s.circle(x, y, c.r[i] + 22 + 4 * Math.sin(now * 0.5)).stroke({ width: 3, color: DANGER, alpha: 0.8 });
+    }
+    // Can çubuğu
+    const b = this.bar;
+    b.clear();
+    if (def && i >= 0) {
+      const bw = Math.min(this.w * 0.82, 440), x0 = (this.w - bw) / 2, y0 = this.top + 24, hh = 12;
+      const f = bd.hpFrac;
+      b.roundRect(x0 - 2, y0 - 2, bw + 4, hh + 4, 7).fill({ color: 0x0e0c1a, alpha: 0.85 });
+      b.roundRect(x0, y0, bw * f, hh, 5).fill({ color: bd.shield > 0 ? 0xffffff : def.color });
+      // Evre işaretleri
+      for (let q = 1; q < def.phases.length; q++) b.rect(x0 + bw * def.phases[q].hpBelow - 1, y0 - 3, 2, hh + 6).fill({ color: 0xffffff, alpha: 0.8 });
+      if (this.shownName !== def.name) { this.shownName = def.name; this.name.text = def.name; }
+      this.name.visible = true;
+      this.name.position.set(this.w / 2, y0 - 4);
+    } else this.name.visible = false;
+    // Duyuru
+    if (bd.alertSeq !== this.seenAlert) { this.seenAlert = bd.alertSeq; this.banner.text = bd.alertText; }
+    const age = sim.tick - bd.alertTick;
+    if (age >= 0 && age < ALERT_LIFE) {
+      const t = age / ALERT_LIFE, a = t < 0.1 ? t / 0.1 : t > 0.7 ? (1 - t) / 0.3 : 1;
+      this.banner.visible = true;
+      this.banner.alpha = a;
+      this.banner.scale.set(1 + 0.25 * Math.max(0, 1 - t * 6));
+      this.banner.style.fill = bd.alertText === 'YENİLDİ' ? 0x7dff8a : bd.alertText === 'BOSS YAKLAŞIYOR' ? 0xffd27a : 0xff5a5a;
+      this.banner.position.set(this.w / 2, this.h * 0.3);
+    } else this.banner.visible = false;
+  }
+}

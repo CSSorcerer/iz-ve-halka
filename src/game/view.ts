@@ -87,7 +87,7 @@ export class SimView {
     // Düşmanlar
     {
       const pool = sim.p.enemies, c = pool.c, ps = this.enemies.use(pool.count);
-      const inv = 1 / this.enemyTexR, enemies = sim.cfg.content.enemies;
+      const inv = 1 / this.enemyTexR, enemies = sim.table;
       for (let i = 0; i < pool.count; i++) {
         const p = ps[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
@@ -95,7 +95,7 @@ export class SimView {
         p.scaleX = p.scaleY = c.r[i] * inv;
         let col = enemies[c.kind[i]].color;
         if (c.elite[i]) col = mix(col, 0xfff3b0, 0.4);
-        if (c.hit[i] > 0) col = 0xffffff;
+        if (c.hit[i] > 0) col = c.boss[i] ? mix(col, 0xffffff, 0.5) : 0xffffff;
         else if (c.stunT[i] > 0) col = mix(col, TINT_STUN, 0.7);
         else if (c.slowT[i] > 0) col = mix(col, TINT_FREEZE, 0.7);
         else if (c.burnT[i] > 0) col = mix(col, TINT_BURN, 0.55);

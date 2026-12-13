@@ -124,3 +124,19 @@ Son testte telefonda değerlendir; değerler `src/content/progression.ts` ve `ab
 - Kilit 600 ms çok uzun/kısa mı (`cardLockMs`)? Kart sayısı/hak sayısı (`cardCount/rerolls/banishes`).
 - Yükseltme güçleri kaba tahmin, denge S14'te. Oyun ilk dakikada sık seviye atlıyor: tecrübe eğrisi S14'te gözden geçirilecek.
 - Sonraki: S12 (Sonnet / high): ilk boss (Mühür Bekçisi), boss fazları ve uyarı sistemi.
+
+## S12 (Mühür Bekçisi, ara boss iskeleti, boss fazları, uyarı sistemi)
+- Yapıldı: `content/bosses.ts` (`BossDef`: evreler, saldırılar, çarpanlar; `validateContent` uyarı ≥ 1 sn, evre sırası vb. denetler). `game/boss.ts` `BossDirector`: takvim (dalga saatine göre; çıkıştan `warnLead` sn önce "BOSS YAKLAŞIYOR"), evreler (can eşiği → 1,6 sn dokunulmazlık, bekleyen bölgeler iptal, hız artar), 3 saldırı: **slam** (oyuncunun üstünde + çevresinde uyarılı daireler), **nova** (boss çevresinde büyük daire), **summon** (yardımcı düşman). Uyarı sırasında boss durur. Boss = havuzda `boss=1` düşman (kind = enemies.length + sıra, `sim.table`); halka, silah, durum etkileri, ızgara aynen işler.
+- **Mühür Bekçisi** (dk 5, 700 can, 2 evre): halka ×2, diğer silahlar ×0,2; çekilmez, durumlar %35 süre. **Kadim Mühür Bekçisi** (dk 9, 2200 can, 3 evre) final iskeleti. Boss yaşarken dalga hedefi ×0,5 ve formasyon yok. Halka büyük hedefte merkez + 4 nokta (yarıçapın %60'ı) sınar. Mermiler boss'a kenarından çarpar (ızgara dışında ayrıca eklenir).
+- Oyuncu hasarı kancası: `sim.hurtPlayer()` (vuruş sayacı `hits`, 1 sn dokunulmazlık, `god` yok sayar). Can/ölüm/run sonu **S13'te** bu kancaya bağlanacak; şimdilik vurulunca titreşim + sarsıntı + kırmızı oyuncu flaşı.
+- Görünüm: `game/bossView.ts` (kırmızı uyarı daireleri içte büyüyen dolguyla, dönen mühür halkası, üstte can çubuğu + evre işaretleri, büyük duyuru yazısı). Debug panelinde "Boss" satırı (ara/final çağır, can %50/%5, sil, +30 sn).
+- Test: 134 test geçiyor (+15 `boss.test.ts`: içerik, takvim, kalabalık, halka ×2, adil uyarı ≥1 sn, hareketsiz oyuncu vurulur / kaçan vurulmaz, dokunulmazlık, evre, ölüm, determinizm, bot), build temiz, Playwright'ta duyuru, can çubuğu ve slam uyarısı hatasız görüldü. 10 dk bot (silahlar, yük testi ateşi kapalı, hiç kaçmayan bot): 3 tohumda ara boss ~20 sn'de, final 20–55 sn'de düştü, 4–6 vuruş aldı. Bot raporunda boss satırı var.
+- Eksik: boss müziği (S42), boss'a özel ses/titreşim (S41), 2 evreden fazla çeşitlilik ve haritaya özel bosslar (S29/S30), oyuncu canı ve ölüm (S13), boss hasar sayıları (S43). `PLAYER_IFRAMES` 1 sn kaba tahmin.
+- Dikkat: boss tablosu `sim.table` (view artık `cfg.content.enemies` yerine bunu okur). Yeni boss eklemek `bosses.ts`'e kayıt; yeni saldırı türü `BOSS_ATTACK_KINDS` + `BossDirector.startAttack/updateZones`. Boss `hurt` içinde `kRing/kOther` çarpanı alır (halka kaynağı = `ringSrc`).
+
+### KULLANICI ONAYI BEKLİYOR (S12: "boss yenilebilir ve adil hissettiriyor")
+Son testte telefonda değerlendir; değerler `src/content/bosses.ts`:
+- Süre/zorluk: can (700/2200), `ringMult/otherMult` (halkayla vurma zorunluluğu çok mu sert/yumuşak?), saldırı sıklığı `gap`, uyarı süreleri `warn` (1,3–1,7 sn), bölge yarıçapları.
+- Boss'u halkaya almak telefonda zor gelirse: halka yakalama payı (`BOSS_RING_PROBE` sim.ts) ya da boss hızı. Denge S14'te.
+- Sonraki: S13 (Sonnet / medium): run sonu ekranı, duraklatma, run'ı kaydetme, hasar dağılımı (oyuncu canı ve ölüm de burada).
+

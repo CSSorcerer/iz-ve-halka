@@ -108,7 +108,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Dalga yöneticisi: zaman çizelgesine göre düşman tipi, sayısı, formasyonu
 - [ ] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar (S10: küme, çember, duvar, kıskaç yapıldı; yılan sürüsü ve elit + muhafız eksik, S22/S23'te)
 - [x] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**
-- [ ] Ara boss (dakika 5) ve final boss (dakika 9–10)
+- [ ] Ara boss (dakika 5) ve final boss (dakika 9–10) (S12: Mühür Bekçisi dk 5'te, Kadim Mühür Bekçisi dk 9'da çıkıyor; haritaya özel bosslar S29/S30'da)
 - [x] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı (S11)
 - [ ] Sandıklar: elit düşmandan düşer, yükseltme verir
 - [ ] Run sonu ekranı: hangi yetenek ne kadar hasar verdi, istatistikler
@@ -155,11 +155,11 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Elit varyantlar: büyük, renkli aura, sandık düşürür
 
 ### Bosslar (her haritada 1 ara + 1 final)
-- [ ] **Mühür Bekçisi**: sadece halkayla tam hasar alır
+- [x] **Mühür Bekçisi**: sadece halkayla tam hasar alır (S12)
 - [ ] **Silgi Kraliçe**: arenadaki izleri siler
 - [ ] **Ayna**: senin izini taklit eder
 - [ ] **Sonsuz Yılan**: ancak kendi etrafında halka çizilirse sersemler
-- [ ] Her boss: saldırı uyarısı, 2–3 faz, özel müzik
+- [ ] Her boss: saldırı uyarısı, 2–3 faz, özel müzik (uyarı + faz sistemi S12'de hazır; müzik S42)
 
 ### Haritalar (4 adet, arazi mekaniğe etki eder)
 - [ ] **Gece Bozkırı**: açık alan, öğretici harita
@@ -285,3 +285,4 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 | 2026-12-13 | Halka (S07): kesişim + kapatma yardımı (30 birim, kompaktlık ≥ 0,55), küçük döngüler izden kesilir, iz hep basit kalır. Ayarlar `content/ring.ts`. KULLANICI ONAYI BEKLİYOR (NOTLAR.md > S07). |
 | 2026-12-13 | Halka elementleri (S09): her halka seçili elementle kapanır (varsayılan otomatik döngü Ateş→Buz→Şimşek→Boşluk; HUD'daki göstergeye dokunarak sabitlenir). Zincir: 3 sn pencere, halka başına +%15, en çok ×2,5. Ayarlar `content/ring.ts`. KULLANICI ONAYI BEKLİYOR (NOTLAR.md > S09). |
 | 2026-12-13 | Mimari (S03): arketip başına SoA havuz (ECS), hash'li uzamsal ızgara, sfc32 tohumlu RNG, Pixi'den bağımsız deterministik Sim, ParticleContainer ile çizim. Ayrıntı NOTLAR.md > S03. |
+| 2026-12-13 | Boss (S12): boss havuzda `boss` bayraklı düşman, `BossDirector` takvim/evre/saldırı yönetir. Mühür Bekçisi halka ×2, diğer silahlar ×0,2. Saldırılar ≥1 sn uyarılı bölgeler, uyarıda boss durur, evre geçişinde 1,6 sn dokunulmaz. Ayarlar `content/bosses.ts`. KULLANICI ONAYI BEKLİYOR (NOTLAR.md > S12). |

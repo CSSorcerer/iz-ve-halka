@@ -73,6 +73,7 @@ export class WaveDirector {
     if (!this.nextForm) this.nextForm = w.formations.map((f) => f.from + rng.range(0, 8));
     for (let k = 0; k < w.formations.length; k++) {
       if (this.t < this.nextForm[k]) continue;
+      if (sim.boss.active >= 0) { this.nextForm[k] = this.t + 4; continue; } // boss savaşında formasyon yok
       const f = w.formations[k];
       if (e.count + f.count <= cap) {
         this.spawnFormation(f, this.fKind[k], hm);
@@ -82,7 +83,7 @@ export class WaveDirector {
     }
     // Tek tek çağrı (hedefe kadar, saniyede en çok spawnPerSec)
     this.acc = Math.min(this.acc + w.spawnPerSec * dt, 4);
-    const goal = Math.min(Math.round(this.targetNow()), cap);
+    const goal = Math.min(Math.round(this.targetNow() * sim.boss.crowd()), cap);
     if (e.count < goal) {
       const mix = this.mixNow();
       while (this.acc >= 1 && e.count < goal) {
@@ -141,14 +142,14 @@ export class WaveDirector {
     const pl = sim.player, buf = this.buf, minD2 = m.minDist * m.minDist;
     let made = 0;
     for (let i = 0; i < e.count && made < m.perPass; i++) {
-      if (c.hp[i] <= 0 || c.elite[i]) continue;
+      if (c.hp[i] <= 0 || c.elite[i] || c.boss[i]) continue;
       const dx = c.x[i] - pl.x, dy = c.y[i] - pl.y;
       if (dx * dx + dy * dy < minD2) continue;
       const q = sim.grid.query(c.x[i], c.y[i], m.radius, buf), kind = c.kind[i];
       let got = 1, hp = c.hp[i], xp = c.xp[i];
       for (let k = 0; k < q && got < m.count; k++) {
         const j = buf[k];
-        if (j === i || c.hp[j] <= 0 || c.elite[j] || c.kind[j] !== kind) continue;
+        if (j === i || c.hp[j] <= 0 || c.elite[j] || c.boss[j] || c.kind[j] !== kind) continue;
         got++; hp += c.hp[j]; xp += c.xp[j];
       }
       if (got < m.count) continue;
@@ -156,7 +157,7 @@ export class WaveDirector {
       let taken = 1;
       for (let k = 0; k < q && taken < m.count; k++) {
         const j = buf[k];
-        if (j === i || c.hp[j] <= 0 || c.elite[j] || c.kind[j] !== kind) continue;
+        if (j === i || c.hp[j] <= 0 || c.elite[j] || c.boss[j] || c.kind[j] !== kind) continue;
         c.hp[j] = 0; e.kill(j); taken++;
         sim.burst(c.x[j], c.y[j], 2, 0xfff3b0, 120, 0.3);
       }

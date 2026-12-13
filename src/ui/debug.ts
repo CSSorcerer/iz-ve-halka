@@ -90,6 +90,13 @@ export class DebugPanel {
     for (const s of [30, 60, 120]) mk(`+${s} sn`, () => { sim.wave.t += s; this.refresh(); }, rv);
     mk('Sıfırla', () => { sim.wave.t = 0; this.refresh(); }, rv);
 
+    const rb = row('Boss');
+    sim.cfg.content.bosses.forEach((b, k) => mk(b.final ? 'Final boss' : 'Ara boss', () => { sim.debugSpawnBoss(k); this.refresh(); }, rb));
+    mk('Can %50', () => sim.boss.debugHpFrac(0.5), rb);
+    mk('Can %5', () => sim.boss.debugHpFrac(0.05), rb);
+    mk('Boss\'u sil', () => { sim.boss.debugRemove(); this.refresh(); }, rb);
+    mk('Boss zamanı +30', () => { sim.wave.t += 30; this.refresh(); }, rb);
+
     const r4 = row('Zaman');
     this.pauseBtn = mk('Duraklat', () => { time.paused = !time.paused; this.refresh(); }, r4);
     mk('1 adım', () => { time.paused = true; time.requestStep(); this.refresh(); }, r4);

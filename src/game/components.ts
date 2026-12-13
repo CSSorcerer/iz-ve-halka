@@ -21,6 +21,8 @@ export const ENEMY = {
   kind: 'u8',
   /** 1 = elite (birleşmiş düşman). */
   elite: 'u8',
+  /** 1 = boss (BossDirector yönetir). */
+  boss: 'u8',
   /** Öldüğünde düşen tecrübe. */
   xp: 'f32',
   // Durum etkileri (kalan süre sn; 0 = yok)

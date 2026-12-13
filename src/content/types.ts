@@ -232,7 +232,60 @@ export interface WaveDef {
   merge: EliteMergeDef;
 }
 
+/** Boss saldırı türleri: slam = oyuncunun konumuna uyarılı çarpma (count adet), nova = boss çevresinde uyarılı halka dalgası, summon = yardımcı düşman çağırır. */
+export const BOSS_ATTACK_KINDS = ['slam', 'nova', 'summon'] as const;
+export type BossAttackKind = (typeof BOSS_ATTACK_KINDS)[number];
+
+export interface BossAttackDef {
+  kind: BossAttackKind;
+  /** Uyarı süresi (sn): bölge görünür, bu sürede kaçılabilir. Adil olması için en az 1 sn. */
+  warn: number;
+  /** slam: bölge sayısı (ilki oyuncunun üstünde, kalanı çevresinde) / summon: çağrılan düşman sayısı. */
+  count?: number;
+  /** Bölge yarıçapı (slam, nova). */
+  radius?: number;
+  /** summon: EnemyDef.id. */
+  enemy?: string;
+}
+
+/** Boss evresi: can oranı `hpBelow` altına inince başlar (ilk evre 1). Saldırılar sırayla döner. */
+export interface BossPhaseDef {
+  hpBelow: number;
+  /** Hareket hızı çarpanı. */
+  speedMult: number;
+  /** Saldırılar arası bekleme (sn). */
+  gap: number;
+  attacks: readonly BossAttackDef[];
+}
+
+export interface BossDef {
+  id: string;
+  name: string;
+  color: number;
+  radius: number;
+  hp: number;
+  speed: number;
+  /** Öldüğünde düşen tecrübe. */
+  xp: number;
+  /** Dalga saatinde (sn) çıkış zamanı. Çıkıştan `warnLead` sn önce uyarı gösterilir. */
+  at: number;
+  warnLead: number;
+  /** Final boss mu (ara boss değil)? Yenilince koşu kazanılmış sayılır (S13). */
+  final: boolean;
+  /** Halka hasarı çarpanı ve halka dışı hasar çarpanı (Mühür Bekçisi: halka ×2, diğer ×0,2). */
+  ringMult: number;
+  otherMult: number;
+  /** Boss yaşarken dalga hedef sayısı çarpanı (arena boğulmasın). */
+  crowd: number;
+  /** Evre geçişinde dokunulmazlık süresi (sn). */
+  shieldDur: number;
+  armor?: number;
+  resist?: Partial<Record<DamageType, number>>;
+  phases: readonly BossPhaseDef[];
+}
+
 export interface Content {
+  bosses: readonly BossDef[];
   ring: RingDef;
   waves: WaveDef;
   progression: ProgressionDef;

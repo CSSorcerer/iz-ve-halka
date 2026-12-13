@@ -7,6 +7,7 @@ import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
 import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, type ModKey, type Content, type WeaponDef, type StatusDef } from '../content';
 import { WaveDirector } from './waves';
+import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
 
 export const PLAYER_SPEED = 260; // birim/sn
@@ -19,7 +20,7 @@ function newMods(): Record<ModKey, number> {
   return m;
 }
 export const PLAYER_R = 16;
-const ENEMY_R_MAX = 28; // elite dahil en büyük düşman yarıçapı (content: merge.maxRadius ≤ 28)
+const ENEMY_R_MAX = 28; // boss hariç (boss ayrıca denetlenir) // elite dahil en büyük düşman yarıçapı (content: merge.maxRadius ≤ 28)
 const SEP_R = 26; // düşmanlar arası ayrılma yarıçapı
 const SPAWN_R0 = 700, SPAWN_R1 = 820; // görüş dışı halka
 const DESPAWN_R = 1150;
@@ -35,6 +36,15 @@ export const WPN_LOADTEST = 255;
 export const FX_SLOTS = 64;
 export const FX_LINE = 1, FX_NOVA = 2;
 const GEM_ACCEL = 1800;
+/** Boss'a uygulanan durum etkisi süre çarpanı (çekilme hiç işlemez). */
+const BOSS_STATUS = 0.35;
+/** Oyuncu vurulunca kısa dokunulmazlık (sn). */
+export const PLAYER_IFRAMES = 1;
+/** Boss gibi büyük hedeflerde halka: merkez ve merkezden yarıçapın bu oranı kadar uzak 4 nokta sınanır. */
+const BOSS_RING_PROBE = 0.6;
+
+/** Sim'in düşman tablosu girdisi (içerik düşmanları + bosslar). */
+export interface EnemyLike { color: number; radius: number; hp: number; speedMin: number; speedMax: number; xp?: number }
 const ST_BURN = 0, ST_FREEZE = 1, ST_STUN = 2, ST_PULL = 3, ST_WEAKEN = 4;
 
 /** Sahip olunan silahın durumu. */
@@ -124,6 +134,14 @@ export class Sim {
   crits = 0;
   /** Dalga yöneticisi (cfg.waves kapalıyken de vardır, çalışmaz). */
   readonly wave: WaveDirector;
+  /** Boss yöneticisi (takvim yalnız dalga modunda işler; debug ile elle de çıkarılır). */
+  readonly boss: BossDirector;
+  /** Düşman türü tablosu: içerik düşmanları, ardından bosslar (kind = enemies.length + boss sırası). */
+  readonly table: readonly EnemyLike[];
+  /** Oyuncunun aldığı vuruş sayısı, son vuruş tick'i ve kalan dokunulmazlık (sn). Can ve ölüm S13'te bu kancaya bağlanır. */
+  hits = 0;
+  hitTick = -1e9;
+  iframes = 0;
   /** Sahip olunan silahlar. */
   readonly weapons: WeaponSlot[] = [];
   /** Kaynağa göre toplam hasar: [0..silah sayısı-1] silahlar, son eleman halka (run sonu ekranı S13). */
@@ -169,6 +187,9 @@ export class Sim {
   /** Düşman türü × hasar tipi → direnç; türe göre zırh ve tecrübe (tanımlardan önceden hesaplanır). */
   private readonly resist: Float32Array;
   private readonly armor: Float32Array;
+  /** Tür başına halka / diğer hasar çarpanı (boss'lar için; diğerleri 1). */
+  private readonly kRing: Float32Array;
+  private readonly kOther: Float32Array;
   /** Silah sırası → hasar tipi / durum etkisi sırası (-1 yok). */
   private readonly wType: Uint8Array;
   private readonly wStatus: Int8Array;
@@ -188,12 +209,17 @@ export class Sim {
     this.cardRng = this.rng.fork('cards');
     this.p = createPools();
     this.wave = new WaveDirector(this);
+    this.boss = new BossDirector(this);
     this.weights = Float64Array.from(this.cfg.content.enemies, (d) => d.weight);
     this.moving = [this.p.enemies, this.p.bullets, this.p.particles, this.p.gems];
     const ct = this.cfg.content, nt = DAMAGE_TYPES.length;
-    this.resist = new Float32Array(ct.enemies.length * nt);
-    this.armor = Float32Array.from(ct.enemies, (d) => d.armor ?? 0);
-    ct.enemies.forEach((d, k) => DAMAGE_TYPES.forEach((t, ti) => { this.resist[k * nt + ti] = d.resist?.[t] ?? 0; }));
+    const defs = [...ct.enemies, ...ct.bosses.map((b) => ({ ...b, speedMin: b.speed, speedMax: b.speed }))];
+    this.table = defs;
+    this.resist = new Float32Array(defs.length * nt);
+    this.armor = Float32Array.from(defs, (d) => ('armor' in d ? d.armor : 0) ?? 0);
+    this.kRing = Float32Array.from(defs, (_, k) => (k >= ct.enemies.length ? ct.bosses[k - ct.enemies.length].ringMult : 1));
+    this.kOther = Float32Array.from(defs, (_, k) => (k >= ct.enemies.length ? ct.bosses[k - ct.enemies.length].otherMult : 1));
+    defs.forEach((d, k) => DAMAGE_TYPES.forEach((t, ti) => { this.resist[k * nt + ti] = ('resist' in d ? d.resist?.[t] : 0) ?? 0; }));
     this.wType = Uint8Array.from(ct.weapons, (w) => DAMAGE_TYPES.indexOf(w.dmgType));
     this.wStatus = Int8Array.from(ct.weapons, (w) => (w.status ? STATUS_KINDS.indexOf(w.status.kind) : -1));
     this.eType = Uint8Array.from(ct.ring.elements, (d) => DAMAGE_TYPES.indexOf(d.dmgType));
@@ -272,6 +298,7 @@ export class Sim {
   step(dt: number, ix: number, iy: number) {
     if (this.cfg.cards && this.cardsBlocking()) return;
     this.tick++;
+    if (this.iframes > 0) this.iframes = Math.max(0, this.iframes - dt);
     this.savePrev();
     this.movePlayer(dt, ix, iy);
     this.updateTrail();
@@ -281,6 +308,7 @@ export class Sim {
     this.grid.build(e.c.x, e.c.y, e.count);
     if (this.cfg.waves) this.wave.merge(dt);
     if (this.ringPending) this.resolveRing();
+    this.boss.update(dt);
     this.moveEnemies(dt);
     this.fire(dt);
     this.fireWeapons(dt);
@@ -449,9 +477,10 @@ export class Sim {
 
   /** Düşman alanlarını içerik tanımından doldurur. */
   private initEnemy(i: number, kind: number, hpMult = 1) {
-    const c = this.p.enemies.c, d = this.cfg.content.enemies[kind];
+    const c = this.p.enemies.c, d = this.table[kind];
     c.kind[i] = kind;
     c.elite[i] = 0;
+    c.boss[i] = 0;
     c.xp[i] = d.xp ?? 1;
     c.r[i] = d.radius;
     c.hp[i] = d.hp * hpMult;
@@ -459,6 +488,9 @@ export class Sim {
     c.hit[i] = 0;
     c.burnT[i] = c.slowT[i] = c.stunT[i] = c.pullT[i] = c.weakT[i] = 0;
   }
+
+  /** Debug: boss çağırır (içerik sırası). */
+  debugSpawnBoss(k: number): boolean { return this.boss.spawn(k); }
 
   /** Tüm düşmanları siler (hedef sayı 0 değilse yeniden dolar). */
   debugClearEnemies() {
@@ -504,6 +536,28 @@ export class Sim {
     const c = e.c;
     c.x[i] = c.px[i] = x; c.y[i] = c.py[i] = y;
     this.initEnemy(i, kind, hpMult);
+    return true;
+  }
+
+  /** Boss çağırır (içerik sırası `bi`). Havuz doluysa false. Normalde BossDirector.spawn kullanılır. */
+  spawnBoss(bi: number, x: number, y: number): boolean {
+    const b = this.cfg.content.bosses[bi];
+    if (!b) return false;
+    const e = this.p.enemies, i = e.spawn();
+    if (i < 0) return false;
+    const c = e.c;
+    c.x[i] = c.px[i] = x; c.y[i] = c.py[i] = y;
+    this.initEnemy(i, this.cfg.content.enemies.length + bi);
+    c.boss[i] = 1;
+    return true;
+  }
+
+  /** Oyuncuya vuruş: dokunulmazlık ve ölümsüzlük (debug) yoksa sayılır. Kanca: can/ölüm S13'te. Vurduysa true. */
+  hurtPlayer(): boolean {
+    if (this.iframes > 0 || this.god) return false;
+    this.hits++;
+    this.hitTick = this.tick;
+    this.iframes = PLAYER_IFRAMES;
     return true;
   }
 
@@ -563,6 +617,16 @@ export class Sim {
     for (let k = 0; k < m; k++) {
       const j = buf[k];
       if (c.hp[j] > 0 && pointInPoly(c.x[j], c.y[j], xs, ys, n)) buf[caught++] = j; // yerinde süz
+    }
+    // Büyük hedef (boss): merkezi dışarıda olsa da gövdesinin yeterli kısmı içerideyse yakalanır
+    const bi = this.boss.index;
+    if (bi >= 0 && c.hp[bi] > 0) {
+      let have = false;
+      for (let k = 0; k < caught; k++) if (buf[k] === bi) { have = true; break; }
+      if (!have) {
+        const bx = c.x[bi], by = c.y[bi], pr = c.r[bi] * BOSS_RING_PROBE;
+        if (pointInPoly(bx + pr, by, xs, ys, n) || pointInPoly(bx - pr, by, xs, ys, n) || pointInPoly(bx, by + pr, xs, ys, n) || pointInPoly(bx, by - pr, xs, ys, n)) buf[caught++] = bi;
+      }
     }
     const r = this.cfg.content.ring;
     const ei = this.ringElem, el = r.elements[ei];
@@ -629,6 +693,7 @@ export class Sim {
         if ((this.tick + i) % 10 === 0) this.burst(c.x[i], c.y[i], 1, DMG_COLOR[1], 60, 0.35);
         if (c.hp[i] <= 0) continue;
       }
+      if (c.boss[i]) sp *= this.boss.moveMult;
       if (c.slowT[i] > 0) { c.slowT[i] -= dt; sp *= 1 - c.slow[i]; }
       if (c.stunT[i] > 0) { c.stunT[i] -= dt; sp = 0; }
       if (c.weakT[i] > 0) c.weakT[i] -= dt;
@@ -687,7 +752,7 @@ export class Sim {
 
   private moveBullets(dt: number) {
     const b = this.p.bullets, c = b.c, en = this.p.enemies, e = en.c, near = this.near, W = this.cfg.content.weapons;
-    const trailEvery = this.cfg.trails ? 4 : 0;
+    const trailEvery = this.cfg.trails ? 4 : 0, bi = this.boss.index;
     for (let i = 0; i < b.count; i++) {
       c.life[i] -= dt;
       if (c.life[i] <= 0) { b.kill(i); continue; }
@@ -695,7 +760,12 @@ export class Sim {
       const wi = c.wpn[i], lt = wi === WPN_LOADTEST;
       if (lt && trailEvery && (this.tick + i) % trailEvery === 0) this.burst(c.x[i], c.y[i], 1, 0xffd27a, 30, 0.35);
       // Çarpışma: ızgaradaki adaylar (ızgara tick başında kuruldu, düşmanlar biraz kaymış olabilir)
-      const n = this.grid.query(c.x[i], c.y[i], c.r[i] + ENEMY_R_MAX + 6, near);
+      let n = this.grid.query(c.x[i], c.y[i], c.r[i] + ENEMY_R_MAX + 6, near);
+      if (bi >= 0 && n < near.length) { // boss büyük: merkezi uzak olsa da kenarına çarpabilir
+        let has = false;
+        for (let k = 0; k < n; k++) if (near[k] === bi) { has = true; break; }
+        if (!has) near[n++] = bi;
+      }
       for (let k = 0; k < n; k++) {
         const j = near[k];
         if (e.hp[j] <= 0 || en.handle[j] === c.last[i]) continue;
@@ -805,6 +875,7 @@ export class Sim {
   private hurt(j: number, base: number, type: number, src: number, critC: number, critM: number, direct: boolean): number {
     const e = this.p.enemies, c = e.c;
     if (c.hp[j] <= 0) return 0;
+    if (c.boss[j] && this.boss.shield > 0) return 0; // evre geçişinde dokunulmaz
     let d = base;
     const crit = critC > 0 && this.rng.chance(critC);
     if (crit) { d *= critM; this.crits++; }
@@ -812,6 +883,7 @@ export class Sim {
     const kind = c.kind[j];
     d *= 1 - this.resist[kind * DAMAGE_TYPES.length + type];
     if (direct) { const a = this.armor[kind]; if (a > 0) d = Math.max(d * 0.2, d - a); }
+    d *= src === this.ringSrc ? this.kRing[kind] : this.kOther[kind];
     c.hp[j] -= d;
     if (direct) c.hit[j] = Math.max(c.hit[j], 0.08);
     this.dmgBy[src] += d;
@@ -819,8 +891,12 @@ export class Sim {
     if (c.hp[j] <= 0) {
       e.kill(j);
       this.kills++;
-      this.dropGem(c.x[j], c.y[j], c.xp[j] > 0 ? c.xp[j] : (this.cfg.content.enemies[kind].xp ?? 1));
-      this.burst(c.x[j], c.y[j], 10, this.cfg.content.enemies[kind].color, 220, 0.55);
+      this.dropGem(c.x[j], c.y[j], c.xp[j] > 0 ? c.xp[j] : (this.table[kind].xp ?? 1));
+      if (c.boss[j]) {
+        this.burst(c.x[j], c.y[j], 60, this.table[kind].color, 480, 0.9);
+        this.burst(c.x[j], c.y[j], 30, 0xffffff, 300, 0.7);
+        this.boss.onDeath();
+      } else this.burst(c.x[j], c.y[j], 10, this.table[kind].color, 220, 0.55);
     }
     return d;
   }
@@ -834,20 +910,23 @@ export class Sim {
     const c = this.p.enemies.c;
     if (c.hp[j] <= 0) return;
     if (st.chance < 1 && !this.rng.chance(st.chance)) return;
+    const boss = c.boss[j] === 1;
+    if (boss && kind === ST_PULL) return; // boss çekilmez
+    const dur = boss ? st.dur * BOSS_STATUS : st.dur; // boss'ta durumlar kısa sürer
     switch (kind) {
       case ST_BURN:
-        c.burnT[j] = Math.max(c.burnT[j], st.dur);
-        if (st.power >= c.burnDps[j] || c.burnT[j] <= st.dur) { c.burnDps[j] = st.power; c.burnSrc[j] = src; }
+        c.burnT[j] = Math.max(c.burnT[j], dur);
+        if (st.power >= c.burnDps[j] || c.burnT[j] <= dur) { c.burnDps[j] = st.power; c.burnSrc[j] = src; }
         break;
       case ST_FREEZE:
-        c.slow[j] = Math.min(1, Math.max(c.slowT[j] > 0 ? c.slow[j] : 0, st.power));
-        c.slowT[j] = Math.max(c.slowT[j], st.dur);
+        c.slow[j] = Math.min(boss ? 0.5 : 1, Math.max(c.slowT[j] > 0 ? c.slow[j] : 0, st.power));
+        c.slowT[j] = Math.max(c.slowT[j], dur);
         break;
-      case ST_STUN: c.stunT[j] = Math.max(c.stunT[j], st.dur); break;
+      case ST_STUN: c.stunT[j] = Math.max(c.stunT[j], dur); break;
       case ST_PULL: c.pullT[j] = st.dur; c.pullX[j] = x; c.pullY[j] = y; c.pullV[j] = st.power; break;
       case ST_WEAKEN:
         c.weak[j] = Math.max(c.weakT[j] > 0 ? c.weak[j] : 0, st.power);
-        c.weakT[j] = Math.max(c.weakT[j], st.dur);
+        c.weakT[j] = Math.max(c.weakT[j], dur);
         break;
     }
   }
@@ -954,7 +1033,7 @@ export class Sim {
     let h = 0x811c9dc5;
     const mix = (v: number) => { h = Math.imul(h ^ (Math.round(v * 100) | 0), 0x01000193); };
     mix(this.player.x); mix(this.player.y); mix(this.kills); mix(this.rings);
-    mix(this.xp); mix(this.level); mix(this.combo); mix(this.ringElem); mix(this.p.gems.count); mix(this.crits);
+    mix(this.xp); mix(this.level); mix(this.combo); mix(this.hits); mix(this.boss.phase); mix(this.ringElem); mix(this.p.gems.count); mix(this.crits);
     const e = this.p.enemies;
     mix(e.count);
     for (let i = 0; i < e.count; i++) { mix(e.c.x[i]); mix(e.c.y[i]); mix(e.c.hp[i]); }

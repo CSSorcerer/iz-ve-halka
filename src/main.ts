@@ -3,6 +3,7 @@ import { startLoop } from './core/loop';
 import { Sim } from './game/sim';
 import { SimView } from './game/view';
 import { RingView } from './game/ringView';
+import { BossView } from './game/bossView';
 import { FpsMeter } from './core/fps';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
@@ -70,14 +71,15 @@ async function boot() {
   const view = new SimView(app.renderer);
   const rings = new RingView();
   rings.showHint = save.data.settings.ringHint;
-  world.addChild(grid, origin, rings.under, ...view.containers, player, rings.over);
+  const bossView = new BossView();
+  world.addChild(grid, origin, rings.under, bossView.under, ...view.containers, bossView.over, player, rings.over);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
   const xpBar = new Graphics();
   const lvText = new Text({ text: 'Sv 1', style: { fill: '#f6f3ff', fontSize: 15, fontWeight: '800', fontFamily: 'system-ui, sans-serif', stroke: { color: '#0e0c1a', width: 4 } } });
   lvText.anchor.set(0.5, 0);
-  ui.addChild(xpBar, lvText);
-  let shownLevel = 1, lvFlash = 0;
+  ui.addChild(xpBar, lvText, bossView.hud);
+  let shownLevel = 1, lvFlash = 0, shownHit = sim.hitTick;
 
   // Element göstergesi (üst orta): sıradaki halkanın elementi + zincir sayacı. Dokunmak seçimi değiştirir.
   const chip = new Container();
@@ -124,6 +126,7 @@ async function boot() {
     chip.position.set(insets.left + (w - insets.left - insets.right) / 2, 44 + insets.top);
     lvText.position.set(insets.left + (w - insets.left - insets.right) / 2, 10 + insets.top);
     fsBtn.position.set(w - 40 - insets.right, 8 + insets.top);
+    bossView.layout(w, h, insets.top + 104);
   };
   layout();
   app.renderer.on('resize', layout);
@@ -212,6 +215,13 @@ async function boot() {
       const r0 = performance.now();
       placeGrid(cx, cy);
       view.sync(sim, alpha);
+      bossView.sync(sim, alpha);
+      if (sim.hitTick !== shownHit) { // oyuncu boss saldırısına yakalandı: titreşim, sarsıntı, kırmızı flaş
+        shownHit = sim.hitTick;
+        if (save.data.settings.vibration) try { navigator.vibrate?.([30, 30, 60]); } catch { /* destek yok */ }
+        camera.addShake(9);
+      }
+      playerCore.tint = sim.tick - sim.hitTick < 24 ? 0xff4a4a : 0xffffff;
       const fresh = rings.sync(sim, alpha, rx, ry, performance.now());
       if (fresh) {
         // Halka kapanış hissi: titreşim + büyük halkada sarsıntı (ses S41'de)
@@ -260,7 +270,7 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S11\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S12\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
           (sim.cfg.waves ? `dalga ${Math.floor(sim.wave.t / 60)}:${String(Math.floor(sim.wave.t % 60)).padStart(2, '0')} · evre ${sim.wave.phase + 1} · hedef ${Math.round(sim.wave.targetNow())} · elite ${sim.wave.elites}\n` : '') +
           `seviye ${sim.level} · tecrübe ${sim.xp}/${sim.xpNeed} · taş ${p.gems.count} · kritik ${sim.crits}\n` +

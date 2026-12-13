@@ -4,13 +4,14 @@ import { PROGRESSION } from './progression';
 import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
 import { WAVES } from './waves';
+import { BOSSES } from './bosses';
 import { RING, RING_ELEMENTS } from './ring';
-import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, type Content } from './types';
+import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, type Content } from './types';
 
 export * from './types';
-export { ENEMIES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, PROGRESSION };
+export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, PROGRESSION };
 
-export const CONTENT: Content = { ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
+export const CONTENT: Content = { bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
 
 /** Tanımları denetler; hata metinlerini döndürür (boş = geçerli). Test ve açılışta kullanılır. */
 export function validateContent(c: Content = CONTENT): string[] {
@@ -98,6 +99,23 @@ export function validateContent(c: Content = CONTENT): string[] {
   }
   const m = w.merge;
   if (!(m.at > 0 && m.at <= 1 && m.every > 0 && m.perPass >= 1 && m.count >= 2 && m.radius > 0 && m.minDist >= 0 && m.hpKeep > 0 && m.radiusMult >= 1 && m.maxRadius >= 16 && m.maxRadius <= 28 && m.speedMult > 0)) errs.push('elite birleşme: değerler geçersiz (maxRadius 16–28)');
+  ids('boss', c.bosses);
+  for (const b of c.bosses) {
+    if (!(b.hp > 0 && b.radius >= 16 && b.radius <= 80 && b.speed > 0 && b.at >= 0 && b.warnLead >= 0 && b.xp >= 0)) errs.push(`boss ${b.id}: sayısal alanlar geçersiz (yarıçap 16–80)`);
+    if (!(b.ringMult > 0 && b.otherMult > 0 && b.crowd >= 0 && b.crowd <= 1 && b.shieldDur >= 0)) errs.push(`boss ${b.id}: hasar/kalabalık çarpanları geçersiz`);
+    if (!b.phases.length || b.phases[0].hpBelow !== 1) errs.push(`boss ${b.id}: ilk evre hpBelow = 1 olmalı`);
+    b.phases.forEach((ph, k) => {
+      if (k > 0 && !(ph.hpBelow < b.phases[k - 1].hpBelow && ph.hpBelow > 0)) errs.push(`boss ${b.id} evre ${k}: hpBelow azalan ve > 0 olmalı`);
+      if (!(ph.speedMult > 0 && ph.gap >= 0) || !ph.attacks.length) errs.push(`boss ${b.id} evre ${k}: hız/bekleme/saldırı geçersiz`);
+      for (const a of ph.attacks) {
+        if (!(BOSS_ATTACK_KINDS as readonly string[]).includes(a.kind)) errs.push(`boss ${b.id}: bilinmeyen saldırı "${a.kind}"`);
+        if (!(a.warn >= 1)) errs.push(`boss ${b.id}: uyarı süresi en az 1 sn olmalı (adil olsun)`);
+        if ((a.kind === 'slam' || a.kind === 'nova') && !((a.radius ?? 0) > 0)) errs.push(`boss ${b.id}: ${a.kind} yarıçapı > 0 olmalı`);
+        if (a.kind === 'slam' && !((a.count ?? 1) >= 1 && (a.count ?? 1) <= 6)) errs.push(`boss ${b.id}: slam sayısı 1–6`);
+        if (a.kind === 'summon' && !(c.enemies.some((e) => e.id === a.enemy) && (a.count ?? 0) >= 1)) errs.push(`boss ${b.id}: summon düşmanı/sayısı geçersiz`);
+      }
+    });
+  }
   const wIds = new Set(c.weapons.map((w) => w.id));
   for (const a of c.abilities) {
     if (!(a.maxLevel >= 1)) errs.push(`yetenek ${a.id}: maxLevel >= 1`);

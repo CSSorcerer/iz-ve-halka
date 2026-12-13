@@ -48,6 +48,8 @@ export interface BotReport {
   dmgBy: Record<string, number>;
   /** Dalga yöneticisi: son dalga saati, evre, çağrılan formasyon, oluşan elite. */
   wave: { t: number; phase: number; formations: number; elites: number } | null;
+  /** Boss: çıkan/yenilen sayı, final yenildi mi, boss'a dönük savaş süresi ve oyuncunun aldığı vuruş. */
+  boss: { spawned: number; killed: number; finalKilled: boolean; fightSec: number; hits: number };
   peak: { enemies: number; bullets: number; particles: number };
   rejected: { enemies: number; bullets: number; particles: number };
   errors: string[];
@@ -88,6 +90,7 @@ export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEver
     gems: sim.gemsCollected, crits: sim.crits,
     dmgBy: Object.fromEntries([...sim.cfg.content.weapons.map((w) => w.name), 'Halka'].map((n, k) => [n, Math.round(sim.dmgBy[k])]).filter(([, v]) => (v as number) > 0)),
     wave: sim.cfg.waves ? { t: +sim.wave.t.toFixed(1), phase: sim.wave.phase + 1, formations: sim.wave.formations, elites: sim.wave.elites } : null,
+    boss: { spawned: sim.boss.spawned, killed: sim.boss.killed, finalKilled: sim.boss.finalKilled, fightSec: +sim.boss.fightT.toFixed(1), hits: sim.hits },
     peak: { enemies: p.enemies.peak, bullets: p.bullets.peak, particles: p.particles.peak },
     rejected: { enemies: p.enemies.rejected, bullets: p.bullets.rejected, particles: p.particles.rejected },
     errors, checksum: sim.checksum(),
@@ -107,6 +110,7 @@ export function reportMarkdown(r: BotReport): string {
     `| Alınan kart / yükseltmeler | ${r.picks} / ${Object.entries(r.upgrades).map(([k, v]) => `${k} ${v}`).join(', ') || '-'} |`,
     `| Hasar dağılımı | ${Object.entries(r.dmgBy).map(([k, v]) => `${k} ${v}`).join(', ') || '-'} |`,
     ...(r.wave ? [`| Dalga (evre / formasyon / elite) | ${r.wave.phase} / ${r.wave.formations} / ${r.wave.elites} |`] : []),
+    `| Boss (çıkan / yenilen / savaş sn / alınan vuruş) | ${r.boss.spawned} / ${r.boss.killed} / ${r.boss.fightSec} / ${r.boss.hits} |`,
     `| Tepe düşman / mermi / partikül | ${r.peak.enemies} / ${r.peak.bullets} / ${r.peak.particles} |`,
     `| Reddedilen (havuz dolu) | ${r.rejected.enemies} / ${r.rejected.bullets} / ${r.rejected.particles} |`,
     `| Hata | ${r.errors.length ? r.errors.join('; ') : 'yok'} |`,
