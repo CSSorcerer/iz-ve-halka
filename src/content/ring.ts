@@ -17,7 +17,7 @@ export const RING_ELEMENTS: readonly RingElementDef[] = [
 ];
 
 /**
- * İz ve Halka ayarları (denge S14'te). Birimler: dünya birimi, saniye.
+ * İz ve Halka ayarları (S14'te ölçümle dengelendi). Birimler: dünya birimi, saniye.
  * Oyuncu hızı 260 birim/sn: 2,8 sn iz ≈ 730 birim yol ≈ yarıçapı ~115 olan tam çember.
  */
 export const RING: RingDef = {
@@ -35,4 +35,7 @@ export const RING: RingDef = {
   comboWindow: 3,
   comboStep: 0.15,
   comboMax: 2.5,
+  perLevel: 0.05,
+  healPerKill: 0.3,
+  healMax: 5,
 };

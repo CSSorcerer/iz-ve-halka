@@ -1,8 +1,8 @@
 import type { AbilityDef } from './types';
 
 /**
- * Seviye atlama kartlarında çıkan yetenekler: 5 silah + 15 yükseltme (9 pasif, 6 halka).
- * Yükseltme etkisi `effect`: seviye başına `add` toplanır (çarpan yetenekleri 1'e eklenir). Denge S14'te.
+ * Seviye atlama kartlarında çıkan yetenekler: 5 silah + 17 yükseltme (10 pasif, 7 halka).
+ * Yükseltme etkisi `effect`: seviye başına `add` toplanır (çarpan yetenekleri 1'e eklenir). S14'te ölçümle dengelendi (`npm run denge`).
  * Yeni yükseltme eklemek için buraya satır eklemek yeter (kod değişmez; yeni `ModKey` gerekiyorsa sim.ts'e bağlanır).
  */
 export const ABILITIES: readonly AbilityDef[] = [
@@ -21,6 +21,7 @@ export const ABILITIES: readonly AbilityDef[] = [
   { id: 'keskin', name: 'Keskin Göz', kind: 'passive', maxLevel: 5, tag: 'kritik', desc: 'Kritik şansı +%4.', effect: { stat: 'critChance', add: 0.04 } },
   { id: 'agir', name: 'Ağır Vuruş', kind: 'passive', maxLevel: 4, tag: 'kritik', desc: 'Kritik hasar çarpanı +0,2.', effect: { stat: 'critMult', add: 0.2 } },
   { id: 'bilgelik', name: 'Bilgelik', kind: 'passive', maxLevel: 5, tag: 'tecrübe', desc: 'Kazanılan tecrübe +%10.', effect: { stat: 'xp', add: 0.1 } },
+  { id: 'can', name: 'Dayanıklılık', kind: 'passive', maxLevel: 5, tag: 'can', desc: 'Azami can +20 (kazanılan can hemen dolar).', effect: { stat: 'hp', add: 20 } },
   { id: 'cift', name: 'Çift Atış', kind: 'passive', maxLevel: 2, tag: 'hasar', desc: 'Nişanlı silahlar +1 mermi atar.', effect: { stat: 'count', add: 1 } },
   // Halka yükseltmeleri
   { id: 'halkagucu', name: 'Halka Gücü', kind: 'ring', maxLevel: 5, tag: 'halka', desc: 'Halka hasarı +%15.', effect: { stat: 'ring', add: 0.15 } },
@@ -28,5 +29,6 @@ export const ABILITIES: readonly AbilityDef[] = [
   { id: 'kenet', name: 'Kenet', kind: 'ring', maxLevel: 4, tag: 'halka', desc: 'Halkayı kapatma yardımı +8 birim.', effect: { stat: 'assist', add: 8 } },
   { id: 'zincirsure', name: 'Zincir Süresi', kind: 'ring', maxLevel: 4, tag: 'zincir', desc: 'Halka zinciri +0,5 sn daha uzun sürer.', effect: { stat: 'comboWindow', add: 0.5 } },
   { id: 'zincirguc', name: 'Zincir Gücü', kind: 'ring', maxLevel: 4, tag: 'zincir', desc: 'Zincirdeki her halka +%5 fazla hasar.', effect: { stat: 'comboStep', add: 0.05 } },
+  { id: 'halkasifa', name: 'Halka Şifası', kind: 'ring', maxLevel: 4, tag: 'can', desc: 'Halkanın öldürdüğü her düşman +0,1 can verir (halka başına sınır +1).', effect: { stat: 'ringHeal', add: 0.1 } },
   { id: 'avci', name: 'Sürü Avcısı', kind: 'ring', maxLevel: 4, tag: 'halka', desc: 'Halkadaki her düşman için ek +%2 hasar.', effect: { stat: 'perEnemy', add: 0.02 } },
 ];

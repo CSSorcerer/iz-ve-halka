@@ -20,6 +20,8 @@ function newMods(): Record<ModKey, number> {
   return m;
 }
 export const PLAYER_R = 16;
+/** Oyuncunun hasar alan gövdesi (görünen yarıçaptan küçük: halka çizerken düşmanın yanından sıyırmak affedilir, S14). */
+export const PLAYER_HURT_R = 10;
 const ENEMY_R_MAX = 28; // boss hariç (boss ayrıca denetlenir) // elite dahil en büyük düşman yarıçapı (content: merge.maxRadius ≤ 28)
 const SEP_R = 26; // düşmanlar arası ayrılma yarıçapı
 const SPAWN_R0 = 700, SPAWN_R1 = 820; // görüş dışı halka
@@ -148,6 +150,8 @@ export class Sim {
   hp = 0;
   hpMax = 0;
   dmgTaken = 0;
+  /** Toplam iyileşme (can yenilenmesi, halka şifası). */
+  healed = 0;
   ended: 'dead' | 'won' | null = null;
   endTick = -1;
   /** Tür başına temas hasarı. */
@@ -298,6 +302,12 @@ export class Sim {
     return from;
   }
 
+  /** Halkanın düşman sayısı/element/zincirden önceki hasarı: temel × seviye büyümesi × yükseltmeler. */
+  ringBase(): number {
+    const r = this.cfg.content.ring;
+    return r.baseDamage * (1 + r.perLevel * (this.level - 1)) * this.ringMult;
+  }
+
   /** Zincir hasar çarpanı (zincir sırası n ≥ 1). */
   comboMultFor(n: number): number {
     const r = this.cfg.content.ring;
@@ -312,6 +322,8 @@ export class Sim {
     if (this.cfg.cards && this.cardsBlocking()) return;
     this.tick++;
     if (this.iframes > 0) this.iframes = Math.max(0, this.iframes - dt);
+    const rg = this.cfg.content.progression.regen + this.mods.regen;
+    if (rg > 0 && this.cfg.mortal && this.hp < this.hpMax) this.heal(rg * dt);
     this.savePrev();
     this.movePlayer(dt, ix, iy);
     this.updateTrail();
@@ -387,6 +399,9 @@ export class Sim {
       if (ef.mul !== undefined) m[ef.stat] *= Math.pow(ef.mul, lv);
     }
     this.ringMult = m.ring;
+    // Azami can: içerik + yükseltme; artış mevcut cana da eklenir
+    const hpMax = this.cfg.content.progression.playerHp + m.hp;
+    if (hpMax !== this.hpMax) { const d = hpMax - this.hpMax; this.hpMax = hpMax; this.hp = Math.max(1, Math.min(hpMax, this.hp + Math.max(0, d))); }
     if (this.trail) this.applyTrailMods();
   }
 
@@ -580,6 +595,16 @@ export class Sim {
     return true;
   }
 
+  /** Canı artırır (en çok hpMax). Gerçekten eklenen miktarı döndürür. */
+  heal(v: number): number {
+    if (this.ended || v <= 0) return 0;
+    const add = Math.min(v, this.hpMax - this.hp);
+    if (add <= 0) return 0;
+    this.hp += add;
+    this.healed += add;
+    return add;
+  }
+
   /** Run'ı bitirir (sim durur). */
   private finish(how: 'dead' | 'won') {
     this.ended = how;
@@ -669,7 +694,7 @@ export class Sim {
     this.comboT = r.comboWindow + this.mods.comboWindow;
     if (this.combo > this.bestCombo) this.bestCombo = this.combo;
     const cm = this.comboMultFor(this.combo);
-    const dmg = r.baseDamage * (1 + (r.perEnemyBonus + this.mods.perEnemy) * caught) * this.ringMult * el.dmgMult * cm;
+    const dmg = this.ringBase() * (1 + (r.perEnemyBonus + this.mods.perEnemy) * caught) * el.dmgMult * cm;
     const ecx = ev.cx, ecy = ev.cy, bolts = el.bolts ?? 0;
     let kills = 0, boltN = 0;
     for (let k = 0; k < caught; k++) {
@@ -685,6 +710,9 @@ export class Sim {
       if (c.hp[j] <= 0) { kills++; this.burst(c.x[j], c.y[j], 6, el.color, 200, 0.5); }
     }
     ev.caught = caught; ev.kills = kills; ev.dmg = dmg;
+    // Halka şifası: halkanın öldürdüğü her düşman biraz can verir (halka başına sınırlı)
+    const hk = r.healPerKill + this.mods.ringHeal;
+    if (kills > 0 && hk > 0) this.heal(Math.min(r.healMax + this.mods.ringHeal * 10, kills * hk));
     ev.elem = ei; ev.color = el.color; ev.combo = this.combo; ev.comboMult = cm;
     this.ringsByElem[ei]++;
     if (caught > this.bestRing) this.bestRing = caught;
@@ -760,9 +788,9 @@ export class Sim {
       c.x[i] += vx * dt + sx * f; c.y[i] += vy * dt + sy * f;
       // Oyuncunun içine girme
       dx = c.x[i] - pl.x; dy = c.y[i] - pl.y;
-      const pd = Math.hypot(dx, dy), minD = c.r[i] + PLAYER_R;
+      const pd = Math.hypot(dx, dy), minD = c.r[i] + PLAYER_HURT_R;
       if (pd < minD && pd > 0.001) { c.x[i] = pl.x + (dx / pd) * minD; c.y[i] = pl.y + (dy / pd) * minD; }
-      if (this.cfg.mortal && pd < minD + 4 && c.stunT[i] <= 0) {
+      if (this.cfg.mortal && pd < minD + 2 && c.stunT[i] <= 0) {
         const t = this.touch[c.kind[i]];
         if (t > 0) this.hurtPlayer(c.elite[i] ? t * 1.5 : t);
       }

@@ -24,7 +24,7 @@ describe('oyuncu canı ve ölüm', () => {
     expect(s.dmgTaken).toBe(10);
     run(s, 1.1);
     expect(s.hurtPlayer(10)).toBe(true);
-    expect(s.hp).toBe(s.hpMax - 20);
+    expect(s.hp).toBeCloseTo(s.hpMax - 20 + s.healed, 5); // arada can yenilenmesi (S14)
   });
   it('ölümlü değilken can düşmez (bot/yük testi etkilenmez)', () => {
     const s = mk({ mortal: false });
@@ -54,7 +54,7 @@ describe('oyuncu canı ve ölüm', () => {
     expect(s.spawnEnemy(0, 30, 0, 1)).toBe(true);
     run(s, 0.5);
     expect(s.hp).toBeLessThan(s.hpMax);
-    run(s, 30);
+    run(s, 90);
     expect(s.ended).toBe('dead');
   });
   it('uzaktaki düşman zarar vermez', () => {

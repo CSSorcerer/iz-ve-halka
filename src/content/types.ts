@@ -82,7 +82,7 @@ export interface WeaponDef {
 export type AbilityKind = 'weapon' | 'ring' | 'passive';
 
 /** Yükseltmelerin değiştirdiği oyuncu çarpanları (Sim.mods). Çarpanlar 1'den, eklemeler 0'dan başlar. */
-export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count'] as const;
+export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count', 'hp', 'ringHeal', 'regen'] as const;
 export type ModKey = (typeof MOD_KEYS)[number];
 
 export interface AbilityDef {
@@ -152,6 +152,11 @@ export interface RingDef {
   comboStep: number;
   /** Zincir çarpanının üst sınırı (hasar çarpanı). */
   comboMax: number;
+  /** Oyuncu seviyesi başına halka hasarı artışı (0,05 = seviye başına +%5; düşman canı zamanla büyür, halka geride kalmasın). */
+  perLevel: number;
+  /** Halka şifası (S14): halkanın öldürdüğü her düşman için iyileşme ve halka başına üst sınır (can). */
+  healPerKill: number;
+  healMax: number;
 }
 
 /** Tecrübe ve taş ayarları. */
@@ -178,6 +183,8 @@ export interface ProgressionDef {
   cardLockMs: number;
   /** Oyuncunun başlangıç canı (ölümlü kipte; S13). */
   playerHp: number;
+  /** Saniyede can yenilenmesi (S14; yükseltmeler `regen` ekler). */
+  regen: number;
 }
 
 /** Formasyon türleri: cluster = tek küme, ring = oyuncuyu çevreleyen çember, wall = dik duvar, pincer = iki yandan kıskaç. */
@@ -278,11 +285,17 @@ export interface BossDef {
   warnLead: number;
   /** Final boss mu (ara boss değil)? Yenilince koşu kazanılmış sayılır (S13). */
   final: boolean;
-  /** Halka hasarı çarpanı ve halka dışı hasar çarpanı (Mühür Bekçisi: halka ×2, diğer ×0,2). */
+  /** Halka hasarı çarpanı ve halka dışı hasar çarpanı (Mühür Bekçisi: halka ×2,5, diğer ×0,2). */
   ringMult: number;
   otherMult: number;
   /** Boss yaşarken dalga hedef sayısı çarpanı (arena boğulmasın). */
   crowd: number;
+  /** Kalabalık çarpanı yalnız savaşın ilk bu kadar saniyesinde geçerli; sonra dalga tam döner (boss'tan kaçarak run uzatılamasın). */
+  crowdFor?: number;
+  /** Boss yenilince oyuncunun azami canının bu oranı kadar iyileşme (S14: zafer anı nefes aldırır). */
+  healOnKill?: number;
+  /** Boss çıkınca sıradan düşmanların kaçan (silinen) oranı 0–1 (S14: halka düellosu için arena açılır; elite kalır). */
+  scatter?: number;
   /** Evre geçişinde dokunulmazlık süresi (sn). */
   shieldDur: number;
   armor?: number;

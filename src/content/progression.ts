@@ -1,9 +1,9 @@
 import type { ProgressionDef } from './types';
 
-/** Tecrübe eğrisi, taş ve kritik varsayılanları (denge S14). */
+/** Tecrübe eğrisi, taş, kritik ve oyuncu canı (S14 dengesi: NOTLAR.md "S14"). */
 export const PROGRESSION: ProgressionDef = {
-  xpBase: 5,
-  xpLinear: 4,
+  xpBase: 4,
+  xpLinear: 3.5,
   xpQuad: 0.35,
   magnetR: 90,
   gemSpeed: 520,
@@ -15,5 +15,6 @@ export const PROGRESSION: ProgressionDef = {
   rerolls: 1,
   banishes: 1,
   cardLockMs: 600,
-  playerHp: 100,
+  playerHp: 120,
+  regen: 0.25,
 };

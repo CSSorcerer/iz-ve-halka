@@ -19,7 +19,7 @@ describe('dalga yöneticisi', () => {
     expect(errs).toContain('bilinmeyen düşman');
   });
   it('hedef sayı zamanla artar, tavan aşılmaz', () => {
-    const s = mk();
+    const s = mk({ content: { ...CONTENT, bosses: [] } }); // boss savaşı kalabalığı azaltır (S14), burada yalnız dalga
     run(s, 20);
     const early = s.p.enemies.count;
     expect(early).toBeGreaterThan(5);

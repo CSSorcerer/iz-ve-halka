@@ -17,8 +17,18 @@ jobs:
         run: |
           BOT_FULL=1 npx vitest run src/bot
           cat bot-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Denge raporu (S14, hedef kaçarsa uyarır, yayını durdurmaz)
+        continue-on-error: true
+        run: |
+          BALANCE=1 npx vitest run src/bot/balance.test.ts || st=$?
+          [ -f denge-raporu.md ] && cat denge-raporu.md >> "$GITHUB_STEP_SUMMARY"
+          exit ${st:-0}
       - uses: actions/upload-artifact@v4
-        with: { name: bot-raporu, path: 'bot-report.*' }
+        with:
+          name: bot-raporu
+          path: |
+            bot-report.*
+            denge-raporu.md
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

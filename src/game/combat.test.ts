@@ -141,9 +141,9 @@ describe('tecrübe taşları', () => {
     expect(s.xp).toBe(0);
     for (let t = 0; t < 120; t++) s.step(STEP, 1, 0); // taşlara yürü
     expect(s.p.gems.count).toBe(0);
-    // 18 xp: seviye 1→2 (5), 2→3 (9) = 14, kalan 4
+    // 18 xp: seviye 1→2 ve 2→3 (eğri içerikten), kalanı tecrübede
     expect(s.level).toBe(3);
-    expect(s.xp).toBe(4);
+    expect(s.xp).toBe(18 - s.xpFor(1) - s.xpFor(2));
     expect(s.pendingLevelUps).toBe(2);
   });
   it('yakın taşlar birleşir, değer korunur', () => {

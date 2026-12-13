@@ -7,9 +7,9 @@ const mk = (cfg: Partial<ConstructorParameters<typeof Sim>[0]> = {}) => new Sim(
 const levelUp = (s: Sim, n = 1) => { for (let k = 0; k < n; k++) s.debugLevelUp(); };
 
 describe('yükseltme içeriği', () => {
-  it('15 yükseltme + 5 silah, hepsi geçerli', () => {
+  it('17 yükseltme + 5 silah, hepsi geçerli', () => {
     const ups = CONTENT.abilities.filter((a) => a.kind !== 'weapon');
-    expect(ups.length).toBe(15);
+    expect(ups.length).toBe(17);
     expect(CONTENT.abilities.filter((a) => a.kind === 'weapon').length).toBe(5);
     expect(validateContent()).toEqual([]);
   });

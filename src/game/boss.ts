@@ -78,7 +78,11 @@ export class BossDirector {
   get index(): number { return this.active >= 0 ? this.sim.p.enemies.indexOf(this.handle) : -1; }
 
   /** Dalga hedef sayısı çarpanı (boss yaşarken azalır). */
-  crowd(): number { return this.active >= 0 ? this.sim.cfg.content.bosses[this.active].crowd : 1; }
+  crowd(): number {
+    if (this.active < 0) return 1;
+    const b = this.sim.cfg.content.bosses[this.active];
+    return this.fightT < (b.crowdFor ?? Infinity) ? b.crowd : 1;
+  }
 
   /** Boss'un can oranı (0–1); boss yoksa 0. */
   get hpFrac(): number {
@@ -110,8 +114,20 @@ export class BossDirector {
     this.fightT = 0; this.hitsInFight = 0; this.spawned++;
     for (const z of this.zones) z.kind = 0;
     this.applyPhase();
+    this.scatter(b.scatter ?? 0);
     this.alert(b.name.toLocaleUpperCase('tr-TR'));
     return true;
+  }
+
+  /** Sıradan düşmanların `frac` oranı kaçar (ödülsüz silinir; elite ve boss kalır). Silme ertelenir (tick sonu flush). */
+  private scatter(frac: number) {
+    if (frac <= 0) return;
+    const sim = this.sim, e = sim.p.enemies, c = e.c;
+    for (let i = 0; i < e.count; i++) {
+      if (c.boss[i] || c.elite[i] || c.hp[i] <= 0 || !sim.rng.chance(frac)) continue;
+      c.hp[i] = 0; e.kill(i);
+      sim.burst(c.x[i], c.y[i], 2, 0xfff3b0, 160, 0.4);
+    }
   }
 
   private applyPhase() {
@@ -219,6 +235,7 @@ export class BossDirector {
     if (!b) return;
     this.killed++;
     if (b.final) this.finalKilled = true;
+    if (b.healOnKill) this.sim.heal(this.sim.hpMax * b.healOnKill);
     this.alert('YENİLDİ');
     this.active = -1; this.handle = 0; this.shield = 0; this.casting = false; this.moveMult = 1;
     for (const z of this.zones) z.kind = 0;

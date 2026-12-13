@@ -63,8 +63,9 @@ export function validateContent(c: Content = CONTENT): string[] {
   if (!(pg.xpBase > 0 && pg.xpLinear >= 0 && pg.xpQuad >= 0 && pg.magnetR > 0 && pg.gemSpeed > 0 && pg.mergeR >= 0 && pg.mergeAt > 0)) errs.push('ilerleme: sayısal alanlar geçersiz');
   if (!(pg.cardCount >= 1 && pg.cardCount <= 5 && pg.rerolls >= 0 && pg.banishes >= 0 && pg.cardLockMs >= 0)) errs.push('ilerleme: kart ayarları geçersiz');
   if (!(pg.critChance >= 0 && pg.critChance <= 1 && pg.critMult >= 1)) errs.push('ilerleme: kritik değerleri geçersiz');
+  if (!(pg.playerHp > 0 && pg.regen >= 0)) errs.push('ilerleme: can değerleri geçersiz');
   const r = c.ring;
-  if (!(r.trailLife > 0 && r.pointStep > 0 && r.minArea > 0 && r.assistR >= 0 && r.assistRSimple >= r.assistR && r.hintR >= 0 && r.baseDamage >= 0 && r.perEnemyBonus >= 0)) errs.push('halka: sayısal alanlar geçersiz');
+  if (!(r.trailLife > 0 && r.pointStep > 0 && r.minArea > 0 && r.assistR >= 0 && r.assistRSimple >= r.assistR && r.hintR >= 0 && r.baseDamage >= 0 && r.perEnemyBonus >= 0 && r.healPerKill >= 0 && r.healMax >= 0 && r.perLevel >= 0)) errs.push('halka: sayısal alanlar geçersiz');
   if (!(r.minLoopPoints >= 3)) errs.push('halka: minLoopPoints >= 3 olmalı');
   if (!(r.assistMinCompact >= 0 && r.assistMinCompact <= 1)) errs.push('halka: assistMinCompact 0–1 olmalı');
   if (r.trailLife * 400 / r.pointStep > 1000) errs.push('halka: iz noktası kapasiteyi aşabilir (trailLife/pointStep)');
@@ -102,7 +103,7 @@ export function validateContent(c: Content = CONTENT): string[] {
   ids('boss', c.bosses);
   for (const b of c.bosses) {
     if (!(b.hp > 0 && b.radius >= 16 && b.radius <= 80 && b.speed > 0 && b.at >= 0 && b.warnLead >= 0 && b.xp >= 0)) errs.push(`boss ${b.id}: sayısal alanlar geçersiz (yarıçap 16–80)`);
-    if (!(b.ringMult > 0 && b.otherMult > 0 && b.crowd >= 0 && b.crowd <= 1 && b.shieldDur >= 0)) errs.push(`boss ${b.id}: hasar/kalabalık çarpanları geçersiz`);
+    if (!(b.ringMult > 0 && b.otherMult > 0 && b.crowd >= 0 && b.crowd <= 1 && b.shieldDur >= 0 && (b.scatter ?? 0) >= 0 && (b.scatter ?? 0) <= 1 && (b.crowdFor ?? 1) > 0 && (b.healOnKill ?? 0) >= 0 && (b.healOnKill ?? 0) <= 1)) errs.push(`boss ${b.id}: hasar/kalabalık çarpanları geçersiz`);
     if (!b.phases.length || b.phases[0].hpBelow !== 1) errs.push(`boss ${b.id}: ilk evre hpBelow = 1 olmalı`);
     b.phases.forEach((ph, k) => {
       if (k > 0 && !(ph.hpBelow < b.phases[k - 1].hpBelow && ph.hpBelow > 0)) errs.push(`boss ${b.id} evre ${k}: hpBelow azalan ve > 0 olmalı`);

@@ -81,7 +81,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ### Hareket ve his
 - [x] Yüzen joystick: ölü bölge, hızlanma eğrisi
 - [x] Kamera takibi, büyük vuruşta hafif sarsıntı (ayarlardan kapatılır)
-- [ ] Hasar alınca kısa dokunulmazlık, kırmızı flaş, titreşim
+- [x] Hasar alınca kısa dokunulmazlık, kırmızı flaş, titreşim (S12/S13; S14: hasar gövdesi görünenden küçük)
 
 ### İz ve Halka (ana mekanik)
 - [x] İz noktaları ve iz süresi
