@@ -140,3 +140,17 @@ Son testte telefonda değerlendir; değerler `src/content/bosses.ts`:
 - Boss'u halkaya almak telefonda zor gelirse: halka yakalama payı (`BOSS_RING_PROBE` sim.ts) ya da boss hızı. Denge S14'te.
 - Sonraki: S13 (Sonnet / medium): run sonu ekranı, duraklatma, run'ı kaydetme, hasar dağılımı (oyuncu canı ve ölüm de burada).
 
+
+## S13 (oyuncu canı/ölüm, run sonu ekranı, duraklatma, run kaydı, hasar dağılımı)
+- Yapıldı: **Oyuncu canı** (`progression.playerHp` 100) ve **temas hasarı** (`EnemyDef.touch`: Sürüngen 8, Koşucu 6, Tank 14, Sürü 4; elite ×1,5; sersemlemiş düşman vurmaz; 1 sn dokunulmazlık). Boss bölgeleri `BossAttackDef.dmg` (varsayılan slam 25, nova 30). `Sim.hurtPlayer(dmg)` canı düşürür, bitince `ended='dead'`; **final boss ölünce `ended='won'`**. `ended` doluyken `step` hiçbir şey yapmaz. Hepsi `cfg.mortal` bayrağıyla: oyunda açık, **testlerde/bot'ta varsayılan KAPALI** (eski testler ve 10 dk bot raporu değişmedi). Kapatma: `?mortal=0`; yük testi (`?n=`) de ölümsüz.
+- `Sim.damageReport()` (kaynak, hasar, pay; çoktan aza). `game/snapshot.ts`: `takeSnapshot` / `restoreSnapshot` (konum, can, seviye/tecrübe, silahlar, yükseltmeler, kart hakları, istatistik, dalga saati, boss takvimi, rastgelelik durumu). **Devam edince sahadaki düşman/mermi/taş sıfırlanır** (dalga yöneticisi doldurur), 2 sn dokunulmazlık; boss savaşı ortasında kayıtlıysa boss ~3 sn uyarıyla yeniden çıkar (canı dolu). Kayıt `save.data.run` (sürüm artmadı, alan varsayılan null).
+- Arayüz `ui/runui.ts`: sağ üstte ⏸ düğmesi (klavye P/Esc), duraklatma menüsü (Devam / Run'ı kaydet / Baştan başla), sekme gizlenince **otomatik duraklat + otomatik run kaydı**, açılışta kayıtlı run varsa "Devam et / Yeni run", run sonu ekranı (YENİLDİN/KAZANDIN, süre, seviye, öldürme, halka, en iyi halka/zincir, kritik, alınan hasar, silah/halka hasar çubukları, "Yeniden oyna"). Oyuncunun altında can çubuğu. Run sonunda `stats.runs/wins/bestTime/kills` yazılır, kayıtlı run silinir. Debug: "Öl (run sonu)" düğmesi; DBG düğmesi aşağı kaydı (⏸ ile çakışmasın).
+- Test: 151 test geçiyor (+14 `run.test.ts`: can, dokunulmazlık, temas, ölüm/kazanma, hasar raporu, kayıt döngüsü + determinizm, bozuk kayıt, save alanı), build temiz, Playwright'ta duraklat/kaydet/ölüm ekranı/devam sorusu hatasız.
+- Eksik: can yenileme/iyileşme kaynağı yok (S14 denge ya da yükseltme); ölüm/zafer sesi ve animasyonu (S41); run sonu ekranında yetenek listesi/kodeks (S24); "Run süresi 10 dk / 5 dk hızlı mod" maddesi hâlâ açık (zafer şu an final boss'u yenmek); meta ödül (ruh) yok (S32).
+- Dikkat: temas ve boss hasar değerleri kaba tahmin (S14 dengeler). `restoreSnapshot` yeni `Sim` döner (main.ts açılışta kurar; çalışırken yükleme yok). Snapshot şeması değişirse `RUN_SNAP_VERSION` artır (eski kayıt sessizce çöpe gider).
+
+### KULLANICI ONAYI BEKLİYOR (S13: "ölünce ve kazanınca doğru ekran")
+Son testte telefonda değerlendir; değerler `progression.ts` (`playerHp`), `enemies.ts` (`touch`), `bosses.ts` (`dmg`):
+- 100 can ve temas hasarları (8/6/14/4) adil mi? Dokunulmazlık 1 sn (`PLAYER_IFRAMES`). Can yenilenmesi yok: çok sert gelirse yeniden doğma/iyileşme S14'te.
+- Sekmeden çıkınca duraklatma ve otomatik kayıt istediğin gibi mi? Devam edince sahanın boşalması kabul edilebilir mi?
+- Sonraki: S14 (Opus / high): dikey dilim denge turu.

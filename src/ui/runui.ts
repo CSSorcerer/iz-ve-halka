@@ -1,0 +1,151 @@
+/**
+ * Run arayüzü (S13, DOM): duraklatma menüsü, açılışta "kayıtlı run" sorusu ve run sonu ekranı (ölüm/zafer, istatistik, hasar dağılımı).
+ * Tüm paneller joystick'e dokunuş geçirmez. Dikey ekranda büyük, başparmak bölgesinde düğmeler.
+ */
+import type { Sim } from '../game/sim';
+
+const CSS = `
+.rn{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
+  padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  background:rgba(8,6,20,.88);color:#f6f3ff;font-family:system-ui,sans-serif;touch-action:manipulation;overflow:auto}
+.rn.open{display:flex}
+.rn h2{margin:0;font-size:30px;font-weight:900;letter-spacing:.06em}
+.rn h2.won{color:#ffd24a}.rn h2.dead{color:#ff6b6b}
+.rn .sub{font-size:14px;color:#b9b1d8;text-align:center;max-width:380px}
+.rn .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;width:min(380px,100%);font-size:15px}
+.rn .stats b{float:right;color:#5ad1ff}
+.rn .dmg{width:min(380px,100%);display:flex;flex-direction:column;gap:6px;font-size:14px}
+.rn .dmg .r{display:grid;grid-template-columns:96px 1fr 54px;gap:8px;align-items:center}
+.rn .dmg .bar{height:10px;background:#1d1833;border-radius:5px;overflow:hidden}
+.rn .dmg .bar i{display:block;height:100%;background:#ff6b35;border-radius:5px}
+.rn .dmg .v{text-align:right;color:#b9b1d8;font-size:12px}
+.rn .btns{display:flex;flex-direction:column;gap:10px;width:min(380px,100%);margin-top:6px}
+.rn button{font:700 17px system-ui,sans-serif;color:#f6f3ff;background:#2a2450;border:2px solid #4a4280;border-radius:14px;padding:15px 12px;min-height:54px}
+.rn button.main{background:#ff6b35;border-color:#ff9a6b;color:#1a0f08}
+.rn button:active{transform:scale(.98)}
+#pausebtn{position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:calc(50px + env(safe-area-inset-right));width:44px;height:44px;border:0;border-radius:12px;background:rgba(20,16,42,.55);color:#b9b1d8;font:700 20px system-ui,sans-serif;touch-action:manipulation}
+`;
+
+export interface RunUiHooks {
+  onResume(): void;
+  onSave(): void;
+  onRestart(): void;
+}
+
+const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+export class RunUi {
+  private readonly pause: HTMLDivElement;
+  private readonly start: HTMLDivElement;
+  private readonly end: HTMLDivElement;
+  private readonly note: HTMLDivElement;
+  readonly pauseBtn: HTMLButtonElement;
+  private endShown = false;
+  private asked: ((resume: boolean) => void) | null = null;
+
+  constructor(private readonly hooks: RunUiHooks) {
+    const st = document.createElement('style');
+    st.textContent = CSS;
+    document.head.appendChild(st);
+    const panel = (): HTMLDivElement => {
+      const d = document.createElement('div');
+      d.className = 'rn';
+      for (const ev of ['pointerdown', 'pointermove', 'pointerup']) d.addEventListener(ev, (e) => e.stopPropagation());
+      document.body.appendChild(d);
+      return d;
+    };
+    const btn = (parent: HTMLElement, label: string, fn: () => void, main = false) => {
+      const b = document.createElement('button');
+      b.textContent = label;
+      if (main) b.className = 'main';
+      b.addEventListener('click', fn);
+      parent.appendChild(b);
+      return b;
+    };
+    this.pause = panel();
+    this.pause.innerHTML = '<h2>DURAKLADI</h2>';
+    this.note = document.createElement('div');
+    this.note.className = 'sub';
+    this.pause.appendChild(this.note);
+    const pb = document.createElement('div');
+    pb.className = 'btns';
+    btn(pb, 'Devam', () => { this.closePause(); hooks.onResume(); }, true);
+    btn(pb, 'Run\'ı kaydet', () => { hooks.onSave(); this.note.textContent = 'Kaydedildi. Sayfayı kapatsan da kaldığın yerden devam edersin.'; });
+    btn(pb, 'Baştan başla', () => { if (confirm('Bu run silinsin ve baştan başlansın mı?')) hooks.onRestart(); });
+    this.pause.appendChild(pb);
+
+    this.start = panel();
+    this.start.innerHTML = '<h2>KAYITLI RUN</h2><div class="sub">Yarım kalan bir run var. Sahadaki düşmanlar sıfırlanır, 2 sn dokunulmazlık verilir.</div>';
+    const sb = document.createElement('div');
+    sb.className = 'btns';
+    btn(sb, 'Devam et', () => this.answer(true), true);
+    btn(sb, 'Yeni run', () => this.answer(false));
+    this.start.appendChild(sb);
+
+    this.end = panel();
+
+    this.pauseBtn = document.createElement('button');
+    this.pauseBtn.id = 'pausebtn';
+    this.pauseBtn.textContent = '⏸';
+    this.pauseBtn.setAttribute('aria-label', 'Duraklat');
+    for (const ev of ['pointerdown', 'pointerup']) this.pauseBtn.addEventListener(ev, (e) => e.stopPropagation());
+    this.pauseBtn.addEventListener('click', () => this.togglePause());
+    document.body.appendChild(this.pauseBtn);
+  }
+
+  /** Duraklatma açık mı. */
+  get paused() { return this.pause.classList.contains('open'); }
+  /** Açılışta kayıt sorusu açık mı (oyun beklemeli). */
+  get asking() { return this.start.classList.contains('open'); }
+  /** Sim ilerlemeli mi? */
+  get blocking() { return this.paused || this.asking || this.endShown; }
+
+  openPause() {
+    if (this.blocking) return;
+    this.note.textContent = '';
+    this.pause.classList.add('open');
+  }
+  closePause() { this.pause.classList.remove('open'); }
+  togglePause() { if (this.paused) { this.closePause(); this.hooks.onResume(); } else this.openPause(); }
+  /** Açılışta kayıtlı run sorusu: true = devam et, false = yeni run. */
+  askSaved(): Promise<boolean> {
+    this.start.classList.add('open');
+    return new Promise((res) => { this.asked = res; });
+  }
+  private answer(resume: boolean) {
+    this.start.classList.remove('open');
+    const f = this.asked; this.asked = null;
+    f?.(resume);
+  }
+
+  /** Run bitince bir kez çağrılır: sonuç ekranını kurar ve açar. */
+  showEnd(sim: Sim, onAgain: () => void) {
+    if (this.endShown) return;
+    this.endShown = true;
+    this.pauseBtn.style.display = 'none';
+    const won = sim.ended === 'won';
+    const rep = sim.damageReport();
+    const top = rep[0]?.dmg || 1;
+    const stats: [string, string][] = [
+      ['Süre', fmtTime(sim.time)], ['Seviye', String(sim.level)],
+      ['Öldürülen', String(sim.kills)], ['Halka', String(sim.rings)],
+      ['En iyi halka', `×${sim.bestRing}`], ['En uzun zincir', `×${sim.bestCombo}`],
+      ['Kritik', String(sim.crits)], ['Alınan hasar', String(Math.round(sim.dmgTaken))],
+    ];
+    this.end.innerHTML = `<h2 class="${won ? 'won' : 'dead'}">${won ? 'KAZANDIN' : 'YENİLDİN'}</h2>` +
+      `<div class="sub">${won ? 'Kadim Mühür Bekçisi yenildi.' : 'Canın bitti.'}</div>` +
+      `<div class="stats">${stats.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}</div>` +
+      `<div class="sub">Hasar dağılımı</div><div class="dmg">${rep.map((r) =>
+        `<div class="r"><span>${r.name}</span><span class="bar"><i style="width:${Math.max(2, (r.dmg / top) * 100).toFixed(0)}%"></i></span><span class="v">${Math.round(r.dmg)} · %${Math.round(r.frac * 100)}</span></div>`).join('') || '<div class="sub">Hasar verilmedi</div>'}</div>`;
+    const bt = document.createElement('div');
+    bt.className = 'btns';
+    const b = document.createElement('button');
+    b.className = 'main';
+    b.textContent = 'Yeniden oyna';
+    b.addEventListener('click', onAgain);
+    bt.appendChild(b);
+    this.end.appendChild(bt);
+    this.pause.classList.remove('open');
+    this.end.classList.add('open');
+  }
+}

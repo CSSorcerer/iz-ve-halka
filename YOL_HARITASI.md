@@ -111,8 +111,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Ara boss (dakika 5) ve final boss (dakika 9–10) (S12: Mühür Bekçisi dk 5'te, Kadim Mühür Bekçisi dk 9'da çıkıyor; haritaya özel bosslar S29/S30'da)
 - [x] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı (S11)
 - [ ] Sandıklar: elit düşmandan düşer, yükseltme verir
-- [ ] Run sonu ekranı: hangi yetenek ne kadar hasar verdi, istatistikler
-- [ ] Duraklatma, sekmeden çıkınca otomatik duraklatma, run'ı kaydedip devam etme
+- [x] Run sonu ekranı: hangi yetenek ne kadar hasar verdi, istatistikler (S13)
+- [x] Duraklatma, sekmeden çıkınca otomatik duraklatma, run'ı kaydedip devam etme (S13)
 
 ---
 

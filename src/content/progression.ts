@@ -15,4 +15,5 @@ export const PROGRESSION: ProgressionDef = {
   rerolls: 1,
   banishes: 1,
   cardLockMs: 600,
+  playerHp: 100,
 };

@@ -95,9 +95,11 @@ export interface SimConfig {
   waves: boolean;
   /** Seviye atlama kartları: açıkken seçim bekleyen kart varsa `step` durur (arayüz `pickCard` çağırır). Kapalıyken `pendingLevelUps` birikir. */
   cards: boolean;
+  /** Ölümlü kip (S13): temas/boss hasarı canı düşürür, can bitince ya da final boss yenilince run biter (`ended`). Kapalıyken hasar yalnız `hits` sayar. */
+  mortal: boolean;
 }
 
-export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, weapons: START_WEAPONS, waves: false, cards: false };
+export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, weapons: START_WEAPONS, waves: false, cards: false, mortal: false };
 
 export class Sim {
   readonly cfg: SimConfig;
@@ -142,6 +144,14 @@ export class Sim {
   hits = 0;
   hitTick = -1e9;
   iframes = 0;
+  /** Oyuncu canı (ölümlü kipte düşer), alınan toplam hasar ve run sonu: null = sürüyor. */
+  hp = 0;
+  hpMax = 0;
+  dmgTaken = 0;
+  ended: 'dead' | 'won' | null = null;
+  endTick = -1;
+  /** Tür başına temas hasarı. */
+  private readonly touch: Float32Array;
   /** Sahip olunan silahlar. */
   readonly weapons: WeaponSlot[] = [];
   /** Kaynağa göre toplam hasar: [0..silah sayısı-1] silahlar, son eleman halka (run sonu ekranı S13). */
@@ -228,6 +238,8 @@ export class Sim {
     this.ringsByElem = new Int32Array(ct.ring.elements.length);
     this.loadTestIdx = ct.weapons.findIndex((w) => w.behavior === 'loadtest');
     this.dmgBy = new Float64Array(ct.weapons.length + 1);
+    this.hp = this.hpMax = ct.progression.playerHp;
+    this.touch = Float32Array.from(defs, (d) => ('touch' in d ? d.touch : 0) ?? 0);
     this.ringSrc = ct.weapons.length;
     this.xpNeed = this.xpFor(1);
     this.rerollsLeft = this.cfg.content.progression.rerolls;
@@ -296,6 +308,7 @@ export class Sim {
   get time() { return this.tick / 60; }
 
   step(dt: number, ix: number, iy: number) {
+    if (this.ended) return;
     if (this.cfg.cards && this.cardsBlocking()) return;
     this.tick++;
     if (this.iframes > 0) this.iframes = Math.max(0, this.iframes - dt);
@@ -309,6 +322,7 @@ export class Sim {
     if (this.cfg.waves) this.wave.merge(dt);
     if (this.ringPending) this.resolveRing();
     this.boss.update(dt);
+    if (this.cfg.mortal && this.boss.finalKilled && !this.ended) this.finish('won');
     this.moveEnemies(dt);
     this.fire(dt);
     this.fireWeapons(dt);
@@ -553,12 +567,32 @@ export class Sim {
   }
 
   /** Oyuncuya vuruş: dokunulmazlık ve ölümsüzlük (debug) yoksa sayılır. Kanca: can/ölüm S13'te. Vurduysa true. */
-  hurtPlayer(): boolean {
-    if (this.iframes > 0 || this.god) return false;
+  hurtPlayer(dmg = 10): boolean {
+    if (this.ended || this.iframes > 0 || this.god) return false;
     this.hits++;
     this.hitTick = this.tick;
     this.iframes = PLAYER_IFRAMES;
+    if (this.cfg.mortal) {
+      this.dmgTaken += Math.min(dmg, this.hp);
+      this.hp = Math.max(0, this.hp - dmg);
+      if (this.hp <= 0) this.finish('dead');
+    }
     return true;
+  }
+
+  /** Run'ı bitirir (sim durur). */
+  private finish(how: 'dead' | 'won') {
+    this.ended = how;
+    this.endTick = this.tick;
+  }
+
+  /** Run sonu hasar dağılımı: kaynak adı, toplam hasar ve pay; çoktan aza, sıfırlar çıkar. */
+  damageReport(): { name: string; dmg: number; frac: number }[] {
+    const names = [...this.cfg.content.weapons.map((w) => w.name), 'Halka'];
+    let sum = 0;
+    for (let k = 0; k < this.dmgBy.length; k++) sum += this.dmgBy[k];
+    return names.map((name, k) => ({ name, dmg: this.dmgBy[k], frac: sum > 0 ? this.dmgBy[k] / sum : 0 }))
+      .filter((r) => r.dmg > 0).sort((a, b) => b.dmg - a.dmg);
   }
 
   /** Görüş dışındaki halkada (oyuncu yönüne ağırlıklı) konum seçer. */
@@ -728,6 +762,10 @@ export class Sim {
       dx = c.x[i] - pl.x; dy = c.y[i] - pl.y;
       const pd = Math.hypot(dx, dy), minD = c.r[i] + PLAYER_R;
       if (pd < minD && pd > 0.001) { c.x[i] = pl.x + (dx / pd) * minD; c.y[i] = pl.y + (dy / pd) * minD; }
+      if (this.cfg.mortal && pd < minD + 4 && c.stunT[i] <= 0) {
+        const t = this.touch[c.kind[i]];
+        if (t > 0) this.hurtPlayer(c.elite[i] ? t * 1.5 : t);
+      }
       if (c.hit[i] > 0) c.hit[i] = Math.max(0, c.hit[i] - dt);
     }
   }

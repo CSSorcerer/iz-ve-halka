@@ -17,6 +17,8 @@ export interface EnemyDef {
   resist?: Partial<Record<DamageType, number>>;
   /** Öldüğünde düşen tecrübe. */
   xp?: number;
+  /** Oyuncuya temas hasarı (vuruş başına; 1 sn dokunulmazlık). 0/yok = zararsız. */
+  touch?: number;
 }
 
 /** Hasar tipleri. Sıra = sim içindeki sayı (0 fiziksel ... 4 boşluk). */
@@ -174,6 +176,8 @@ export interface ProgressionDef {
   rerolls: number;
   banishes: number;
   cardLockMs: number;
+  /** Oyuncunun başlangıç canı (ölümlü kipte; S13). */
+  playerHp: number;
 }
 
 /** Formasyon türleri: cluster = tek küme, ring = oyuncuyu çevreleyen çember, wall = dik duvar, pincer = iki yandan kıskaç. */
@@ -246,6 +250,8 @@ export interface BossAttackDef {
   radius?: number;
   /** summon: EnemyDef.id. */
   enemy?: string;
+  /** slam/nova: oyuncuya vuruş hasarı (varsayılan slam 25, nova 30). */
+  dmg?: number;
 }
 
 /** Boss evresi: can oranı `hpBelow` altına inince başlar (ilk evre 1). Saldırılar sırayla döner. */

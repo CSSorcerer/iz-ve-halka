@@ -1,0 +1,97 @@
+/**
+ * Run kaydı (S13): "kaydet ve devam et". Tüm havuzu değil, oyunun anlamlı durumunu saklar:
+ * konum, can, seviye, silahlar/yükseltmeler, hakların, istatistikler, dalga saati, boss takvimi, rastgelelik durumu.
+ * Devam edince sahadaki düşman, mermi ve taşlar yoktur (dalga yöneticisi yeniden doldurur); 2 sn dokunulmazlık verilir.
+ * Boss savaşının ortasında kaydedildiyse boss kısa bir uyarıyla yeniden çıkar (canı dolu).
+ */
+import { Sim, type SimConfig } from './sim';
+import type { RngState } from '../core/rng';
+
+export const RUN_SNAP_VERSION = 1;
+export const RESUME_IFRAMES = 2;
+
+export interface RunSnapshot {
+  v: number;
+  seed: number | string;
+  rng: RngState;
+  tick: number;
+  x: number; y: number;
+  hp: number; hpMax: number;
+  level: number; xp: number; pending: number;
+  weapons: { id: string; level: number }[];
+  upgrades: [string, number][];
+  banished: string[];
+  rerolls: number; banishes: number; picks: number;
+  kills: number; crits: number; gems: number;
+  rings: number; bestRing: number; bestCombo: number; ringsByElem: number[];
+  ringElem: number; ringAuto: boolean;
+  dmgBy: number[];
+  dmgTaken: number; hits: number;
+  waveT: number; formations: number; elites: number;
+  boss: { next: number; spawned: number; killed: number; finalKilled: boolean };
+}
+
+export function takeSnapshot(sim: Sim): RunSnapshot {
+  const ct = sim.cfg.content;
+  let waveT = sim.wave.t;
+  const bd = sim.boss.def;
+  if (bd) waveT = Math.min(waveT, bd.at - 3); // savaşın ortasındaysa: boss yeniden çıksın
+  return {
+    v: RUN_SNAP_VERSION,
+    seed: sim.cfg.seed,
+    rng: sim.rng.getState(),
+    tick: sim.tick,
+    x: sim.player.x, y: sim.player.y,
+    hp: sim.hp, hpMax: sim.hpMax,
+    level: sim.level, xp: sim.xp,
+    pending: sim.pendingLevelUps,
+    weapons: sim.weapons.map((s) => ({ id: ct.weapons[s.idx].id, level: s.level })),
+    upgrades: [...sim.upLv.entries()],
+    banished: [...sim.banished],
+    rerolls: sim.rerollsLeft, banishes: sim.banishesLeft, picks: sim.picks,
+    kills: sim.kills, crits: sim.crits, gems: sim.gemsCollected,
+    rings: sim.rings, bestRing: sim.bestRing, bestCombo: sim.bestCombo, ringsByElem: [...sim.ringsByElem],
+    ringElem: sim.ringElem, ringAuto: sim.ringAuto,
+    dmgBy: [...sim.dmgBy],
+    dmgTaken: sim.dmgTaken, hits: sim.hits,
+    waveT, formations: sim.wave.formations, elites: sim.wave.elites,
+    boss: sim.boss.saveState(),
+  };
+}
+
+const num = (v: unknown, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+
+/** Anlık görüntüden yeni Sim kurar. Bozuk/uyumsuz kayıt için null (oyun yeni run ile açılır). */
+export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim | null {
+  try {
+    const s = raw as RunSnapshot;
+    if (!s || typeof s !== 'object' || s.v !== RUN_SNAP_VERSION || !Array.isArray(s.rng) || s.rng.length !== 4) return null;
+    const sim = new Sim({ ...cfg, seed: s.seed, weapons: [] });
+    const ct = sim.cfg.content;
+    sim.rng.setState(s.rng);
+    sim.tick = Math.max(0, num(s.tick));
+    sim.player.x = sim.player.px = num(s.x); sim.player.y = sim.player.py = num(s.y);
+    sim.hpMax = Math.max(1, num(s.hpMax, sim.hpMax)); sim.hp = Math.min(sim.hpMax, Math.max(1, num(s.hp, sim.hpMax)));
+    sim.level = Math.max(1, num(s.level, 1)); sim.xp = Math.max(0, num(s.xp)); sim.xpNeed = sim.xpFor(sim.level);
+    sim.pendingLevelUps = Math.max(0, num(s.pending));
+    for (const w of s.weapons ?? []) {
+      sim.addWeapon(w.id);
+      const slot = sim.weapons.find((q) => ct.weapons[q.idx].id === w.id);
+      if (slot) slot.level = Math.max(1, Math.min(ct.weapons[slot.idx].maxLevel, num(w.level, 1)));
+    }
+    for (const [id, lv] of s.upgrades ?? []) if (ct.abilities.some((a) => a.id === id)) sim.upLv.set(id, num(lv, 1));
+    for (const id of s.banished ?? []) sim.banished.add(id);
+    sim.rerollsLeft = num(s.rerolls); sim.banishesLeft = num(s.banishes); sim.picks = num(s.picks);
+    sim.recomputeMods();
+    sim.kills = num(s.kills); sim.crits = num(s.crits); sim.gemsCollected = num(s.gems);
+    sim.rings = num(s.rings); sim.bestRing = num(s.bestRing); sim.bestCombo = num(s.bestCombo);
+    (s.ringsByElem ?? []).forEach((v, k) => { if (k < sim.ringsByElem.length) sim.ringsByElem[k] = num(v); });
+    sim.ringElem = Math.max(0, Math.min(sim.ringElems.length - 1, num(s.ringElem))); sim.ringAuto = !!s.ringAuto;
+    (s.dmgBy ?? []).forEach((v, k) => { if (k < sim.dmgBy.length) sim.dmgBy[k] = num(v); });
+    sim.dmgTaken = num(s.dmgTaken); sim.hits = num(s.hits);
+    sim.wave.t = Math.max(0, num(s.waveT)); sim.wave.formations = num(s.formations); sim.wave.elites = num(s.elites);
+    sim.boss.loadState(s.boss);
+    sim.iframes = RESUME_IFRAMES;
+    return sim;
+  } catch { return null; }
+}

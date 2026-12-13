@@ -11,6 +11,8 @@ import { TimeScale } from './core/timescale';
 import { DebugPanel } from './ui/debug';
 import { CardsUi } from './ui/cards';
 import { SaveManager } from './core/save';
+import { RunUi } from './ui/runui';
+import { takeSnapshot, restoreSnapshot } from './game/snapshot';
 import { validateContent } from './content';
 
 /** Görüş: kısa kenar her zaman bu kadar dünya birimi gösterir (dikey/yatayda aynı his). */
@@ -23,7 +25,9 @@ function simConfigFromUrl() {
   const num = (k: string, d: number) => { const v = Number(q.get(k)); return q.has(k) && Number.isFinite(v) ? v : d; };
   const seedParam = q.get('seed');
   const seed = seedParam ? (Number.isFinite(Number(seedParam)) ? Number(seedParam) : seedParam) : (Math.random() * 1e9) | 0;
-  return { seed, enemies: Math.min(512, num('n', 400)), bulletsPerSec: num('b', 0), trails: q.get('trails') !== '0', waves: !q.has('n') && q.get('waves') !== '0' };
+  return { seed, enemies: Math.min(512, num('n', 400)), bulletsPerSec: num('b', 0), trails: q.get('trails') !== '0', waves: !q.has('n') && q.get('waves') !== '0',
+    /** Ölümlü kip: yük testinde (`n`) ve `?mortal=0` ile kapalı. */
+    mortal: !q.has('n') && q.get('mortal') !== '0' };
 }
 
 function safeInsets() {
@@ -64,10 +68,31 @@ async function boot() {
   const player = new Container();
   const playerCore = new Graphics().circle(0, 0, 14).fill(0xf6f3ff);
   const playerRing = new Graphics();
-  player.addChild(playerRing, playerCore);
+  const hpGfx = new Graphics();
+  player.addChild(playerRing, playerCore, hpGfx);
   let shownColor = -1;
   const origin = new Graphics().circle(0, 0, 180).stroke({ width: 4, color: 0xff6b35, alpha: 0.5 });
-  const sim = new Sim({ ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing, cards: new URLSearchParams(location.search).get('cards') !== '0' });
+  const simCfg = { ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing, cards: new URLSearchParams(location.search).get('cards') !== '0' };
+  // Koşu arayüzü (duraklatma, kayıtlı run sorusu, run sonu)
+  const restart = () => {
+    save.data.run = null; save.save();
+    const u = new URL(location.href); u.searchParams.delete('seed');
+    location.assign(u.toString());
+  };
+  let simRef: Sim | null = null;
+  let joyRelease = () => {};
+  const runUi = new RunUi({
+    onResume: () => joyRelease(),
+    onSave: () => { if (simRef && !simRef.ended) { save.data.run = takeSnapshot(simRef); save.save(); } },
+    onRestart: restart,
+  });
+  let resumed: Sim | null = null;
+  if (simCfg.mortal && save.data.run) {
+    if (await runUi.askSaved()) resumed = restoreSnapshot(save.data.run, simCfg);
+    if (!resumed) { save.data.run = null; save.save(); }
+  }
+  const sim = resumed ?? new Sim(simCfg);
+  simRef = sim;
   const view = new SimView(app.renderer);
   const rings = new RingView();
   rings.showHint = save.data.settings.ringHint;
@@ -134,6 +159,7 @@ async function boot() {
 
   // Girdi: yüzen joystick (ilk dokunuş merkez olur)
   const joy = new Joystick();
+  joyRelease = () => joy.release();
   const cv = app.canvas;
   cv.style.touchAction = 'none';
   const pos = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
@@ -152,10 +178,11 @@ async function boot() {
     if (e.key >= '1' && e.key <= '9') sim.setRingElement(Number(e.key) - 1);
     else if (e.key === '0') sim.setRingAuto();
     else if (e.key.toLowerCase() === 'e') sim.cycleRingSelection();
+    else if ((e.key.toLowerCase() === 'p' || e.key === 'Escape') && !sim.ended) runUi.togglePause();
   });
 
   const camera = new Camera();
-  camera.snap(0, 0);
+  camera.snap(sim.player.x, sim.player.y);
   camera.shakeEnabled = save.data.settings.shake;
 
   const time = new TimeScale();
@@ -183,8 +210,30 @@ async function boot() {
   };
 
   // Kayıt: sekme gizlenince/kapanınca yaz (telefonda en güvenilir an)
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { save.data.stats.kills += sim.kills - savedKills; savedKills = sim.kills; save.save(); } });
   let savedKills = 0;
+  const flushStats = () => { save.data.stats.kills += sim.kills - savedKills; savedKills = sim.kills; };
+  const hideSave = () => {
+    flushStats();
+    if (!sim.ended) {
+      runUi.openPause(); // sekmeden çıkınca otomatik duraklat
+      if (sim.cfg.mortal) save.data.run = takeSnapshot(sim); // tarayıcı sekmeyi öldürürse kaldığı yerden devam
+    }
+    save.save();
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hideSave(); });
+  window.addEventListener('pagehide', hideSave);
+  // Run sonu: istatistikleri yaz, kaydı sil, sonuç ekranını kısa gecikmeyle aç
+  let endHandled = false;
+  const onEnded = () => {
+    endHandled = true;
+    flushStats();
+    const st = save.data.stats;
+    st.runs++; if (sim.ended === 'won') st.wins++;
+    st.bestTime = Math.max(st.bestTime, sim.time);
+    save.data.run = null; save.save();
+    if (save.data.settings.vibration) try { navigator.vibrate?.(sim.ended === 'won' ? [40, 40, 40, 40, 120] : [200]); } catch { /* destek yok */ }
+    setTimeout(() => runUi.showEnd(sim, restart), sim.ended === 'dead' ? 900 : 1400);
+  };
 
   const meter = new FpsMeter();
   let simMs = 0, drawMs = 0, frame = 0;
@@ -197,10 +246,11 @@ async function boot() {
         const kl = Math.hypot(kx, ky) || 1;
         ix = kx / kl; iy = ky / kl;
       }
-      if (sim.offer) joy.release();
+      if (sim.offer || runUi.blocking) joy.release();
       const t0 = performance.now();
-      const n = time.steps(); // debug: duraklatma / hız
+      const n = runUi.blocking ? 0 : time.steps(); // debug: duraklatma / hız
       for (let k = 0; k < n; k++) sim.step(dt, ix, iy);
+      if (sim.ended && !endHandled) onEnded();
       simMs = simMs * 0.95 + (performance.now() - t0) * 0.05;
       const pl = sim.player;
       camera.update(dt, pl.x + pl.vx * 0.15, pl.y + pl.vy * 0.15); // hareket yönüne hafif öne bak
@@ -220,6 +270,12 @@ async function boot() {
         shownHit = sim.hitTick;
         if (save.data.settings.vibration) try { navigator.vibrate?.([30, 30, 60]); } catch { /* destek yok */ }
         camera.addShake(9);
+      }
+      hpGfx.clear();
+      if (sim.cfg.mortal) {
+        const f = Math.max(0, sim.hp / sim.hpMax);
+        hpGfx.roundRect(-24, 24, 48, 6, 3).fill({ color: 0x1d1833, alpha: 0.85 })
+          .roundRect(-24, 24, 48 * f, 6, 3).fill({ color: f > 0.5 ? 0x5ee6a8 : f > 0.25 ? 0xffb347 : 0xff4a4a });
       }
       playerCore.tint = sim.tick - sim.hitTick < 24 ? 0xff4a4a : 0xffffff;
       const fresh = rings.sync(sim, alpha, rx, ry, performance.now());
@@ -270,9 +326,10 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S12\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S13\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
           (sim.cfg.waves ? `dalga ${Math.floor(sim.wave.t / 60)}:${String(Math.floor(sim.wave.t % 60)).padStart(2, '0')} · evre ${sim.wave.phase + 1} · hedef ${Math.round(sim.wave.targetNow())} · elite ${sim.wave.elites}\n` : '') +
+          (sim.cfg.mortal ? `can ${Math.ceil(sim.hp)}/${sim.hpMax}${sim.ended ? ` · ${sim.ended === 'won' ? 'KAZANDI' : 'ÖLDÜ'}` : ''}\n` : '') +
           `seviye ${sim.level} · tecrübe ${sim.xp}/${sim.xpNeed} · taş ${p.gems.count} · kritik ${sim.crits}\n` +
           `tohum ${sim.rng.seedValue}${time.paused ? ' · DURAKLADI' : time.speed !== 1 ? ` · ${time.speed}x` : ''}${sim.god ? ' · ÖLÜMSÜZ' : ''}`;
         if (debug.isOpen) debug.refresh();

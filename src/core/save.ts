@@ -17,7 +17,9 @@ export interface SaveData {
     /** Basit halka modu (geniş kapatma yardımı). */
     simpleRing: boolean;
   };
-  stats: { runs: number; kills: number; bestTime: number };
+  stats: { runs: number; kills: number; bestTime: number; wins: number };
+  /** Kaydedilmiş yarım run (game/snapshot.ts RunSnapshot) ya da null. Eski kayıtta yoksa null. */
+  run: unknown | null;
 }
 
 export function defaultSave(): SaveData {
@@ -25,7 +27,8 @@ export function defaultSave(): SaveData {
     version: SAVE_VERSION,
     meta: { souls: 0, unlocked: [] },
     settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false },
-    stats: { runs: 0, kills: 0, bestTime: 0 },
+    stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
+    run: null,
   };
 }
 
@@ -58,6 +61,7 @@ export function upgrade(raw: unknown): SaveData | null {
     meta: { ...def.meta, ...(isObj(d.meta) ? d.meta : {}) },
     settings: { ...def.settings, ...(isObj(d.settings) ? d.settings : {}) },
     stats: { ...def.stats, ...(isObj(d.stats) ? d.stats : {}) },
+    run: isObj(d.run) ? d.run : null,
   };
 }
 

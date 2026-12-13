@@ -31,6 +31,8 @@ export interface BossZone {
   fired: boolean;
   /** Oyuncuyu vurdu mu (görünüm: kırmızı flaş). */
   hit: boolean;
+  /** Vuruş hasarı. */
+  dmg: number;
 }
 
 export class BossDirector {
@@ -67,7 +69,7 @@ export class BossDirector {
   constructor(private readonly sim: Sim) {
     const bs = sim.cfg.content.bosses;
     this.order = bs.map((_, k) => k).sort((a, b) => bs[a].at - bs[b].at);
-    for (let k = 0; k < ZONE_SLOTS; k++) this.zones.push({ kind: 0, x: 0, y: 0, r: 0, t0: 0, t1: 0, fired: false, hit: false });
+    for (let k = 0; k < ZONE_SLOTS; k++) this.zones.push({ kind: 0, x: 0, y: 0, r: 0, t0: 0, t1: 0, fired: false, hit: false, dmg: 0 });
   }
 
   get def(): BossDef | null { return this.active >= 0 ? this.sim.cfg.content.bosses[this.active] : null; }
@@ -155,10 +157,11 @@ export class BossDirector {
     const sim = this.sim, ph = b.phases[this.phase], a: BossAttackDef = ph.attacks[this.attackIdx % ph.attacks.length];
     this.attackIdx++;
     const c = sim.p.enemies.c, pl = sim.player, t1 = sim.tick + Math.round(a.warn * 60);
+    const dmg = a.dmg ?? (a.kind === 'nova' ? 30 : 25);
     const put = (kind: number, x: number, y: number, r: number) => {
       const z = this.freeZone();
       if (!z) return;
-      z.kind = kind; z.x = x; z.y = y; z.r = r; z.t0 = sim.tick; z.t1 = t1; z.fired = false; z.hit = false;
+      z.kind = kind; z.x = x; z.y = y; z.r = r; z.t0 = sim.tick; z.t1 = t1; z.fired = false; z.hit = false; z.dmg = dmg;
     };
     if (a.kind === 'slam') {
       const n = a.count ?? 1, r = a.radius ?? 80;
@@ -188,7 +191,7 @@ export class BossDirector {
         if (z.kind === ZONE_SUMMON) this.doSummon(z);
         else {
           const dx = pl.x - z.x, dy = pl.y - z.y;
-          if (dx * dx + dy * dy <= z.r * z.r && sim.hurtPlayer()) { z.hit = true; this.hitsInFight++; }
+          if (dx * dx + dy * dy <= z.r * z.r && sim.hurtPlayer(z.dmg)) { z.hit = true; this.hitsInFight++; }
           sim.burst(z.x, z.y, z.kind === ZONE_NOVA ? 30 : 14, 0xff6b6b, z.kind === ZONE_NOVA ? 420 : 260, 0.5);
         }
       }
@@ -220,6 +223,21 @@ export class BossDirector {
     this.active = -1; this.handle = 0; this.shield = 0; this.casting = false; this.moveMult = 1;
     for (const z of this.zones) z.kind = 0;
   }
+
+  /** Run kaydı (S13): takvim konumu ve istatistik. Aktif boss varsa yeniden çıkacak şekilde geri sarılır. */
+  saveState() {
+    const next = this.active >= 0 ? this.order.indexOf(this.active) : this.next;
+    return { next, spawned: this.spawned, killed: this.killed, finalKilled: this.finalKilled };
+  }
+
+  loadState(s: { next: number; spawned: number; killed: number; finalKilled: boolean }) {
+    this.next = Math.max(0, Math.min(this.order.length, s.next | 0));
+    this.spawned = s.spawned; this.killed = s.killed; this.finalKilled = s.finalKilled;
+    this.warned = false;
+  }
+
+  /** Takvimdeki sıradaki boss'un içerik sırası (yoksa -1). */
+  get nextBoss(): number { return this.next < this.order.length ? this.order[this.next] : -1; }
 
   /** Debug: boss'un canını orana ayarlar. */
   debugHpFrac(f: number) {
