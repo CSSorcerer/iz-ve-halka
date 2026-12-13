@@ -73,3 +73,4 @@ Otomatik zincir modunda şu varsayılanlar seçildi; son testte telefonda değer
 - Halka temel hasarı 12, yakalanan düşman başına +%4 (şimdiki düşman canı 3–6: içerideki her şey ölür; denge S14).
 - Yük testi ateşi (saniyede 500 mermi) varsayılan açık ve düşmanları halkadan önce öldürüyor: halkayı hissetmek için debug panelinden "Yük testi ateşi"ni kapat veya `?b=0` ile aç. S08'de gerçek silahlar gelince bu sorun kalkacak.
 - Sonraki: S08 (Sonnet / medium): otomatik silah, hasar tipleri, durum etkileri, kritik, tecrübe taşları.
+- ZİNCİR DURDU: S07 oturumu S08'i açamadı (oturum zinciri derinlik sınırı 8/8, ayarla değişmiyor). S08'i kullanıcı yeni bir oturumdan elle başlatmalı (prompt OTOMATİK ZİNCİR MODU'ndaki kalıp, kod S08). Yeni kök oturumdan zincir yeniden 8 adım gider.
