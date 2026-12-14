@@ -32,6 +32,8 @@ export interface SaveData {
   run: unknown | null;
   /** İlk açılış eğitimi tamamlandı ya da atlandı (S16). Eski kayıtta yoksa false. */
   tutorialDone: boolean;
+  /** Seçili karakter (S25, CharacterDef.id). Eski kayıtta yoksa Gezgin. */
+  character: string;
 }
 
 export function defaultSave(): SaveData {
@@ -42,6 +44,7 @@ export function defaultSave(): SaveData {
     stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
     run: null,
     tutorialDone: false,
+    character: 'gezgin',
   };
 }
 
@@ -76,6 +79,7 @@ export function upgrade(raw: unknown): SaveData | null {
     stats: { ...def.stats, ...(isObj(d.stats) ? d.stats : {}) },
     run: isObj(d.run) ? d.run : null,
     tutorialDone: d.tutorialDone === true,
+    character: typeof d.character === 'string' && d.character ? d.character : def.character,
   };
 }
 

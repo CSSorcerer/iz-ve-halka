@@ -17,7 +17,9 @@ import { MenuUi } from './ui/menu';
 import { sanitizeSettings, TEXT_SCALES } from './core/save';
 import { shapeMark } from './game/shapes';
 import { takeSnapshot, restoreSnapshot } from './game/snapshot';
-import { validateContent } from './content';
+import { validateContent, CONTENT } from './content';
+import { selectedCharacter, recordUnlocks } from './game/unlocks';
+import { t } from './content/strings';
 import { Tutorial } from './game/tutorial';
 import { TutorialUi } from './ui/tutorial';
 
@@ -91,7 +93,9 @@ async function boot() {
     menu.openMain();
     await new Promise<void>((res) => { menuPlay = res; });
   }
-  const simCfg = { ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing, cards: new URLSearchParams(location.search).get('cards') !== '0' };
+  const charParam = new URLSearchParams(location.search).get('char');
+  const simCfg = { ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing, cards: new URLSearchParams(location.search).get('cards') !== '0',
+    character: charParam ?? selectedCharacter(CONTENT.characters, save.data).id };
   // Koşu arayüzü (duraklatma, kayıtlı run sorusu, run sonu)
   const restart = () => {
     save.data.run = null; save.save();
@@ -113,6 +117,7 @@ async function boot() {
   }
   const sim = resumed ?? new Sim(simCfg);
   simRef = sim;
+  playerCore.circle(0, 0, 6).fill(sim.char.color); // karakter rengi (S25)
   const view = new SimView(app.renderer);
   const rings = new RingView();
   rings.showHint = save.data.settings.ringHint;
@@ -309,9 +314,11 @@ async function boot() {
     const st = save.data.stats;
     st.runs++; if (sim.ended === 'won') st.wins++;
     st.bestTime = Math.max(st.bestTime, sim.time);
+    const fresh = recordUnlocks(CONTENT.characters, save.data);
     save.data.run = null; save.save();
     if (save.data.settings.vibration) try { navigator.vibrate?.(sim.ended === 'won' ? [40, 40, 40, 40, 120] : [200]); } catch { /* destek yok */ }
-    setTimeout(() => runUi.showEnd(sim, restart), sim.ended === 'dead' ? 900 : 1400);
+    const notes = fresh.map((ch) => t('chars.newUnlock', { name: ch.name }));
+    setTimeout(() => runUi.showEnd(sim, restart, notes), sim.ended === 'dead' ? 900 : 1400);
   };
 
   let lastRenderMs = 0;

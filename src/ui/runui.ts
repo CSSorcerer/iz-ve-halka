@@ -124,7 +124,7 @@ export class RunUi {
   }
 
   /** Run bitince bir kez çağrılır: sonuç ekranını kurar ve açar. */
-  showEnd(sim: Sim, onAgain: () => void) {
+  showEnd(sim: Sim, onAgain: () => void, notes: string[] = []) {
     if (this.endShown) return;
     this.endShown = true;
     this.pauseBtn.style.display = 'none';
@@ -137,9 +137,11 @@ export class RunUi {
       ['En iyi halka', `×${sim.bestRing}`], ['En uzun zincir', `×${sim.bestCombo}`],
       ['Kritik', String(sim.crits)], ['Alınan hasar', String(Math.round(sim.dmgTaken))],
       ['Birleşim', String(sim.fusion.count)], ['İyileşme', String(Math.round(sim.healed))],
+      ['Karakter', sim.char.name], ['Sandık', String(sim.wave.chestsOpened)],
     ];
     this.end.innerHTML = `<h2 class="${won ? 'won' : 'dead'}">${won ? 'KAZANDIN' : 'YENİLDİN'}</h2>` +
       `<div class="sub">${won ? 'Kadim Mühür Bekçisi yenildi.' : 'Canın bitti.'}</div>` +
+      notes.map((n) => `<div class="sub" style="color:#ffd27a;font-weight:800">${n}</div>`).join('') +
       `<div class="stats">${stats.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}</div>` +
       `<div class="sub">Hasar dağılımı</div><div class="dmg">${rep.map((r) =>
         `<div class="r"><span>${r.name}</span><span class="bar"><i style="width:${Math.max(2, (r.dmg / top) * 100).toFixed(0)}%"></i></span><span class="v">${Math.round(r.dmg)} · %${Math.round(r.frac * 100)}</span></div>`).join('') || '<div class="sub">Hasar verilmedi</div>'}</div>`;

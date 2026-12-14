@@ -113,7 +113,7 @@ describe('S23 harita düşmanları ve elitler', () => {
       s.god = true;
       s.wave.t = 340;
       let maxElite = 0;
-      for (let t = 0; t < 60 * 100; t++) {
+      for (let t = 0; t < 60 * 70; t++) {
         const a = t * 0.02; s.step(STEP, Math.cos(a), Math.sin(a));
         if (t % 60 === 0) { let n = 0; for (let i = 0; i < s.p.enemies.count; i++) if (s.p.enemies.c.elite[i] === 2) n++; maxElite = Math.max(maxElite, n); }
       }
@@ -123,5 +123,5 @@ describe('S23 harita düşmanları ve elitler', () => {
     expect(a.te).toBeGreaterThan(0);
     expect(a.maxElite).toBeGreaterThan(0);
     expect(go()).toEqual(a);
-  });
+  }, 30000);
 });

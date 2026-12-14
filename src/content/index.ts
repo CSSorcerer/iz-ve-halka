@@ -4,6 +4,7 @@ import { PROGRESSION } from './progression';
 import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
 import { CODEX } from './codex';
+import { CHARACTERS } from './characters';
 export { PLANNED_MAP_ENEMIES } from './maps';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
@@ -12,9 +13,9 @@ import { RING, RING_ELEMENTS, FUSIONS } from './ring';
 import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, FUSION_KINDS, WEAPON_BEHAVIORS, CODEX_KINDS, type Content, type CodexKind } from './types';
 
 export * from './types';
-export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION, EVOLUTIONS, CODEX };
+export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION, EVOLUTIONS, CODEX, CHARACTERS };
 
-export const CONTENT: Content = { codex: CODEX, evolutions: EVOLUTIONS, bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
+export const CONTENT: Content = { characters: CHARACTERS, codex: CODEX, evolutions: EVOLUTIONS, bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
 
 /** Tanımları denetler; hata metinlerini döndürür (boş = geçerli). Test ve açılışta kullanılır. */
 export function validateContent(c: Content = CONTENT): string[] {
@@ -162,6 +163,19 @@ export function validateContent(c: Content = CONTENT): string[] {
   for (const mp of c.maps) for (const id of mp.enemies ?? []) if (!eIds.has(id)) errs.push(`harita ${mp.id}: bilinmeyen düşman "${id}"`);
   ids('boss', c.bosses);
   errs.push(...validateCodex(c));
+  ids('karakter', c.characters);
+  if (!c.characters.length || c.characters[0].unlock) errs.push('karakter: ilki baştan açık olmalı');
+  for (const ch of c.characters) {
+    const w = c.weapons.find((x) => x.id === ch.startWeapon);
+    if (!w || w.behavior === 'loadtest' || w.evolvedFrom) errs.push(`karakter ${ch.id}: başlangıç silahı geçersiz`);
+    if (ch.startElem && !r.elements.some((e) => e.id === ch.startElem)) errs.push(`karakter ${ch.id}: bilinmeyen element`);
+    for (const [k, v] of [...Object.entries(ch.mul ?? {}), ...Object.entries(ch.add ?? {})]) {
+      if (!(MOD_KEYS as readonly string[]).includes(k) || !Number.isFinite(v)) errs.push(`karakter ${ch.id}: geçersiz değiştirici "${k}"`);
+    }
+    for (const [k, v] of Object.entries(ch.mul ?? {})) if (!(v! > 0)) errs.push(`karakter ${ch.id}: çarpan ${k} > 0 olmalı`);
+    if (ch.trailBurn && !(ch.trailBurn.dpsMult > 0 && ch.trailBurn.dur > 0)) errs.push(`karakter ${ch.id}: yanan iz değerleri > 0 olmalı`);
+    if (ch.unlock && !(ch.unlock.value > 0 && ch.unlock.text)) errs.push(`karakter ${ch.id}: açılma koşulu geçersiz`);
+  }
   for (const b of c.bosses) {
     if (!(b.hp > 0 && b.radius >= 16 && b.radius <= 80 && b.speed > 0 && b.at >= 0 && b.warnLead >= 0 && b.xp >= 0)) errs.push(`boss ${b.id}: sayısal alanlar geçersiz (yarıçap 16–80)`);
     if (!(b.ringMult > 0 && b.otherMult > 0 && b.crowd >= 0 && b.crowd <= 1 && b.shieldDur >= 0 && (b.scatter ?? 0) >= 0 && (b.scatter ?? 0) <= 1 && (b.crowdFor ?? 1) > 0 && (b.healOnKill ?? 0) >= 0 && (b.healOnKill ?? 0) <= 1)) errs.push(`boss ${b.id}: hasar/kalabalık çarpanları geçersiz`);

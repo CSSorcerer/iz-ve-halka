@@ -281,3 +281,16 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S24: "tüm metinler yazıldı, kontrol edildi")
 - Metinler `src/content/codex.ts` ve `enemies.ts`/`abilities.ts` `desc` alanlarında; dil ve ton uygun mu?
 - Sonraki: S25 (Sonnet / medium): Karakterler 1 (Gezgin, Kor Rahibe, Buz Çizeri).
+
+## S25 (Karakterler 1: Gezgin, Kor Rahibe, Buz Çizeri)
+- Yapıldı: `content/characters.ts` (`CHARACTERS`, `Content.characters`, `CharacterDef`): başlangıç silahı, başlangıç elementi, pasif (ad + açıklama), `mul`/`add` yükseltme değiştiricileri (yükseltmelerden önce uygulanır, kartlar üstüne biner), ek yeniden çekme, yanan iz, açılma koşulu. **Gezgin** (Kıvılcım; +1 yeniden çekme; baştan açık), **Kor Rahibe** (Kor Topu, Ateş; izine değen düşman 2 sn yanar, saniyede halka temelinin %35'i; halka −%20; iz boyunca kor parçacıkları; açılma: toplam 500 öldürme), **Buz Çizeri** (Ayaz Dalgası, Buz; iz ×1,5, kapatma yardımı +10, hareket ×0,88; açılma: bir run'da 5. dakika).
+- Sim: `SimConfig.character` (varsayılan `gezgin`), `weapons` artık isteğe bağlı (verilmezse karakterin silahı), `sim.char`, `trailBurns`. Yanan iz Dikenli İz'in iz taramasını paylaşır (hasar kaynağı halka). Kayıt: `SaveData.character` (eski kayıtta Gezgin, sürüm artmadı), run anlık görüntüsüne `character`/`chests`.
+- Açılma: `game/unlocks.ts` (`isCharacterUnlocked`, `unlockProgress`, `selectedCharacter`, `recordUnlocks`): istatistik eşiği; run sonunda açılan karakter `meta.unlocked`a `char:<id>` olarak yazılır (kalıcı) ve sonuç ekranında "Yeni karakter açıldı" yazar. Kilitli seçim kayıtta olsa da Gezgin'e döner.
+- Arayüz: ana menüde "Karakterler" artık açık (seçili karakter satırı + liste: renk, rol, açıklama, pasif, başlangıç silahı ya da kilit koşulu ve ilerleme). Oyuncunun ortasında karakter rengi. Sonuç ekranında Karakter ve Sandık satırları. URL `?char=korrahibe` debug için.
+- Ölçüm (halkacı bot, 4 tohum, sn): Gezgin 650/492/628/436, Kor Rahibe 616/609/614/582 (halka payı %78: yanma halka sayılıyor, en dayanıklısı), Buz Çizeri 584/416/575/392. Üçü de oynanabilir; Rahibe biraz güçlü olabilir (S47/S48).
+- Test: 228 test geçiyor (+6 `characters.test.ts`), build temiz, Playwright'ta seçim ekranı ve Rahibe ile oyun hatasız.
+- Eksik: karakter çizimleri S37, Ruh Ağacından açılma S32.
+
+### KULLANICI ONAYI BEKLİYOR (S25: "3 karakter oynanabilir")
+- Menü → Karakterler. Açılma eşikleri (`characters.ts` `unlock`) uygun mu? Denemek için `?char=buzcizeri`.
+- Sonraki: S26 (Sonnet / high): Sürat Ruhu, Mühürcü, Çift Gölge.

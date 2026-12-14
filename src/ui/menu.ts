@@ -4,6 +4,8 @@
  */
 import { t, type StringKey } from '../content/strings';
 import type { SaveData } from '../core/save';
+import { CONTENT } from '../content';
+import { isCharacterUnlocked, selectedCharacter, unlockProgress } from '../game/unlocks';
 
 const CSS = `
 .mn{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
@@ -26,6 +28,16 @@ const CSS = `
 .mn .row .seg button.on{background:#5ad1ff;border-color:#9be3ff;color:#06222e}
 .mn input[type=range]{flex:1;max-width:200px;height:36px;accent-color:#ff6b35}
 .mn .danger{border-color:#7a2a3a;color:#ff9a9a}
+.mn .chars{display:flex;flex-direction:column;gap:10px;width:min(420px,100%)}
+.mn .ch{display:flex;gap:12px;align-items:flex-start;text-align:left;font-weight:400;font-size:14px;padding:12px;border-radius:14px}
+.mn .ch .dot{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid #fff;margin-top:2px}
+.mn .ch b{font-size:18px}
+.mn .ch .tt{font-size:12px;letter-spacing:.06em;color:#b9b1d8;text-transform:uppercase;margin-left:6px}
+.mn .ch .ps{color:#ffd27a;margin-top:4px}
+.mn .ch .sw{color:#b9b1d8;margin-top:2px;font-size:13px}
+.mn .ch.sel{border-color:#ff9a6b;background:#3a2a50}
+.mn .ch.lock{opacity:.55}
+.mn .ch.lock .dot{filter:grayscale(1)}
 `;
 
 type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing' | 'colorBlind' | 'leftHand';
@@ -41,6 +53,8 @@ const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 export class MenuUi {
   private readonly main: HTMLDivElement;
   private readonly settings: HTMLDivElement;
+  private readonly chars: HTMLDivElement;
+  private charLine!: HTMLDivElement;
   private readonly setBody: HTMLDivElement;
   private back: () => void = () => {};
   private statLine!: HTMLDivElement;
@@ -58,6 +72,7 @@ export class MenuUi {
     };
     this.main = panel();
     this.settings = panel();
+    this.chars = panel();
     this.setBody = document.createElement('div');
     this.buildMain();
     this.buildSettings();
@@ -77,7 +92,11 @@ export class MenuUi {
     const bs = document.createElement('div');
     bs.className = 'btns';
     this.btn(bs, 'menu.play', () => { this.main.classList.remove('open'); this.hooks.onPlay(); }, 'main');
-    for (const k of ['menu.characters', 'menu.souls', 'menu.codex'] as const) {
+    this.charLine = document.createElement('div');
+    this.charLine.className = 'sub';
+    bs.appendChild(this.charLine);
+    this.btn(bs, 'menu.characters', () => this.openChars());
+    for (const k of ['menu.souls', 'menu.codex'] as const) {
       const b = this.btn(bs, k, () => {});
       b.disabled = true;
       b.title = t('menu.soon');
@@ -102,11 +121,59 @@ export class MenuUi {
   openMain() {
     const d = this.data();
     this.statLine.textContent = t('menu.stats', { runs: d.stats.runs, wins: d.stats.wins, best: fmtTime(d.stats.bestTime) });
+    this.charLine.textContent = t('menu.charLine', { name: selectedCharacter(CONTENT.characters, d).name });
     this.settings.classList.remove('open');
+    this.chars.classList.remove('open');
     this.main.classList.add('open');
   }
 
-  get isOpen() { return this.main.classList.contains('open') || this.settings.classList.contains('open'); }
+  get isOpen() { return [this.main, this.settings, this.chars].some((p) => p.classList.contains('open')); }
+
+  /** Karakter seçimi (S25): açık karaktere dokununca seçilir ve kaydedilir; kilitliler koşulunu gösterir. */
+  openChars() {
+    this.main.classList.remove('open');
+    this.renderChars();
+    this.chars.classList.add('open');
+  }
+
+  private renderChars() {
+    const d = this.data(), p = this.chars, sel = selectedCharacter(CONTENT.characters, d);
+    p.innerHTML = `<h2>${t('chars.title')}</h2>`;
+    const list = document.createElement('div');
+    list.className = 'chars';
+    for (const ch of CONTENT.characters) {
+      const open = isCharacterUnlocked(ch, d), b = document.createElement('button');
+      b.className = `ch${ch.id === sel.id ? ' sel' : ''}${open ? '' : ' lock'}`;
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.style.background = `#${ch.color.toString(16).padStart(6, '0')}`;
+      const txt = document.createElement('div');
+      const w = CONTENT.weapons.find((x) => x.id === ch.startWeapon)?.name ?? ch.startWeapon;
+      const [have, need] = unlockProgress(ch, d);
+      const fmt = (v: number) => (ch.unlock?.stat === 'bestTime' ? fmtTime(v) : String(v));
+      const line = (cls: string, text: string) => { const e = document.createElement('div'); if (cls) e.className = cls; e.textContent = text; return e; };
+      const head = document.createElement('div');
+      const nm = document.createElement('b'); nm.textContent = ch.name;
+      const tt = document.createElement('span'); tt.className = 'tt'; tt.textContent = ch.id === sel.id ? `${ch.title} · ${t('chars.selected')}` : ch.title;
+      head.append(nm, tt);
+      txt.append(head, line('', ch.desc), line('ps', `${ch.passive.name}: ${ch.passive.desc}`),
+        line('sw', open ? t('chars.start', { weapon: w }) : t('chars.locked', { text: ch.unlock!.text, have: fmt(have), need: fmt(need) })));
+      b.append(dot, txt);
+      b.disabled = false;
+      b.addEventListener('click', () => {
+        if (!open) return;
+        d.character = ch.id;
+        this.hooks.onSettingsChanged();
+        this.renderChars();
+      });
+      list.appendChild(b);
+    }
+    p.appendChild(list);
+    const bs = document.createElement('div');
+    bs.className = 'btns';
+    this.btn(bs, 'menu.back', () => this.openMain(), 'main');
+    p.appendChild(bs);
+  }
 
   /** Ayarları açar; Geri'ye basınca `back` çağrılır (menüden ya da duraklatmadan). */
   openSettings(back: () => void) {

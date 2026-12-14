@@ -131,13 +131,13 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Her birleşimin kendine özel efekti, sesi ve hasar profili (S18: efekt + hasar profili; ses S41)
 
 ### Karakterler (6 adet, her biri izi farklı kullanır)
-- [ ] **Gezgin**: dengeli, başlangıç karakteri
-- [ ] **Kor Rahibe**: izi yerde yanar, halka gücü düşük
-- [ ] **Buz Çizeri**: izi uzun kalır, yavaş hareket eder
+- [x] **Gezgin**: dengeli, başlangıç karakteri (S25)
+- [x] **Kor Rahibe**: izi yerde yanar, halka gücü düşük (S25)
+- [x] **Buz Çizeri**: izi uzun kalır, yavaş hareket eder (S25)
 - [ ] **Sürat Ruhu**: çok hızlı, izi kısa, küçük ve sık halkalar
 - [ ] **Mühürcü**: halkaları kalıcı tuzağa dönüşür (en fazla 2)
 - [ ] **Çift Gölge**: ikinci gölge izi, iki iz birbirine bağlanınca halka
-- [ ] Her karakter için: başlangıç silahı, pasif yetenek, açılma koşulu
+- [ ] Her karakter için: başlangıç silahı, pasif yetenek, açılma koşulu (S25: ilk üçü tamam; S26 diğer üçü)
 
 ### Yetenekler
 - [x] 12 aktif silah (her biri 5 seviye) (S19)

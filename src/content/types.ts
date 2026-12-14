@@ -445,6 +445,28 @@ export interface EvolutionDef {
   desc: string;
 }
 
+/** Karakter (S25). Bkz. content/characters.ts. */
+export interface CharacterDef {
+  id: string;
+  name: string;
+  /** Seçim ekranındaki kısa rol etiketi. */
+  title: string;
+  color: number;
+  desc: string;
+  startWeapon: string;
+  /** Başlangıçta seçili halka elementi (RingElementDef.id; otomatik döngü bu elementten başlar). */
+  startElem?: string;
+  passive: { name: string; desc: string };
+  mul?: Partial<Record<ModKey, number>>;
+  add?: Partial<Record<ModKey, number>>;
+  /** Ek yeniden çekme hakkı. */
+  rerolls?: number;
+  /** Kor Rahibe: izine değen düşman yanar (saniyede halka temel hasarı × dpsMult, `dur` sn). */
+  trailBurn?: { dpsMult: number; dur: number };
+  /** Açılma koşulu: kayıt istatistiği (`stats`) en az `value`. Yoksa baştan açık. */
+  unlock?: { stat: 'runs' | 'kills' | 'bestTime' | 'wins'; value: number; text: string };
+}
+
 /** Kodeks kayıt türleri (S24). */
 export const CODEX_KINDS = ['enemy', 'boss', 'weapon', 'evolution', 'element', 'fusion'] as const;
 export type CodexKind = (typeof CODEX_KINDS)[number];
@@ -458,6 +480,7 @@ export interface CodexEntry {
 }
 
 export interface Content {
+  characters: readonly CharacterDef[];
   codex: readonly CodexEntry[];
   evolutions: readonly EvolutionDef[];
   bosses: readonly BossDef[];

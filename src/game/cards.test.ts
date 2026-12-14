@@ -63,6 +63,8 @@ describe('seviye atlama kartları', () => {
   });
   it('yeniden çekme: bir hak, farklı kartlar', () => {
     const s = mk();
+    expect(s.rerollsLeft).toBe(CONTENT.progression.rerolls + 1); // Gezgin: +1 hak
+    s.rerollsLeft = 1;
     levelUp(s); s.step(STEP, 0, 0);
     const first = [...s.offer!];
     expect(s.rerollCards()).toBe(true);

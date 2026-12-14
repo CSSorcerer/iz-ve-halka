@@ -5,7 +5,7 @@
 import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
-import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef } from '../content';
+import { CONTENT, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef, type CharacterDef } from '../content';
 import { WaveDirector } from './waves';
 import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
@@ -107,8 +107,10 @@ export interface SimConfig {
   content: Content;
   /** "Basit halka" modu: kapatma yardımı daha geniş (erişilebilirlik, S17'de ayara bağlanır). */
   simpleRing: boolean;
-  /** Başlangıç silahları (WeaponDef.id). İçerikte olmayan id sessizce atlanır. */
-  weapons: readonly string[];
+  /** Başlangıç silahları (WeaponDef.id). İçerikte olmayan id sessizce atlanır. Verilmezse karakterin başlangıç silahı. */
+  weapons?: readonly string[];
+  /** Karakter (CharacterDef.id, S25). Bilinmeyen id → ilk karakter. */
+  character: string;
   /** Dalga yöneticisi: açıkken düşmanlar `content.waves`'e göre çağrılır (`enemies` hedefi yok sayılır). */
   waves: boolean;
   /** Seviye atlama kartları: açıkken seçim bekleyen kart varsa `step` durur (arayüz `pickCard` çağırır). Kapalıyken `pendingLevelUps` birikir. */
@@ -117,7 +119,7 @@ export interface SimConfig {
   mortal: boolean;
 }
 
-export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, weapons: START_WEAPONS, waves: false, cards: false, mortal: false };
+export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, character: 'gezgin', waves: false, cards: false, mortal: false };
 
 export class Sim {
   readonly cfg: SimConfig;
@@ -162,6 +164,12 @@ export class Sim {
   readonly wave: WaveDirector;
   /** Element birleşimleri (S18). */
   readonly fusion: FusionSystem;
+  /** Seçili karakter (S25). */
+  readonly char: CharacterDef;
+  /** Kor Rahibe yanan izi: durum tanımı (güç her darbede halka temeline göre yazılır). */
+  private trailBurn: StatusDef | null = null;
+  /** Yanan izin tutuşturduğu düşman sayısı. */
+  trailBurns = 0;
   /** Düşman davranışları ve düşman mermileri (S22). */
   readonly ai: EnemyAi;
   /** Boss yöneticisi (takvim yalnız dalga modunda işler; debug ile elle de çıkarılır). */
@@ -289,9 +297,12 @@ export class Sim {
     this.touch = Float32Array.from(defs, (d) => ('touch' in d ? d.touch : 0) ?? 0);
     this.ringSrc = ct.weapons.length;
     this.xpNeed = this.xpFor(1);
-    this.rerollsLeft = this.cfg.content.progression.rerolls;
+    this.char = ct.characters.find((c) => c.id === this.cfg.character) ?? ct.characters[0];
+    this.rerollsLeft = this.cfg.content.progression.rerolls + (this.char.rerolls ?? 0);
     this.banishesLeft = this.cfg.content.progression.banishes;
-    for (const id of this.cfg.weapons) this.addWeapon(id);
+    for (const id of this.cfg.weapons ?? [this.char.startWeapon]) this.addWeapon(id);
+    if (this.char.startElem) this.ringElem = Math.max(0, ct.ring.elements.findIndex((e) => e.id === this.char.startElem));
+    if (this.char.trailBurn) this.trailBurn = { kind: 'burn', chance: 1, dur: this.char.trailBurn.dur, power: 0 };
     const r = this.cfg.content.ring;
     this.trail = new Trail({
       life: r.trailLife, pointStep: r.pointStep, minArea: r.minArea,
@@ -387,7 +398,11 @@ export class Sim {
     if (this.cfg.waves) this.wave.merge(dt);
     if (this.ringPending) this.resolveRing();
     this.updateEchoes();
-    if (this.mods.thorns > 0 && this.tick % THORN_TICKS === 0) this.thornPulse();
+    if ((this.mods.thorns > 0 || this.trailBurn) && this.tick % THORN_TICKS === 0) this.thornPulse();
+    if (this.trailBurn && this.tick % 4 === 0) { // yanan iz: iz boyunca kor (yalnız görsel, fx akışı)
+      const tr = this.trail, n = tr.end - tr.start;
+      if (n > 2) { const q = tr.start + Math.floor(this.fx.next() * n); this.burst(tr.x[q], tr.y[q], 1, this.fx.next() < 0.5 ? 0xffd27a : 0xff6b35, 50, 0.6); }
+    }
     this.boss.update(dt);
     this.fusion.update(dt);
     if (this.cfg.mortal && this.boss.finalKilled && !this.ended) this.finish('won');
@@ -451,6 +466,9 @@ export class Sim {
   recomputeMods() {
     const m = this.mods;
     Object.assign(m, newMods());
+    const ch = this.char;
+    for (const [k, v] of Object.entries(ch.mul ?? {})) m[k as ModKey] *= v!;
+    for (const [k, v] of Object.entries(ch.add ?? {})) m[k as ModKey] += v!;
     for (const a of this.cfg.content.abilities) {
       const lv = this.upLv.get(a.id) ?? 0;
       const ef = a.effect;
@@ -882,7 +900,8 @@ export class Sim {
   private thornPulse() {
     const tr = this.trail, c = this.p.enemies.c, buf = this.ringBuf, st = ++this.stampN;
     if (tr.end - tr.start < 2) return;
-    const dmg = this.ringBase() * this.mods.thorns, col = this.trailColor;
+    const dmg = this.ringBase() * this.mods.thorns, col = this.trailColor, tb = this.trailBurn;
+    if (tb && this.char.trailBurn) tb.power = this.ringBase() * this.char.trailBurn.dpsMult;
     for (let i = tr.start; i < tr.end; i += THORN_EVERY) {
       const m = this.grid.query(tr.x[i], tr.y[i], THORN_R + ENEMY_R_MAX, buf);
       for (let k = 0; k < m; k++) {
@@ -891,6 +910,8 @@ export class Sim {
         const dx = c.x[j] - tr.x[i], dy = c.y[j] - tr.y[i], rr = THORN_R + c.r[j];
         if (dx * dx + dy * dy > rr * rr) continue;
         this.stamp[j] = st;
+        if (tb && c.burnT[j] < tb.dur * 0.5) { this.applyStatusDef(j, tb, ST_BURN, this.ringSrc, 0, 0); this.trailBurns++; }
+        if (dmg <= 0) continue;
         this.hurt(j, dmg, 0, this.ringSrc, 0, 1, false);
         this.thornHits++;
         if ((st + j) % 3 === 0) this.burst(c.x[j], c.y[j], 1, col, 90, 0.25);

@@ -13,6 +13,10 @@ export const RESUME_IFRAMES = 2;
 export interface RunSnapshot {
   v: number;
   seed: number | string;
+  /** S25 karakter; eski kayıtta yok (Gezgin). */
+  character?: string;
+  /** S23 bekleyen sandık kartları. */
+  chests?: number;
   rng: RngState;
   tick: number;
   x: number; y: number;
@@ -41,6 +45,7 @@ export function takeSnapshot(sim: Sim): RunSnapshot {
   return {
     v: RUN_SNAP_VERSION,
     seed: sim.cfg.seed,
+    character: sim.char.id, chests: sim.chestCards,
     rng: sim.rng.getState(),
     tick: sim.tick,
     x: sim.player.x, y: sim.player.y,
@@ -69,7 +74,7 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
   try {
     const s = raw as RunSnapshot;
     if (!s || typeof s !== 'object' || s.v !== RUN_SNAP_VERSION || !Array.isArray(s.rng) || s.rng.length !== 4) return null;
-    const sim = new Sim({ ...cfg, seed: s.seed, weapons: [] });
+    const sim = new Sim({ ...cfg, seed: s.seed, weapons: [], character: typeof s.character === 'string' ? s.character : 'gezgin' });
     const ct = sim.cfg.content;
     sim.rng.setState(s.rng);
     sim.tick = Math.max(0, num(s.tick));
@@ -77,6 +82,7 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
     sim.hpMax = Math.max(1, num(s.hpMax, sim.hpMax)); sim.hp = Math.min(sim.hpMax, Math.max(1, num(s.hp, sim.hpMax)));
     sim.level = Math.max(1, num(s.level, 1)); sim.xp = Math.max(0, num(s.xp)); sim.xpNeed = sim.xpFor(sim.level);
     sim.pendingLevelUps = Math.max(0, num(s.pending));
+    sim.chestCards = Math.min(sim.pendingLevelUps, Math.max(0, num(s.chests)));
     for (const w of s.weapons ?? []) {
       sim.addWeapon(w.id);
       const slot = sim.weapons.find((q) => ct.weapons[q.idx].id === w.id);
