@@ -892,3 +892,7 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 - Gerçek telefonda (özellikle orta/düşük seviye Android): sol üstte yazı görünmüyor mu; Ayarlar'dan "FPS göstergesi" açınca çıkıyor mu?
 - Otomatik kalitede ilk 30 sn akıcı mı; başlangıçta çözünürlük düşüğü fark ediliyor mu (netlik)? "Yüksek" ile karşılaştır. Isınma ve pil tüketimi (20 dk run) denenmeli.
 - Dikey ve yatay tam run (kartlar, boss, duraklatma, kayıttan devam, ölüm/zafer ekranı) gerçek dokunmayla; ölçümler yazılım GPU'da alındı, gerçek FPS değerleri telefona ait değil.
+
+### S56 devir notu (ikinci tur)
+- `npm ci`, 405 test, `npm run build` temiz. `telefon-tur.cjs` (dikey/ölüm, yatay/zafer) yeniden koşuldu: konsol hatası/taşma yok, yeni hata bulunamadı; bu yüzden kod/test değişikliği yok.
+- "KULLANICI ONAYI BEKLİYOR (S56)" maddeleri gerçek telefon gerektirdiği için atlandı; açık kalıyor.
