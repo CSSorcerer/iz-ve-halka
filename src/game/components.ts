@@ -11,12 +11,15 @@ export const CAP = {
   particles: 1500,
   gems: 1024,
   texts: 128,
+  shots: 256,
 } as const;
 
 export const ENEMY = {
   x: 'f32', y: 'f32', px: 'f32', py: 'f32',
   vx: 'f32', vy: 'f32',
   r: 'f32', hp: 'f32', speed: 'f32',
+  /** Doğduğundaki can (Şifacı iyileştirme sınırı). */
+  hpMax: 'f32',
   hit: 'f32', // vurulma flaşı (sn)
   kind: 'u8',
   /** 1 = elite (birleşmiş düşman). */
@@ -33,6 +36,10 @@ export const ENEMY = {
   weakT: 'f32', weak: 'f32',
   /** Kristal birleşimi (S18): kalan işaret süresi ve ölünce saçılan parça hasarı. */
   shardT: 'f32', shardD: 'f32',
+  /** S22 davranışları: genel sayaç (ateş/sıçrama/iyileştirme), kalkan (1 = var) ve yenilenme sayacı, hedef nokta (Silgi). */
+  aiT: 'f32', shield: 'u8', shieldT: 'f32', tx: 'f32', ty: 'f32', hasTarget: 'u8',
+  /** Totem hızlandırması: hız artışı yüzdesi (0 = yok). */
+  haste: 'u8',
 } as const;
 
 export const BULLET = {
@@ -66,6 +73,17 @@ export const TEXT = {
   life: 'f32', value: 'f32', color: 'u32',
 } as const;
 
+/** Düşman mermisi (S22: Okçu, Büyücü). Oyuncuya çarpınca hasar; halka içinde kalanlar silinir. */
+export const SHOT = {
+  x: 'f32', y: 'f32', px: 'f32', py: 'f32',
+  vx: 'f32', vy: 'f32',
+  r: 'f32', life: 'f32', dmg: 'f32',
+  /** Atan düşman türü (renk). */
+  kind: 'u8',
+  /** 1 = oyuncuya yönelir (Büyücü küresi). */
+  homing: 'u8',
+} as const;
+
 export function createPools() {
   return {
     enemies: new Pool('enemies', CAP.enemies, ENEMY),
@@ -73,6 +91,7 @@ export function createPools() {
     particles: new Pool('particles', CAP.particles, PARTICLE),
     gems: new Pool('gems', CAP.gems, GEM),
     texts: new Pool('texts', CAP.texts, TEXT),
+    shots: new Pool('shots', CAP.shots, SHOT),
   };
 }
 export type Pools = ReturnType<typeof createPools>;

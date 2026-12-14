@@ -92,7 +92,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Kapatma ipucu çizgisi (ayarlardan kapatılabilir)
 - [ ] Halka kapanış efekti: flaş, ses, titreşim (flaş + titreşim + sarsıntı S07'de, element efektleri S09'da; ses S41)
 - [x] **Halka zinciri (kombo)**: 3 saniye içinde art arda halkalar çarpanı artırır
-- [ ] İz silen düşmanlar ve izi koruyan yükseltmeler
+- [ ] İz silen düşmanlar ve izi koruyan yükseltmeler (S22: Silgi düşmanı var; izi koruyan yükseltme eksik)
 - [x] "Basit halka" modu (kapanma mesafesi daha geniş) (S07 motor, S15 ayar menüsü, S17 erişilebilirlik bölümü)
 
 ### Savaş
@@ -147,10 +147,10 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Kartlarda sinerji etiketleri (S21)
 
 ### Düşmanlar (en az 16)
-- [ ] Temel: Sürüngen, Koşucu, Tank, Silgi
-- [ ] Menzilli: Okçu, Büyücü (mermileri parlak ve okunaklı)
-- [ ] Halka karşıtları: Bölünen, Kalkan Taşıyıcı, Sıçrayan
-- [ ] Destekçiler: Şifacı, Hızlandırıcı totem
+- [x] Temel: Sürüngen, Koşucu, Tank, Silgi (S22)
+- [x] Menzilli: Okçu, Büyücü (mermileri parlak ve okunaklı) (S22)
+- [x] Halka karşıtları: Bölünen, Kalkan Taşıyıcı, Sıçrayan (S22)
+- [x] Destekçiler: Şifacı, Hızlandırıcı totem (S22)
 - [ ] Her harita için 3–4 özel düşman
 - [ ] Elit varyantlar: büyük, renkli aura, sandık düşürür
 

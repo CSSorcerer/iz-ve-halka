@@ -246,3 +246,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 - Test: 201 test geçiyor (+6 `evolution.test.ts`), build temiz, Playwright'ta sinerji satırlı kartlar hatasız.
 - Eksik: Güneş Mızrağı, Buz Saçması, Yıldırım Mayını, Sis Halesi'nin evrimi yok (en az 8 şartı karşılandı; istenirse eklenir). Evrim sesi S41, kodeks S24/S34.
 - Sonraki: S22 (Sonnet / medium): Düşmanlar 1 (menzilli, halka karşıtları, destekçiler).
+
+## S22 (Düşmanlar 1: menzilli, halka karşıtları, destekçiler)
+- Yapıldı: `EnemyDef.ai` (`EnemyAiDef`: `keep`, `shoot`, `split`, `support`, `jump`, `shield`, `erase`) + `desc`; davranış kodu `game/enemyAi.ts` (`sim.ai`). 9 yeni tür (toplam 13): **Silgi** (izine koşar, değdiği noktadan eskisini siler: `Trail.eraseUpTo`), **Okçu** (260'ta durur, 330 menzilden düz ok), **Büyücü** (300'de durur, yavaş yönelen küre), **Bölünen** (ölünce 3 **Parça**; elite 6), **Kalkan Taşıyıcı** (ilk halka vuruşunu ve durumlarını emer, kalkan 6 sn'de döner), **Sıçrayan** (2,6 sn'de bir 170 birim sıçrar), **Şifacı** (geride durur, 140'ta saniyede 4 can; doğuş canını aşmaz, bossu iyileştirmez), **Hızlandırıcı Totem** (yavaş, zırhlı, 170'te %40 hız; boss hariç). Hepsi `weight: 0`, dalga karışımında 45 sn'den itibaren (`waves.ts`), totem 330 sn'den sonra.
+- Düşman mermileri: yeni havuz `p.shots` (CAP 256), koyu çerçeveli parlak doku, en üst katman; **halka kapanınca içindeki mermiler silinir** (halka = kalkan). Ok hasarı 4, küre 6 (elite ×1,5). Yeni ENEMY alanları `hpMax, aiT, shield, shieldT, tx, ty, hasTarget, haste` (haste = hız artışı yüzdesi).
+- Görünüm: kalkan beyaz halka, destekçi etki alanı soluk çember, hızlanan düşman turuncumsu. Debug: "Özel düşman +5" satırı (her yeni tür).
+- Denge: denge botu artık mermilerden kaçıyor. İlk karışımla ara boss öldürme %75'e düştü → ön-boss evrelerinde ağırlıklar azaltıldı, Şifacı 330 sn'ye kaydı, ok/küre hasarı 5/8 → 4/6. `BALANCE=1` geçiyor (ölümlü halkacı artık çoğunlukla 7–10. dk'da ölüyor, kazanma oranı düştü: S47/S48 ayarı). 10 dk bot: tick ort 0,34 ms, p95 0,46, hata yok, düşman havuz reddi yok.
+- Test: 211 test geçiyor (+10 `enemies22.test.ts`: her davranış, halka mermi silme, determinizm), build temiz, Playwright'ta yeni düşmanlar hatasız çizildi.
+- Eksik: izi koruyan yükseltme (öneri: Dikenli İz Silgi'ye ek hasar / iz ömrü), elite varyantlar ve harita düşmanları (S23), yılan sürüsü ve elit + muhafız formasyonları (S23), düşman sesleri (S41), kodeks metinleri (S24, `desc` hazır).
+
+### KULLANICI ONAYI BEKLİYOR (S22: "her düşman farklı hissettiriyor")
+- Debug → "Özel düşman +5" ile tek tek dene. Mermiler okunaklı mı, Silgi çok mu sinir bozucu? Değerler `src/content/enemies.ts`, karışım `src/content/waves.ts`.
+- Sonraki: S23 (Sonnet / medium): Düşmanlar 2 (harita düşmanları, elit varyantlar).

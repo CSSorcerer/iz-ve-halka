@@ -90,6 +90,15 @@ export class Trail {
 
   reset() { this.start = this.end = 0; this.hint = -1; }
 
+  /** `idx` dahil eski noktaları siler (S22 Silgi). Silinen nokta sayısını döndürür. */
+  eraseUpTo(idx: number): number {
+    if (idx < this.start || idx >= this.end) return 0;
+    const n = idx + 1 - this.start;
+    this.start = idx + 1;
+    this.hint = -1;
+    return n;
+  }
+
   private push(x: number, y: number, t: number) {
     if (this.end >= TRAIL_CAP) this.compact();
     if (this.end >= TRAIL_CAP) this.start++; // hâlâ dolu (aşırı uzun iz): en eskiyi at

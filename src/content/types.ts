@@ -19,6 +19,28 @@ export interface EnemyDef {
   xp?: number;
   /** Oyuncuya temas hasarı (vuruş başına; 1 sn dokunulmazlık). 0/yok = zararsız. */
   touch?: number;
+  /** Davranış (S22). Yoksa düz kovalar. */
+  ai?: EnemyAiDef;
+  /** Ansiklopedi/kodeks için kısa açıklama (S24 metinleri). */
+  desc?: string;
+}
+
+/** Düşman davranış tanımı (S22). Birden çok alan birlikte kullanılabilir. */
+export interface EnemyAiDef {
+  /** Bu mesafede durur (menzilli/destekçi); yoksa oyuncuya dek yürür. */
+  keep?: number;
+  /** Mermi atar: `rate` sn'de bir, `range` içindeyse; `count` > 1 yelpaze (spread rad). homing: Büyücü küresi yavaşça yönelir. */
+  shoot?: { range: number; rate: number; speed: number; dmg: number; r: number; life: number; count?: number; spread?: number; homing?: boolean };
+  /** Ölünce bu türden n tane ayrılır. */
+  split?: { into: string; n: number };
+  /** Çevresindeki dostları iyileştirir (can/sn) ya da hızlandırır (hız çarpanı). Kendine işlemez. */
+  support?: { radius: number; heal?: number; haste?: number };
+  /** `every` sn'de bir oyuncuya doğru `dist` birim sıçrar (`speed` birim/sn). */
+  jump?: { every: number; dist: number; speed: number };
+  /** Halka kalkanı: ilk halka vuruşunu hasarsız emer, `regen` sn sonra yenilenir. */
+  shield?: { regen: number };
+  /** Silgi: oyuncunun izine yönelir, değdiği yerden eskisini siler. */
+  erase?: boolean;
 }
 
 /** Hasar tipleri. Sıra = sim içindeki sayı (0 fiziksel ... 4 boşluk). */

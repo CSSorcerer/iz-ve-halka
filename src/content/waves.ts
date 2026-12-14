@@ -10,12 +10,12 @@ export const WAVES: WaveDef = {
   hpPerMin: 0.2,
   phases: [
     { from: 0, target: 18, mix: { surungen: 1 } },
-    { from: 45, target: 45, mix: { surungen: 3, kosucu: 1 } },
-    { from: 120, target: 90, mix: { surungen: 3, kosucu: 2, suru: 1 } },
-    { from: 210, target: 150, mix: { surungen: 3, kosucu: 2, tank: 1, suru: 2 } },
-    { from: 330, target: 200, mix: { surungen: 3, kosucu: 3, tank: 2, suru: 3 } },
-    { from: 450, target: 240, mix: { surungen: 2, kosucu: 3, tank: 3, suru: 3 } },
-    { from: 600, target: 280, mix: { surungen: 2, kosucu: 3, tank: 4, suru: 3 } },
+    { from: 45, target: 45, mix: { surungen: 3, kosucu: 1, okcu: 0.4 } },
+    { from: 120, target: 90, mix: { surungen: 3, kosucu: 2, suru: 1, okcu: 0.35, silgi: 0.3, sicrayan: 0.35, bolunen: 0.3 } },
+    { from: 210, target: 150, mix: { surungen: 3, kosucu: 2, tank: 1, suru: 2, okcu: 0.45, silgi: 0.35, sicrayan: 0.45, bolunen: 0.4, kalkanli: 0.35, buyucu: 0.2 } },
+    { from: 330, target: 200, mix: { surungen: 3, kosucu: 3, tank: 2, suru: 3, okcu: 0.7, silgi: 0.6, sicrayan: 0.7, bolunen: 0.6, kalkanli: 0.7, buyucu: 0.5, sifaci: 0.3, totem: 0.08 } },
+    { from: 450, target: 240, mix: { surungen: 2, kosucu: 3, tank: 3, suru: 3, okcu: 0.8, silgi: 0.7, sicrayan: 0.8, bolunen: 0.7, kalkanli: 0.9, buyucu: 0.6, sifaci: 0.35, totem: 0.1 } },
+    { from: 600, target: 280, mix: { surungen: 2, kosucu: 3, tank: 4, suru: 3, okcu: 0.9, silgi: 0.8, sicrayan: 0.9, bolunen: 0.8, kalkanli: 1, buyucu: 0.7, sifaci: 0.4, totem: 0.12 } },
   ],
   formations: [
     { kind: 'cluster', enemy: 'surungen', count: 10, every: 22, from: 20 },

@@ -156,7 +156,8 @@ function steer(sim: Sim, want: [number, number], look: readonly number[], margin
     const dx = c.x[i] - pl.x, dy = c.y[i] - pl.y;
     if (dx * dx + dy * dy < (R + c.r[i]) * (R + c.r[i])) nearBuf[m++] = i;
   }
-  if (m === 0) return want;
+  const sh = sim.p.shots, sc = sh.c;
+  if (m === 0 && sh.count === 0) return want;
   let bx = want[0], by = want[1], best = -Infinity;
   for (let k = 0; k <= DIRS; k++) {
     const ux = k === DIRS ? want[0] : Math.cos((k / DIRS) * Math.PI * 2), uy = k === DIRS ? want[1] : Math.sin((k / DIRS) * Math.PI * 2);
@@ -172,6 +173,12 @@ function steer(sim: Sim, want: [number, number], look: readonly number[], margin
         const v = c.stunT[j] > 0 ? 0 : c.speed[j] * (c.slowT[j] > 0 ? 1 - c.slow[j] : 1);
         const fx = ex + (dx / d) * v * tau, fy = ey + (dy / d) * v * tau;
         const L = c.r[j] + PLAYER_HURT_R + margin, dd = Math.hypot(qx - fx, qy - fy);
+        if (dd < L) danger += (L - dd) / L / tau;
+      }
+      // Düşman mermileri (S22): düz uçuş varsayımı
+      for (let q = 0; q < sh.count; q++) {
+        const fx = sc.x[q] + sc.vx[q] * tau, fy = sc.y[q] + sc.vy[q] * tau;
+        const L = sc.r[q] + PLAYER_HURT_R + margin, dd = Math.hypot(qx - fx, qy - fy);
         if (dd < L) danger += (L - dd) / L / tau;
       }
     }

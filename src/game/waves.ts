@@ -161,7 +161,7 @@ export class WaveDirector {
         c.hp[j] = 0; e.kill(j); taken++;
         sim.burst(c.x[j], c.y[j], 2, 0xfff3b0, 120, 0.3);
       }
-      c.hp[i] = hp * m.hpKeep; c.xp[i] = xp; c.elite[i] = 1;
+      c.hp[i] = c.hpMax[i] = hp * m.hpKeep; c.xp[i] = xp; c.elite[i] = 1;
       c.r[i] = Math.min(m.maxRadius, c.r[i] * m.radiusMult);
       c.speed[i] *= m.speedMult;
       c.hit[i] = 0.25;

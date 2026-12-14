@@ -45,6 +45,17 @@ export function validateContent(c: Content = CONTENT): string[] {
       if (!(v! <= 0.9 && v! >= -2)) errs.push(`düşman ${e.id}: direnç ${t} -2..0,9 olmalı`);
     }
   }
+  for (const e of c.enemies) {
+    const ai = e.ai;
+    if (!ai) continue;
+    const sh = ai.shoot;
+    if (sh && !(sh.range > 0 && sh.rate > 0 && sh.speed > 0 && sh.dmg > 0 && sh.r > 0 && sh.life > 0 && (sh.count ?? 1) >= 1)) errs.push(`düşman ${e.id}: ateş alanları > 0 olmalı`);
+    if (ai.split && !(c.enemies.some((x) => x.id === ai.split!.into && x.id !== e.id && !x.ai?.split) && ai.split.n >= 1 && ai.split.n <= 6)) errs.push(`düşman ${e.id}: bölünme hedefi/sayısı geçersiz`);
+    if (ai.support && !(ai.support.radius > 0 && ((ai.support.heal ?? 0) > 0 || (ai.support.haste ?? 1) > 1))) errs.push(`düşman ${e.id}: destek etkisi geçersiz`);
+    if (ai.jump && !(ai.jump.every > 0 && ai.jump.dist > 0 && ai.jump.speed > 0)) errs.push(`düşman ${e.id}: sıçrama alanları > 0 olmalı`);
+    if (ai.shield && !(ai.shield.regen > 0)) errs.push(`düşman ${e.id}: kalkan yenilenmesi > 0 olmalı`);
+    if (ai.shoot && ai.jump) errs.push(`düşman ${e.id}: ateş ve sıçrama aynı sayacı kullanır`);
+  }
   if (c.weapons.length > 254) errs.push('silah: en fazla 254 tür (u8)');
   for (const w of c.weapons) {
     if (!(w.rate > 0 && w.life > 0 && w.dmg > 0)) errs.push(`silah ${w.id}: sayısal alanlar > 0 olmalı`);

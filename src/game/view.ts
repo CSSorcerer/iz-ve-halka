@@ -63,6 +63,8 @@ export class SimView {
   readonly bullets: Layer;
   readonly particles: Layer;
   readonly gems: Layer;
+  /** Düşman mermileri (S22): koyu çerçeveli, en üstte. */
+  readonly shots: Layer;
   /** Şimşek çizgileri ve nova dalgaları (az sayıda, Graphics). */
   readonly fx = new Graphics();
   /** Ölçek: doku yarıçapı → dünya yarıçapı */
@@ -83,10 +85,15 @@ export class SimView {
     this.gems = new Layer(gemTex, CAP.gems, true, true);
     this.enemies = new Layer(enemyTex, CAP.enemies, true, true);
     this.bullets = new Layer(bulletTex, CAP.bullets, true, true);
+    const shotTex = tex(renderer, new Graphics()
+      .circle(0, 0, 8).fill({ color: 0x0e0c1a, alpha: 0.85 })
+      .circle(0, 0, 6).fill({ color: 0xffffff })
+      .circle(0, 0, 2.5).fill({ color: 0x0e0c1a, alpha: 0.35 }));
+    this.shots = new Layer(shotTex, CAP.shots, true, true);
   }
 
   /** Katmanları alttan üste sırayla ekle. */
-  get containers() { return [this.gems.pc, this.particles.pc, this.enemies.pc, this.bullets.pc, this.fx]; }
+  get containers() { return [this.gems.pc, this.particles.pc, this.enemies.pc, this.bullets.pc, this.fx, this.shots.pc]; }
 
   sync(sim: Sim, a: number) {
     const tints = this.colorBlind ? TINTS_CB : TINTS;
@@ -101,6 +108,7 @@ export class SimView {
         p.scaleX = p.scaleY = c.r[i] * inv;
         let col = enemies[c.kind[i]].color;
         if (c.elite[i]) col = mix(col, 0xfff3b0, 0.4);
+        if (c.haste[i]) col = mix(col, 0xff8c3a, 0.35);
         if (c.hit[i] > 0) col = c.boss[i] ? mix(col, 0xffffff, 0.5) : 0xffffff;
         else if (c.stunT[i] > 0) col = mix(col, tints[2], 0.7);
         else if (c.slowT[i] > 0) col = mix(col, tints[0], 0.7);
@@ -119,6 +127,17 @@ export class SimView {
         const wi = c.wpn[i];
         p.scaleX = p.scaleY = c.r[i] > 0 ? Math.max(1, c.r[i] / 4) : 0; // r = 0: göktaşı (uyarı fx katmanında)
         p.color = packColor(wi === WPN_LOADTEST ? 0xffffff : DMG_COLOR[DMG_INDEX[W[wi].dmgType]], 1);
+      }
+    }
+    // Düşman mermileri (Büyücü küresi nabız atar)
+    {
+      const pool = sim.p.shots, c = pool.c, ps = this.shots.use(pool.count), T = sim.table;
+      for (let i = 0; i < pool.count; i++) {
+        const p = ps[i];
+        p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
+        p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
+        p.scaleX = p.scaleY = (c.r[i] / 6) * (c.homing[i] ? 0.9 + 0.15 * Math.sin((sim.tick + i * 5) * 0.3) : 1);
+        p.color = packColor(T[c.kind[i]].color, c.life[i] < 0.3 ? c.life[i] / 0.3 : 1);
       }
     }
     // Tecrübe taşları: değer büyüdükçe renk ve boy değişir
@@ -177,6 +196,16 @@ export class SimView {
           g.poly([c.x[i], c.y[i] - 8, c.x[i] + 7, c.y[i], c.x[i], c.y[i] + 8, c.x[i] - 7, c.y[i]])
             .fill({ color: blink ? 0xffffff : DMG_COLOR[3], alpha: armed ? 0.95 : 0.5 }).stroke({ width: 1.5, color: 0x0e0c1a, alpha: 0.8 });
         }
+      }
+      // S22: kalkanlar, destekçi alanları
+      const e = sim.p.enemies, ec = e.c, en = sim.cfg.content.enemies;
+      for (let i = 0; i < e.count; i++) {
+        const k = ec.kind[i];
+        if (!sim.ai.has[k] || ec.hp[i] <= 0) continue;
+        const x = ec.px[i] + (ec.x[i] - ec.px[i]) * a, y = ec.py[i] + (ec.y[i] - ec.py[i]) * a;
+        if (ec.shield[i]) g.circle(x, y, ec.r[i] + 5).stroke({ width: 3, color: 0xdde6ff, alpha: 0.9 });
+        const sup = en[k].ai?.support;
+        if (sup) g.circle(x, y, sup.radius).stroke({ width: 1.5, color: en[k].color, alpha: 0.22 + 0.1 * Math.sin(sim.tick * 0.08 + i) });
       }
       if (sim.auraR > 0) {
         const pl = sim.player, x = pl.px + (pl.x - pl.px) * a, y = pl.py + (pl.y - pl.py) * a;

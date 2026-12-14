@@ -10,6 +10,7 @@ import { WaveDirector } from './waves';
 import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
 import { FusionSystem } from './fusion';
+import { EnemyAi } from './enemyAi';
 
 export const PLAYER_SPEED = 260; // birim/sn
 
@@ -159,6 +160,8 @@ export class Sim {
   readonly wave: WaveDirector;
   /** Element birleşimleri (S18). */
   readonly fusion: FusionSystem;
+  /** Düşman davranışları ve düşman mermileri (S22). */
+  readonly ai: EnemyAi;
   /** Boss yöneticisi (takvim yalnız dalga modunda işler; debug ile elle de çıkarılır). */
   readonly boss: BossDirector;
   /** Düşman türü tablosu: içerik düşmanları, ardından bosslar (kind = enemies.length + boss sırası). */
@@ -264,6 +267,7 @@ export class Sim {
     const ct = this.cfg.content, nt = DAMAGE_TYPES.length;
     const defs = [...ct.enemies, ...ct.bosses.map((b) => ({ ...b, speedMin: b.speed, speedMax: b.speed }))];
     this.table = defs;
+    this.ai = new EnemyAi(this);
     this.resist = new Float32Array(defs.length * nt);
     this.armor = Float32Array.from(defs, (d) => ('armor' in d ? d.armor : 0) ?? 0);
     this.kRing = Float32Array.from(defs, (_, k) => (k >= ct.enemies.length ? ct.bosses[k - ct.enemies.length].ringMult : 1));
@@ -384,7 +388,9 @@ export class Sim {
     this.boss.update(dt);
     this.fusion.update(dt);
     if (this.cfg.mortal && this.boss.finalKilled && !this.ended) this.finish('won');
+    this.ai.update(dt);
     this.moveEnemies(dt);
+    this.ai.moveShots(dt);
     this.fire(dt);
     this.fireWeapons(dt);
     this.moveBullets(dt);
@@ -602,10 +608,11 @@ export class Sim {
     c.boss[i] = 0;
     c.xp[i] = d.xp ?? 1;
     c.r[i] = d.radius;
-    c.hp[i] = d.hp * hpMult;
+    c.hp[i] = c.hpMax[i] = d.hp * hpMult;
     c.speed[i] = this.rng.range(d.speedMin, d.speedMax);
     c.hit[i] = 0;
-    c.burnT[i] = c.slowT[i] = c.stunT[i] = c.pullT[i] = c.weakT[i] = 0;
+    c.burnT[i] = c.slowT[i] = c.stunT[i] = c.pullT[i] = c.weakT[i] = c.shardT[i] = 0;
+    this.ai.onSpawn(i, kind);
   }
 
   /** Debug: boss çağırır (içerik sırası). */
@@ -765,6 +772,7 @@ export class Sim {
     let area2 = 0;
     for (let k = 0, l = n - 1; k < n; l = k++) area2 += (xs[l] + xs[k]) * (ys[l] - ys[k]);
     ev.r = Math.sqrt(Math.abs(area2) / 2 / Math.PI);
+    this.ai.clearShotsIn(xs, ys, n);
     const e = this.p.enemies, c = e.c, buf = this.ringBuf;
     const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, rad = Math.hypot(x1 - x0, y1 - y0) / 2 + 1;
     const m = this.grid.query(mx, my, rad, buf);
@@ -796,9 +804,10 @@ export class Sim {
     for (let k = 0; k < caught; k++) {
       const j = buf[k];
       // Halka zırhı yok sayar (ana mekanik), kritik yok. Direnç elemente göre işler.
+      const shielded = c.shield[j] === 1; // Kalkan Taşıyıcı: vuruşu ve durumları emer
       this.hurt(j, dmg, this.eType[ei], this.ringSrc, 0, 1, false);
       c.hit[j] = 0.12;
-      if (c.hp[j] > 0) {
+      if (c.hp[j] > 0 && !shielded) {
         const sts = el.statuses, ks = this.eStat[ei];
         for (let q = 0; q < sts.length; q++) this.applyStatusDef(j, sts[q], ks[q], this.ringSrc, ecx, ecy);
       }
@@ -900,11 +909,12 @@ export class Sim {
   }
 
   private moveEnemies(dt: number) {
-    const e = this.p.enemies, c = e.c, pl = this.player, near = this.near;
+    const e = this.p.enemies, c = e.c, pl = this.player, near = this.near, ai = this.ai;
     for (let i = 0; i < e.count; i++) {
       if (c.hp[i] <= 0) continue; // bu tick öldü (flush bekliyor)
       let dx = pl.x - c.x[i], dy = pl.y - c.y[i];
       const d = Math.hypot(dx, dy);
+      let td = d;
       if (d > DESPAWN_R) { // çok geride kaldı: öne taşı
         this.ringPos(this.tmp);
         c.x[i] = c.px[i] = this.tmp.x; c.y[i] = c.py[i] = this.tmp.y;
@@ -920,11 +930,17 @@ export class Sim {
         if (c.hp[i] <= 0) continue;
       }
       if (c.boss[i]) sp *= this.boss.moveMult;
+      else if (ai.has[c.kind[i]]) {
+        const keep = ai.keep[c.kind[i]];
+        if (keep > 0 && d < keep) sp = d < keep * 0.8 ? -sp * 0.6 : 0; // menzilli: mesafeyi koru
+        if (c.hasTarget[i]) { dx = c.tx[i] - c.x[i]; dy = c.ty[i] - c.y[i]; td = Math.hypot(dx, dy); } // Silgi: ize yönel
+      }
+      if (c.haste[i]) sp *= 1 + c.haste[i] / 100;
       if (c.slowT[i] > 0) { c.slowT[i] -= dt; sp *= 1 - c.slow[i]; }
       if (c.stunT[i] > 0) { c.stunT[i] -= dt; sp = 0; }
       if (c.weakT[i] > 0) c.weakT[i] -= dt;
       if (c.shardT[i] > 0) c.shardT[i] -= dt;
-      const inv = d > 0.001 ? 1 / d : 0;
+      const inv = td > 0.001 ? 1 / td : 0;
       let vx = dx * inv * sp, vy = dy * inv * sp;
       if (c.pullT[i] > 0) {
         c.pullT[i] -= dt;
@@ -1273,6 +1289,7 @@ export class Sim {
     const e = this.p.enemies, c = e.c;
     if (c.hp[j] <= 0) return 0;
     if (c.boss[j] && this.boss.shield > 0) return 0; // evre geçişinde dokunulmaz
+    if (src === this.ringSrc && c.shield[j] && this.ai.absorbRing(j)) return 0; // Kalkan Taşıyıcı
     let d = base;
     const crit = critC > 0 && this.rng.chance(critC);
     if (crit) { d *= critM; this.crits++; }
@@ -1289,6 +1306,7 @@ export class Sim {
       e.kill(j);
       this.kills++;
       if (c.shardT[j] > 0) this.fusion.queueShard(c.x[j], c.y[j], c.shardD[j]);
+      if (this.ai.splitInto[kind] >= 0) this.ai.onDeath(j);
       this.dropGem(c.x[j], c.y[j], c.xp[j] > 0 ? c.xp[j] : (this.table[kind].xp ?? 1));
       if (c.boss[j]) {
         this.burst(c.x[j], c.y[j], 60, this.table[kind].color, 480, 0.9);
