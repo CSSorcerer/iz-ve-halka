@@ -172,6 +172,8 @@ export function validateContent(c: Content = CONTENT): string[] {
     if (p && !(p.cell >= 120 && p.chance > 0 && p.chance <= 1 && p.rMin > 0 && p.rMax >= p.rMin && 2 * (p.rMax + 8) < p.cell && p.clear >= 0 && p.ringBonus >= 0)) errs.push(`harita ${mp.id}: sütun değerleri geçersiz`);
     if (mp.unlock && !(mp.unlock.value > 0 && mp.unlock.text)) errs.push(`harita ${mp.id}: açılma koşulu geçersiz`);
     if (!mp.desc) errs.push(`harita ${mp.id}: açıklama yok`);
+    for (const id of mp.bosses ?? []) if (!c.bosses.some((b) => b.id === id)) errs.push(`harita ${mp.id}: bilinmeyen boss "${id}"`);
+    if (mp.bosses && new Set(mp.bosses.map((id) => c.bosses.find((b) => b.id === id)?.at)).size !== mp.bosses.length) errs.push(`harita ${mp.id}: iki boss aynı anda çıkamaz`);
   }
   ids('boss', c.bosses);
   errs.push(...validateCodex(c));
@@ -197,11 +199,14 @@ export function validateContent(c: Content = CONTENT): string[] {
     b.phases.forEach((ph, k) => {
       if (k > 0 && !(ph.hpBelow < b.phases[k - 1].hpBelow && ph.hpBelow > 0)) errs.push(`boss ${b.id} evre ${k}: hpBelow azalan ve > 0 olmalı`);
       if (!(ph.speedMult > 0 && ph.gap >= 0) || !ph.attacks.length) errs.push(`boss ${b.id} evre ${k}: hız/bekleme/saldırı geçersiz`);
+      if (!((ph.eraseR ?? 0) >= 0 && (ph.eraseR ?? 0) <= 200)) errs.push(`boss ${b.id} evre ${k}: silgi halesi 0–200`);
       for (const a of ph.attacks) {
         if (!(BOSS_ATTACK_KINDS as readonly string[]).includes(a.kind)) errs.push(`boss ${b.id}: bilinmeyen saldırı "${a.kind}"`);
         if (!(a.warn >= 1)) errs.push(`boss ${b.id}: uyarı süresi en az 1 sn olmalı (adil olsun)`);
         if ((a.kind === 'slam' || a.kind === 'nova') && !((a.radius ?? 0) > 0)) errs.push(`boss ${b.id}: ${a.kind} yarıçapı > 0 olmalı`);
         if (a.kind === 'slam' && !((a.count ?? 1) >= 1 && (a.count ?? 1) <= 6)) errs.push(`boss ${b.id}: slam sayısı 1–6`);
+        if (a.kind === 'erase' && !((a.radius ?? 0) > 0)) errs.push(`boss ${b.id}: erase yarıçapı > 0 olmalı`);
+        if (a.kind === 'mirror' && !((a.radius ?? 0) > 0 && (a.count ?? 1) >= 1 && (a.count ?? 1) <= 4 && (a.scale ?? 1) > 0.3 && (a.scale ?? 1) <= 1.5)) errs.push(`boss ${b.id}: mirror değerleri geçersiz (sayı 1–4, ölçek 0,3–1,5)`);
         if (a.kind === 'summon' && !(c.enemies.some((e) => e.id === a.enemy) && (a.count ?? 0) >= 1)) errs.push(`boss ${b.id}: summon düşmanı/sayısı geçersiz`);
       }
     });

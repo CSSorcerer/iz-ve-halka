@@ -13,6 +13,7 @@ export const MAPS: readonly MapDef[] = [
     enemies: ['bekci', 'kalkanli', 'buyucu', 'totem'],
     extraMix: { bekci: 0.3, kalkanli: 0.1 },
     terrain: { pillars: { cell: 300, chance: 0.55, rMin: 26, rMax: 42, clear: 260, ringBonus: 0.25, color: 0x8a7f6a } },
+    bosses: ['muhur_bekcisi', 'silgi_kralice'],
     unlock: { stat: 'runs', value: 2, text: '2 run oyna.' },
   },
   {
@@ -29,6 +30,7 @@ export const MAPS: readonly MapDef[] = [
     enemies: ['kayici', 'kosucu', 'okcu'],
     extraMix: { kayici: 0.5, kosucu: 0.2 },
     terrain: { pools: { kind: 'ice', cell: 520, chance: 0.7, rMin: 130, rMax: 220, clear: 200, color: 0x9fe8ff, accel: 2.6, speedMult: 1.2 } },
+    bosses: ['muhur_bekcisi', 'ayna'],
     unlock: { stat: 'kills', value: 3000, text: 'Toplam 3000 düşman öldür.' },
   },
 ];

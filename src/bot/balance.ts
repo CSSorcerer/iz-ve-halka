@@ -16,7 +16,7 @@
 import { Sim, PLAYER_R, PLAYER_HURT_R, type SimConfig } from '../game/sim';
 import { STEP } from '../core/loop';
 import { Rng } from '../core/rng';
-import { ZONE_NOVA, ZONE_SLAM } from '../game/boss';
+import { ZONE_ERASE, ZONE_MIRROR, ZONE_NOVA, ZONE_SLAM } from '../game/boss';
 import { CONTENT, type Content } from '../content';
 
 /** Ölümsüz ölçüm için içerik (can çok büyük): alınan hasarı ve final savaşını ölümden bağımsız ölçer. */
@@ -64,7 +64,7 @@ function dodge(sim: Sim, react: number, at: (sec: number) => [number, number]): 
   const pl = sim.player;
   let ax = 0, ay = 0;
   for (const z of sim.boss.zones) {
-    if (!z.kind || z.fired || (z.kind !== ZONE_SLAM && z.kind !== ZONE_NOVA)) continue;
+    if (!z.kind || z.fired || (z.kind !== ZONE_SLAM && z.kind !== ZONE_NOVA && z.kind !== ZONE_ERASE && z.kind !== ZONE_MIRROR)) continue;
     if ((sim.tick - z.t0) < react * (z.t1 - z.t0)) continue;
     const dx = pl.x - z.x, dy = pl.y - z.y, d = Math.hypot(dx, dy), safe = z.r + PLAYER_R + 18;
     if (d > safe) continue;
@@ -110,7 +110,7 @@ function circleDir(sim: Sim, st: BotState, R: number): [number, number] {
 function ringerDir(sim: Sim, st: BotState, t: number, kite: [number, number], g: [number, number]): [number, number] {
   const pl = sim.player, bi = sim.boss.index, c = sim.p.enemies.c;
   if (bi >= 0) {
-    const R = Math.min(100, c.r[bi] + 38), d = Math.hypot(c.x[bi] - pl.x, c.y[bi] - pl.y);
+    const er = sim.boss.eraseR, R = er > 0 ? Math.min(botR(sim), Math.max(c.r[bi] + 38, er + 26)) : Math.min(100, c.r[bi] + 38), d = Math.hypot(c.x[bi] - pl.x, c.y[bi] - pl.y);
     st.ax = c.x[bi]; st.ay = c.y[bi]; st.loop = 0;
     st.th = Math.atan2(pl.y - st.ay, pl.x - st.ax) + (d < R * 1.5 ? 0.35 * st.dir : 0); // biraz önden: daireye otur
     return circleDir(sim, st, R);
@@ -249,6 +249,8 @@ export interface BalanceRun {
   /** İlk seviye atlamaların zamanı (sn): 2., 5., 10., 15., 20. seviye. */
   levelT: Record<number, number>;
   boss: { spawnT: number; killT: number }[];
+  /** Run sonunda yaşayan boss'un can oranı (yoksa 0; S29: yenilemeyen final ne kadar yaklaştı). */
+  bossHpEnd: number;
   kills: number;
   rings: number;
   ringShare: number;
@@ -291,7 +293,7 @@ export function runBalance(style: BotStyle, seed: number | string, maxSec = 660,
     style, seed,
     result: sim.ended ?? 'timeout',
     endT: +sim.wave.t.toFixed(1),
-    levelAt, xpAt, hpAt, aliveAt, levelT, boss,
+    levelAt, xpAt, hpAt, aliveAt, levelT, boss, bossHpEnd: +sim.boss.hpFrac.toFixed(2),
     kills: sim.kills, rings: sim.rings, ringShare: +((ring?.frac ?? 0) + (fus?.frac ?? 0)).toFixed(3),
     dmgTaken: Math.round(sim.dmgTaken), healed: Math.round(sim.healed), hits: sim.hits, level: sim.level,
     picks: [...sim.upLv.entries()].map(([k, v]) => `${k}${v}`).concat(sim.weapons.map((w) => `${sim.cfg.content.weapons[w.idx].id}${w.level}`)),

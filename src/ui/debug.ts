@@ -96,7 +96,7 @@ export class DebugPanel {
     mk('Sıfırla', () => { sim.wave.t = 0; this.refresh(); }, rv);
 
     const rb = row('Boss');
-    sim.cfg.content.bosses.forEach((b, k) => mk(b.final ? 'Final boss' : 'Ara boss', () => { sim.debugSpawnBoss(k); this.refresh(); }, rb));
+    sim.cfg.content.bosses.forEach((b, k) => mk(b.name, () => { sim.debugSpawnBoss(k); this.refresh(); }, rb));
     mk('Can %50', () => sim.boss.debugHpFrac(0.5), rb);
     mk('Can %5', () => sim.boss.debugHpFrac(0.05), rb);
     mk('Boss\'u sil', () => { sim.boss.debugRemove(); this.refresh(); }, rb);

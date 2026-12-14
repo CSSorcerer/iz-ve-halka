@@ -160,6 +160,8 @@ export interface MapDef {
   /** Dalga karışımına eklenen ağırlıklar (ilk evre hariç her evreye; EnemyDef.id → ağırlık). */
   extraMix?: Readonly<Record<string, number>>;
   terrain?: TerrainDef;
+  /** Bu haritanın boss takvimi (BossDef.id; S29). Yoksa `mapOnly` olmayan bosslar. */
+  bosses?: readonly string[];
   unlock?: UnlockDef;
 }
 
@@ -401,17 +403,24 @@ export interface EliteDef {
 }
 
 /** Boss saldırı türleri: slam = oyuncunun konumuna uyarılı çarpma (count adet), nova = boss çevresinde uyarılı halka dalgası, summon = yardımcı düşman çağırır. */
-export const BOSS_ATTACK_KINDS = ['slam', 'nova', 'summon'] as const;
+/**
+ * slam/nova: dairesel bölge. summon: düşman çağırır.
+ * erase (S29 Silgi Kraliçe): oyuncunun üstünde daire; vurunca içindeki izi siler (en yeni noktaya kadar) ve hasar verir.
+ * mirror (S29 Ayna): oyuncunun son kapattığı halkanın şekli oyuncunun üstüne kopyalanır; vuruşta içindeyse hasar.
+ */
+export const BOSS_ATTACK_KINDS = ['slam', 'nova', 'summon', 'erase', 'mirror'] as const;
 export type BossAttackKind = (typeof BOSS_ATTACK_KINDS)[number];
 
 export interface BossAttackDef {
   kind: BossAttackKind;
   /** Uyarı süresi (sn): bölge görünür, bu sürede kaçılabilir. Adil olması için en az 1 sn. */
   warn: number;
-  /** slam: bölge sayısı (ilki oyuncunun üstünde, kalanı çevresinde) / summon: çağrılan düşman sayısı. */
+  /** slam/mirror: bölge sayısı (ilki oyuncunun üstünde, kalanı çevresinde) / summon: çağrılan düşman sayısı. */
   count?: number;
-  /** Bölge yarıçapı (slam, nova). */
+  /** Bölge yarıçapı (slam, nova, erase; mirror: oyuncu henüz halka kapatmadıysa kullanılan daire). */
   radius?: number;
+  /** mirror: kopyalanan halkanın ölçeği (varsayılan 1). */
+  scale?: number;
   /** summon: EnemyDef.id. */
   enemy?: string;
   /** slam/nova: oyuncuya vuruş hasarı (varsayılan slam 25, nova 30). */
@@ -425,6 +434,8 @@ export interface BossPhaseDef {
   speedMult: number;
   /** Saldırılar arası bekleme (sn). */
   gap: number;
+  /** Silgi halesi (S29): boss merkezinden bu yarıçaptaki iz noktaları sürekli silinir (0/yok = kapalı). */
+  eraseR?: number;
   attacks: readonly BossAttackDef[];
 }
 
@@ -457,6 +468,8 @@ export interface BossDef {
   shieldDur: number;
   armor?: number;
   resist?: Partial<Record<DamageType, number>>;
+  /** Yalnız `MapDef.bosses` listesinde adı geçen haritada çıkar (S29: haritaya özel bosslar). */
+  mapOnly?: boolean;
   phases: readonly BossPhaseDef[];
 }
 

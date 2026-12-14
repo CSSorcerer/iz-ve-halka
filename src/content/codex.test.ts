@@ -8,7 +8,7 @@ describe('S24 metinler ve kodeks', () => {
     const t = codexTargets();
     const total = CODEX_KINDS.reduce((n, k) => n + t[k].length, 0);
     expect(CODEX.length).toBe(total);
-    expect(t.enemy.length).toBe(17);
+    expect(t.enemy.length).toBe(18);
     expect(t.weapon.length).toBe(12);
   });
 

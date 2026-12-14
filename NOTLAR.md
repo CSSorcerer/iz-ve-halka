@@ -330,3 +330,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S28: "dört harita tamam")
 - `?map=lav-ovasi`, `?map=buz-golu`. Lav hasarı (7/sn) ve buz kayması (`accel 2,6`) uygun mu? Değerler `src/content/maps.ts`.
 - Sonraki: S29 (Sonnet / high): Bosslar Silgi Kraliçe, Ayna.
+
+## S29 (Bosslar: Silgi Kraliçe, Ayna)
+- Yapıldı: haritaya özel boss takvimi (`MapDef.bosses`, `BossDef.mapOnly`; listesi olmayan harita `mapOnly` olmayan bosslarla oynar, Gece Bozkırı değişmedi). **Silgi Kraliçe** (Sütunlar Tapınağı finali, dk 9; can 760, yavaş 44; halka ×2,5, diğer silahlar ×0,3): evreye göre 66/70/70 yarıçaplı **silgi halesi** çevresindeki izi sürekli siler (iz tek parça: silinen noktanın eskisi de gider), **erase** saldırısı oyuncunun üstüne uyarılı daire koyar, vurunca içindeki izi siler ve hasar verir; 2–3. evrede 3/4 Silgi çağırır. Halka ondan uzak ve geniş çizilmeli: gövdeye yapışık daire hiç kapanmaz. **Ayna** (Buz Gölü finali, dk 9; can 980): **mirror** saldırısı oyuncunun son kapattığı halkanın şeklini (en çok 48 köşe) oyuncunun üstüne (1–3 kopya, ölçek 1/0,9/0,85) uyarılı bölge olarak düşürür; içinde kalan vurulur. Halka kapatılmamışsa daire. 2–3. evrede **Yansıma** kırıkları çağırır (yeni düşman, yalnız boss çağırır).
+- Kod: `boss.ts` `ZONE_ERASE/ZONE_MIRROR`, bölgede poligon (`px/py/pn`), `eraseR`, `erased`, `plan` (haritanın takvimi). `BossAttackDef.scale`, `BossPhaseDef.eraseR`. Doğrulama: harita boss kimlikleri, aynı anda iki boss olmaz, mirror/erase/hale değerleri. Görünüm: hale dolgusu, silme bölgesinde çarpı, ayna poligonu ve içe küçülen kopya. Debug panelinde boss düğmeleri artık adlarıyla.
+- Bot: yeni bölgelerden kaçıyor (ayna poligonu çevreleyen daireyle), Silgi Kraliçe'de daireyi haleden 26 dışarıda çiziyor (izin taşıyabileceği turla sınırlı). `BalanceRun.bossHpEnd` eklendi.
+- Ölçüm (halkacı bot, ölümsüz, 680 sn, final boss bitişte kalan can): Bozkır (Kadim) 0,29 / yenildi / 0,99; Tapınak (Kraliçe) 0,74 / 0,10 / 0,97 (ilk değerlerle hep ~0,5+ kalıyordu → hız 64→44, can 950→760, diğer ×0,3, çağrı 5/6→3/4); Buz (Ayna) yenildi / 0,23 / 0,80. Bot final savaşlarında kalabalık geri dönünce zaten zorlanıyor (S14 notu); ölümsüz halka düellosu her iki bossu 2 dk içinde yeniyor (test). `BALANCE=1` geçiyor.
+- Test: 255 test geçiyor (+11 `bosses29.test.ts`), build temiz, Playwright'ta iki boss savaşı hatasız.
+- Eksik: boss müziği (S42), boss çizimleri (S38), ara bosslar ve Sonsuz Yılan S30.
+
+### KULLANICI ONAYI BEKLİYOR (S29: "her boss yenilebilir")
+- `?map=sutunlar-tapinagi&debug=1` → DBG → "Silgi Kraliçe"; `?map=buz-golu&debug=1` → "Ayna". Hale büyüklüğü ve ayna kopyası adil mi? Değerler `src/content/bosses.ts`.
+- Sonraki: S30 (Sonnet / high): Sonsuz Yılan ve haritaların ara bossları.

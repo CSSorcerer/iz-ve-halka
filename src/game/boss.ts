@@ -8,10 +8,15 @@
  */
 import type { Sim } from './sim';
 import type { BossAttackDef, BossDef } from '../content';
+import { pointInPoly } from './trail';
 
 /** Aynı anda en çok bölge (görünüm halka tamponu). */
 export const ZONE_SLOTS = 12;
-export const ZONE_SLAM = 1, ZONE_NOVA = 2, ZONE_SUMMON = 3;
+export const ZONE_SLAM = 1, ZONE_NOVA = 2, ZONE_SUMMON = 3, ZONE_ERASE = 4, ZONE_MIRROR = 5;
+/** Ayna bölgesinin en çok köşe sayısı (kopyalanan halka seyreltilir). */
+export const MIRROR_PTS = 48;
+/** Silgi halesi kaç tick'te bir izi tarar. */
+const AURA_EVERY = 4;
 /** Bölge vurduktan sonra görünür kalma süresi (tick). */
 export const ZONE_AFTER = 18;
 /** Saldırıdan sonra boss'un kıpırdamadan beklediği süre (sn). */
@@ -33,6 +38,10 @@ export interface BossZone {
   hit: boolean;
   /** Vuruş hasarı. */
   dmg: number;
+  /** ZONE_MIRROR: poligon köşeleri (dünya koordinatı); x/y/r çevreleyen daire (bot ve görünüm için). */
+  readonly px: Float32Array;
+  readonly py: Float32Array;
+  pn: number;
 }
 
 export class BossDirector {
@@ -59,6 +68,8 @@ export class BossDirector {
   fightT = 0;
   /** Bu boss'a karşı alınan vuruş (oyuncu bölgeye girdi). */
   hitsInFight = 0;
+  /** Silgi Kraliçe'nin (hale + silme bölgesi) sildiği iz noktası. */
+  erased = 0;
   private order: number[] = [];
   private next = 0;
   private warned = false;
@@ -67,12 +78,25 @@ export class BossDirector {
   private attackIdx = 0;
 
   constructor(private readonly sim: Sim) {
-    const bs = sim.cfg.content.bosses;
-    this.order = bs.map((_, k) => k).sort((a, b) => bs[a].at - bs[b].at);
-    for (let k = 0; k < ZONE_SLOTS; k++) this.zones.push({ kind: 0, x: 0, y: 0, r: 0, t0: 0, t1: 0, fired: false, hit: false, dmg: 0 });
+    const bs = sim.cfg.content.bosses, list = sim.map.bosses;
+    // Haritanın kendi takvimi (S29) ya da haritaya özel olmayan bosslar
+    const pick = list ? list.map((id) => bs.findIndex((b) => b.id === id)).filter((k) => k >= 0) : bs.map((_, k) => k).filter((k) => !bs[k].mapOnly);
+    this.order = pick.sort((a, b) => bs[a].at - bs[b].at);
+    for (let k = 0; k < ZONE_SLOTS; k++) {
+      this.zones.push({ kind: 0, x: 0, y: 0, r: 0, t0: 0, t1: 0, fired: false, hit: false, dmg: 0, px: new Float32Array(MIRROR_PTS), py: new Float32Array(MIRROR_PTS), pn: 0 });
+    }
   }
 
   get def(): BossDef | null { return this.active >= 0 ? this.sim.cfg.content.bosses[this.active] : null; }
+
+  /** Bu haritadaki boss takvimi (içerik sıraları, çıkış sırasıyla). */
+  get plan(): readonly number[] { return this.order; }
+
+  /** Aktif evrenin silgi halesi yarıçapı (0 = yok; dokunulmazlıkta da sürer). */
+  get eraseR(): number {
+    const b = this.def;
+    return b && this.index >= 0 ? b.phases[this.phase].eraseR ?? 0 : 0;
+  }
 
   /** Boss'un havuzdaki şu anki indeksi (yok ya da ölmüşse -1). */
   get index(): number { return this.active >= 0 ? this.sim.p.enemies.indexOf(this.handle) : -1; }
@@ -159,6 +183,8 @@ export class BossDirector {
       sim.burst(c.x[i], c.y[i], 24, b.color, 320, 0.7);
     }
     if (this.shield > 0) this.shield = Math.max(0, this.shield - dt);
+    const er = b.phases[this.phase].eraseR ?? 0;
+    if (er > 0 && sim.tick % AURA_EVERY === 0) this.eraseCircle(c.x[i], c.y[i], er);
     if (this.casting && sim.tick >= this.castEnd) { this.casting = false; this.nextAttack = sim.tick + Math.round(b.phases[this.phase].gap * 60); }
     if (!this.casting && this.shield <= 0 && sim.tick >= this.nextAttack) this.startAttack(i, b);
     this.moveMult = this.shield > 0 || this.casting ? 0 : 1;
@@ -188,6 +214,18 @@ export class BossDirector {
       }
     } else if (a.kind === 'nova') {
       put(ZONE_NOVA, c.x[i], c.y[i], a.radius ?? 190);
+    } else if (a.kind === 'erase') {
+      put(ZONE_ERASE, pl.x, pl.y, a.radius ?? 120);
+    } else if (a.kind === 'mirror') {
+      const n = a.count ?? 1;
+      for (let q = 0; q < n; q++) {
+        const z = this.freeZone();
+        if (!z) break;
+        let ox = pl.x, oy = pl.y;
+        if (q > 0) { const ang = sim.rng.angle(), d = sim.rng.range(140, 240); ox += Math.cos(ang) * d; oy += Math.sin(ang) * d; }
+        this.mirrorShape(z, ox, oy, a.scale ?? 1, a.radius ?? 110);
+        z.kind = ZONE_MIRROR; z.t0 = sim.tick; z.t1 = t1; z.fired = false; z.hit = false; z.dmg = dmg;
+      }
     } else {
       put(ZONE_SUMMON, c.x[i], c.y[i], c.r[i] + 40);
     }
@@ -198,6 +236,42 @@ export class BossDirector {
 
   private pendingSummon: BossAttackDef | null = null;
 
+  /**
+   * Ayna: oyuncunun son kapattığı halka (Trail.poly) ağırlık merkezi (ox, oy)'a taşınıp `scale` ile ölçeklenir,
+   * en çok MIRROR_PTS köşeye seyreltilir. Henüz halka yoksa `fallbackR` yarıçaplı düzgün çokgen.
+   */
+  private mirrorShape(z: BossZone, ox: number, oy: number, scale: number, fallbackR: number) {
+    const tr = this.sim.trail, n = tr.polyN;
+    let m = 0;
+    if (n >= 3) {
+      let cx = 0, cy = 0;
+      for (let k = 0; k < n; k++) { cx += tr.polyX[k]; cy += tr.polyY[k]; }
+      cx /= n; cy /= n;
+      const step = Math.max(1, n / MIRROR_PTS);
+      for (let f = 0; f < n && m < MIRROR_PTS; f += step, m++) {
+        const k = Math.floor(f);
+        z.px[m] = ox + (tr.polyX[k] - cx) * scale; z.py[m] = oy + (tr.polyY[k] - cy) * scale;
+      }
+    } else {
+      m = 16;
+      for (let k = 0; k < m; k++) { const a = (k / m) * Math.PI * 2; z.px[k] = ox + Math.cos(a) * fallbackR; z.py[k] = oy + Math.sin(a) * fallbackR; }
+    }
+    z.pn = m;
+    let r = 0;
+    for (let k = 0; k < m; k++) r = Math.max(r, Math.hypot(z.px[k] - ox, z.py[k] - oy));
+    z.x = ox; z.y = oy; z.r = r;
+  }
+
+  /** Çemberin içindeki en yeni iz noktasına kadar izi siler (iz tek parça çizgi: kesilen yerin eskisi de gider). */
+  private eraseCircle(x: number, y: number, r: number): number {
+    const tr = this.sim.trail, rr = r * r;
+    for (let p = tr.end - 1; p >= tr.start; p--) {
+      const dx = tr.x[p] - x, dy = tr.y[p] - y;
+      if (dx * dx + dy * dy < rr) { const n = tr.eraseUpTo(p); this.erased += n; return n; }
+    }
+    return 0;
+  }
+
   private updateZones() {
     const sim = this.sim, pl = sim.player;
     for (const z of this.zones) {
@@ -207,7 +281,9 @@ export class BossDirector {
         if (z.kind === ZONE_SUMMON) this.doSummon(z);
         else {
           const dx = pl.x - z.x, dy = pl.y - z.y;
-          if (dx * dx + dy * dy <= z.r * z.r && sim.hurtPlayer(z.dmg)) { z.hit = true; this.hitsInFight++; }
+          const inside = z.kind === ZONE_MIRROR ? pointInPoly(pl.x, pl.y, z.px, z.py, z.pn) : dx * dx + dy * dy <= z.r * z.r;
+          if (z.kind === ZONE_ERASE && this.eraseCircle(z.x, z.y, z.r) > 0) sim.burst(z.x, z.y, 10, 0xffffff, 200, 0.4);
+          if (inside && sim.hurtPlayer(z.dmg)) { z.hit = true; this.hitsInFight++; }
           sim.burst(z.x, z.y, z.kind === ZONE_NOVA ? 30 : 14, 0xff6b6b, z.kind === ZONE_NOVA ? 420 : 260, 0.5);
         }
       }

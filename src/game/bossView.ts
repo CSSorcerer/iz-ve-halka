@@ -3,11 +3,12 @@
  * Sim'i yalnızca okurlar. Bölgeler "tehlike" dilindedir: parlak, konturlu, kırmızı; oyuncu efektleri yarı saydam kalır.
  */
 import { Container, Graphics, Text } from 'pixi.js';
-import { ZONE_AFTER, ZONE_NOVA, ZONE_SLAM, ZONE_SLOTS, ZONE_SUMMON } from './boss';
+import { ZONE_AFTER, ZONE_ERASE, ZONE_MIRROR, ZONE_NOVA, ZONE_SLAM, ZONE_SLOTS, ZONE_SUMMON, type BossZone } from './boss';
 import type { Sim } from './sim';
 
 const ALERT_LIFE = 150; // tick (2,5 sn)
 const DANGER = 0xff3b3b;
+const ERASE = 0xe8e8ff, MIRROR = 0x9fd4ff;
 
 export class BossView {
   /** Dünya katmanı: bölgeler düşmanların altında, mühür boss'un üstünde. */
@@ -38,6 +39,23 @@ export class BossView {
     this.hud.addChild(this.bar, this.name, this.banner);
   }
 
+  /** Ayna bölgesi: kopyalanan halka poligonu; uyarıda dolgu koyulaşır, vuruşta flaş. */
+  private mirror(g: Graphics, z: BossZone, now: number, p: number) {
+    const pts: number[] = [];
+    for (let k = 0; k < z.pn; k++) pts.push(z.px[k], z.py[k]);
+    if (!z.fired || now < z.t1) {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.45);
+      g.poly(pts, true).fill({ color: MIRROR, alpha: 0.08 + 0.25 * p }).stroke({ width: 4, color: MIRROR, alpha: 0.7 + 0.3 * pulse });
+      // İçe doğru küçülen kopya: vuruşa kalan süre
+      const sp: number[] = [];
+      for (let k = 0; k < z.pn; k++) sp.push(z.x + (z.px[k] - z.x) * p, z.y + (z.py[k] - z.y) * p);
+      if (p > 0.05) g.poly(sp, true).stroke({ width: 2, color: 0xffffff, alpha: 0.5 });
+    } else {
+      const t = 1 - Math.min(1, (now - z.t1) / ZONE_AFTER);
+      g.poly(pts, true).fill({ color: z.hit ? 0xff2a2a : 0xffffff, alpha: 0.5 * t }).stroke({ width: 6 * t + 1, color: MIRROR, alpha: t });
+    }
+  }
+
   /** Ekran yerleşimi: can çubuğunun üst kenarı (güvenli alan dahil) ve ekran boyutu. */
   layout(w: number, h: number, top: number) { this.w = w; this.h = h; this.top = top; }
 
@@ -49,14 +67,19 @@ export class BossView {
       const z = bd.zones[k];
       if (!z.kind) continue;
       const total = Math.max(1, z.t1 - z.t0), p = Math.min(1, (now - z.t0) / total);
+      if (z.kind === ZONE_MIRROR) { this.mirror(g, z, now, p); continue; }
       if (!z.fired || now < z.t1) {
         // Uyarı: dolgu giderek koyulaşır, içte büyüyen halka vuruşa kalan süreyi gösterir, dış kontur sabit
-        const tint = z.kind === ZONE_SUMMON ? 0x5ee6a8 : DANGER;
+        const tint = z.kind === ZONE_SUMMON ? 0x5ee6a8 : z.kind === ZONE_ERASE ? ERASE : DANGER;
         const pulse = 0.5 + 0.5 * Math.sin(now * 0.45);
         g.circle(z.x, z.y, z.r).fill({ color: tint, alpha: 0.08 + 0.22 * p });
         g.circle(z.x, z.y, z.r * Math.max(0.05, p)).fill({ color: tint, alpha: 0.12 + 0.18 * p });
         g.circle(z.x, z.y, z.r).stroke({ width: 4, color: tint, alpha: 0.7 + 0.3 * pulse });
         if (z.kind === ZONE_SLAM) g.circle(z.x, z.y, 6).fill({ color: 0xffffff, alpha: 0.9 });
+        if (z.kind === ZONE_ERASE) { // silgi: çapraz çizgi (izin silineceğini anlatır)
+          const d = z.r * 0.4;
+          g.moveTo(z.x - d, z.y - d).lineTo(z.x + d, z.y + d).moveTo(z.x + d, z.y - d).lineTo(z.x - d, z.y + d).stroke({ width: 5, color: 0xffffff, alpha: 0.6 });
+        }
       } else {
         // Vuruş: kısa beyaz flaş, vurduysa kırmızı
         const t = 1 - Math.min(1, (now - z.t1) / ZONE_AFTER);
@@ -64,7 +87,14 @@ export class BossView {
           .stroke({ width: 6 * t + 1, color: z.kind === ZONE_NOVA ? 0xffb0b0 : 0xffffff, alpha: t });
       }
     }
-    // Mühür: boss'un çevresinde dönen kesikli halka. Halka dışı hasar azalırken soluk, dokunulmazken dolu.
+    // Silgi halesi: boss'un çevresinde izin silindiği alan
+    const er = bd.eraseR;
+    if (er > 0 && bd.index >= 0) {
+      const c = sim.p.enemies.c, j = bd.index;
+      const x = c.px[j] + (c.x[j] - c.px[j]) * alpha, y = c.py[j] + (c.y[j] - c.py[j]) * alpha;
+      g.circle(x, y, er).fill({ color: ERASE, alpha: 0.07 }).stroke({ width: 2, color: ERASE, alpha: 0.35 + 0.15 * Math.sin(now * 0.2) });
+    }
+        // Mühür: boss'un çevresinde dönen kesikli halka. Halka dışı hasar azalırken soluk, dokunulmazken dolu.
     const s = this.seal;
     s.clear();
     const i = bd.index, def = bd.def;

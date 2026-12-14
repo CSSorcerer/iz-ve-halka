@@ -24,8 +24,11 @@ export const CODEX: readonly CodexEntry[] = [
   { kind: 'enemy', id: 'bekci', lore: 'Tapınağın sütunları arasında yüzyıllardır bekler. Yaklaşanı asla affetmez.', tip: 'Uyuyan Bekçinin çevresindeki soluk çember uyanma sınırıdır.' },
   { kind: 'enemy', id: 'magma', lore: 'Lav ovasının sıcak kabuklu böceği. İçindeki ateş ölünce dışarı taşar.', tip: 'Magma Böceği ölünce turuncu bir çember belirir; hemen dışına çık.' },
   { kind: 'enemy', id: 'kayici', lore: 'Buz gölünün yüzeyinde doğdu, durmayı hiç öğrenmedi.', tip: 'Kayıcı keskin dönemez: son anda yana kaç, sonra arkasından halkala.' },
+  { kind: 'enemy', id: 'yansima', lore: 'Ayna\'nın her çatlağından bir kırık kopar ve sahibinin peşine düşer.', tip: 'Kırılgandır: tek halka hepsini temizler, ama hızlı gelirler.' },
   // ---- Bosslar ----
   { kind: 'boss', id: 'muhur_bekcisi', lore: 'Halkaların eski koruyucusu. Yalnızca çizilmiş bir mühür ona gerçekten dokunabilir.', tip: 'Silahlar ona az işler; asıl hasar halkadan gelir, gövdesinin yarısını içine al.' },
+  { kind: 'boss', id: 'silgi_kralice', lore: 'Tapınağın sütunları arasında izlerin unutulmasını bekleyen kraliçe. Yakınında hiçbir çizgi kalıcı değildir.', tip: 'Çevresindeki solgun hale izi siler: halkayı ondan uzak ve geniş çiz, silme dairesinden hemen çık.' },
+  { kind: 'boss', id: 'ayna', lore: 'Buz gölünün donmuş yüzü. Çizdiğin her halkayı ezberler ve sana geri yansıtır.', tip: 'Son halkanın şekli üstüne düşer: küçük ve dar halkalar çizersen kopyasından kaçmak kolaylaşır.' },
   { kind: 'boss', id: 'muhur_bekcisi_kadim', lore: 'Mühür Bekçisinin ilk ve en yaşlı biçimi. Her yenilgiden daha öfkeli döner.', tip: 'Evre geçişlerinde kısa bir kalkan açar; o anda halka çizmek boşa gider.' },
   // ---- Silahlar ----
   { kind: 'weapon', id: 'kivilcim', lore: 'Gezginin ilk silahı: parmak uçlarından sıçrayan küçük ışık taneleri.', tip: 'Keskin Göz ile kritikleri artır; son seviyede Yıldız Kıvılcımına evrilir.' },

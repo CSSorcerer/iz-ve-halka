@@ -34,4 +34,7 @@ export const ENEMIES: readonly EnemyDef[] = [
     ai: { blast: { r: 60, dmg: 7, delay: 0.8 } }, desc: 'Ölünce kısa bir uyarıdan sonra patlar; yakınından uzaklaş.' },
   { id: 'kayici', name: 'Buz Kayıcı', color: 0xa8f0ff, radius: 11, hp: 7, speedMin: 165, speedMax: 185, weight: 0, xp: 2, touch: 4, resist: { ice: 0.6, fire: -0.3 },
     ai: { drift: 1.6 }, desc: 'Buzda kayar; hızlıdır ama dönemez, savrulur.' },
+  // S29: Ayna'nın çağırdığı kırıklar (yalnız boss çağırır)
+  { id: 'yansima', name: 'Yansıma', color: 0xd8e8ff, radius: 12, hp: 6, speedMin: 150, speedMax: 170, weight: 0, xp: 1, touch: 4,
+    desc: 'Ayna\'dan kopan kırık; hızlı ve kırılgandır.' },
 ];

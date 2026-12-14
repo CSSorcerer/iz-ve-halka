@@ -108,7 +108,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Dalga yöneticisi: zaman çizelgesine göre düşman tipi, sayısı, formasyonu
 - [x] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar (S10 + S23)
 - [x] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**
-- [ ] Ara boss (dakika 5) ve final boss (dakika 9–10) (S12: Mühür Bekçisi dk 5'te, Kadim Mühür Bekçisi dk 9'da çıkıyor; haritaya özel bosslar S29/S30'da)
+- [ ] Ara boss (dakika 5) ve final boss (dakika 9–10) (S12: Mühür Bekçisi dk 5'te, Kadim Mühür Bekçisi dk 9'da çıkıyor; haritaya özel bosslar: S29 Tapınak/Buz finalleri, S30 kalanlar)
 - [x] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı (S11)
 - [ ] Sandıklar: elit düşmandan düşer, yükseltme verir
 - [x] Run sonu ekranı: hangi yetenek ne kadar hasar verdi, istatistikler (S13)
@@ -156,8 +156,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 
 ### Bosslar (her haritada 1 ara + 1 final)
 - [x] **Mühür Bekçisi**: sadece halkayla tam hasar alır (S12)
-- [ ] **Silgi Kraliçe**: arenadaki izleri siler
-- [ ] **Ayna**: senin izini taklit eder
+- [x] **Silgi Kraliçe**: arenadaki izleri siler (S29: Sütunlar Tapınağı finali; çevresinde silgi halesi, izi silen uyarılı bölge, Silgi çağırır)
+- [x] **Ayna**: senin izini taklit eder (S29: Buz Gölü finali; son halkanın şeklini oyuncunun üstüne uyarılı bölge olarak kopyalar, Yansıma kırıkları çağırır)
 - [ ] **Sonsuz Yılan**: ancak kendi etrafında halka çizilirse sersemler
 - [ ] Her boss: saldırı uyarısı, 2–3 faz, özel müzik (uyarı + faz sistemi S12'de hazır; müzik S42)
 

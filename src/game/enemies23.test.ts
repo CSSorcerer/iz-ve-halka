@@ -10,9 +10,9 @@ const at = (s: Sim, id: string, x: number, y: number) => { s.spawnEnemy(K(id), x
 const ix = (s: Sim, h: number) => s.p.enemies.indexOf(h);
 
 describe('S23 harita düşmanları ve elitler', () => {
-  it('16 adlı düşman (Parça hariç), her harita 3–4 özel düşman, içerik geçerli', () => {
+  it('16 adlı düşman (Parça ve boss kırığı Yansıma hariç), her harita 3–4 özel düşman, içerik geçerli', () => {
     expect(validateContent()).toEqual([]);
-    expect(CONTENT.enemies.filter((e) => e.id !== 'parca').length).toBe(16);
+    expect(CONTENT.enemies.filter((e) => e.id !== 'parca' && e.id !== 'yansima').length).toBe(16);
     const pools = CONTENT.maps.map((m) => m.enemies!);
     expect(pools.length).toBe(4);
     const ids = new Set(CONTENT.enemies.map((e) => e.id));
