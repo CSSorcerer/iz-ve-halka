@@ -461,3 +461,18 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S38: "tüm düşmanlar yeni görünümde")
 - `?rehber=1` sayfasında galeri; oyunda bir boss için `?debug=1` → DBG → boss düğmeleri. Siluetler telefonda ayırt ediliyor mu?
 - Sonraki: S39 (Sonnet / medium): harita zeminleri ve dekorlar.
+
+## S39 (Harita zeminleri ve dekorlar)
+- Yapıldı: 4 harita yeni görünümde. Her haritanın 512 birimlik dünya-sabit dekor döşemesi (bir kez dokuya çizilir, kesintisiz tekrar) ve ortam parçacıkları:
+  - Gece Bozkırı: çimen tutamları, uzak yıldızlar; ateş böcekleri (yanıp söner);
+  - Sütunlar Tapınağı: döşeme taşı çizgileri, çatlaklar, mühür kazıları (daire + üçgen); havada toz;
+  - Lav Ovası: dallanan koyu çatlak ağları + üstünde **yavaşça nefes alan** parlak çatlak katmanı (toplamalı karışım), kül; yükselen közler;
+  - Buz Gölü: köşeli buz çatlakları, kar tozu; yağan kar.
+- Dekor koyu ve düşük kontrastlı (zemin/dekor kontrastı 1,15–2,6, test), oyuncu ve düşmanların altında; ortam parçacıkları yalnız görsel (sim'e dokunmaz), efekt yoğunluğu ayarıyla azalır.
+- Kod: `game/mapArt.ts` (`drawDecor`, `decorPalette`, `AMBIENT`, `MapView`). main.ts zemine `mapView.under` ve `mapView.ambient` ekler.
+- Test: 330 test geçiyor (+3 `mapArt.test.ts`), build temiz, Playwright'ta 4 harita hatasız.
+- Not: ekranın ortasındaki turuncu "başlangıç halkası" (r 180) S03'ten kalma bir yön işareti; sanat yönünde rolü yok. Kaldırılmasını ya da soluklaştırılmasını S43'te öneriyorum.
+
+### KULLANICI ONAYI BEKLİYOR (S39: "4 harita yeni görünümde")
+- Her haritada biraz dolaş (`?map=sutunlar-tapinagi` vb.). Dekor dikkat dağıtıyor mu, yeterince görünüyor mu?
+- Sonraki: S40 (Sonnet / high): partikül sistemi ve shader efektleri (halka parlaması, donma, boşluk bükülmesi).

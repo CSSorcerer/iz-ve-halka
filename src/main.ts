@@ -8,6 +8,7 @@ import { FusionView } from './game/fusionView';
 import { CharView } from './game/charView';
 import { GhostView } from './game/ghostView';
 import { PlayerView } from './game/playerView';
+import { MapView } from './game/mapArt';
 import { ghostFromRun, ghostLife } from './game/ghost';
 import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
@@ -174,7 +175,8 @@ async function boot() {
   const charView = new CharView();
   const ghostView = new GhostView();
   const terrainView = new TerrainView();
-  world.addChild(grid, origin, terrainView.g, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
+  const mapView = new MapView(app.renderer, sim.map); // S39 harita dekoru
+  world.addChild(grid, mapView.under, origin, terrainView.g, mapView.ambient, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
   const xpBar = new Graphics();
@@ -349,6 +351,8 @@ async function boot() {
     grid.position.set(gx, gy);
     grid.width = gw + 64; grid.height = gh + 64;
     terrainView.sync(sim.terrain, gx, gy, gx + gw + 64, gy + gh + 64);
+    // S39 dekor ve ortam parçacıkları (görünen alan, gerçek zaman)
+    mapView.sync(cx - w / scale / 2 - 16, cy - h / scale / 2 - 16, cx + w / scale / 2 + 16, cy + h / scale / 2 + 16, performance.now() / 1000, view.fxDensity);
   };
 
   // Kayıt: sekme gizlenince/kapanınca yaz (telefonda en güvenilir an)
