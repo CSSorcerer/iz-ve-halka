@@ -15,8 +15,9 @@ import { DmgView } from './game/dmgView';
 import { ghostFromRun, ghostLife } from './game/ghost';
 import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
+import { devStatsVisible } from './core/devstats';
 import { Perf } from './core/perf';
-import { AutoQuality, resolveQuality, lowBattery, SAVER_LEVEL } from './core/quality';
+import { AutoQuality, resolveQuality, lowBattery, SAVER_LEVEL, startLevel } from './core/quality';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
 import { TimeScale } from './core/timescale';
@@ -330,7 +331,8 @@ async function boot() {
   const FX_DENSITY = [0.3, 0.65, 1];
   let minFrameMs = 0;
   // Otomatik kalite (S45): kare süresi tutmazsa çözünürlük → efekt → 30 FPS; düşük pilde 30 FPS
-  const autoQ = new AutoQuality();
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const autoQ = new AutoQuality(startLevel(window.devicePixelRatio || 1, nav.hardwareConcurrency, nav.deviceMemory));
   let qualityNow = { level: 0, res: 1, fx: 1, fps: 60 as 30 | 60 };
   const applyQuality = () => {
     const st = save.data.settings;
@@ -358,6 +360,7 @@ async function boot() {
     rings.showHint = st.ringHint;
     sim.setSimpleRing(st.simpleRing);
     applyQuality();
+    fps.visible = devStatsVisible(st.showFps, location.search);
     // Erişilebilirlik (S17)
     sim.elemColors = st.colorBlind ? sim.cfg.content.ring.elements.map((e) => e.cbColor) : null;
     view.colorBlind = rings.shapes = st.colorBlind;
@@ -493,7 +496,7 @@ async function boot() {
   let flashOn = false, shownHp = -2, chipDrawn = -1, xpDrawn = -1, joyDrawn = -1;
   const meter = new FpsMeter();
   const perf = new Perf(); // S44 çizim aşaması ölçümü
-  if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __perf: perf, __app: app }); // ölçüm betikleri için
+  if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __perf: perf, __app: app, __sim: sim, __time: time, __save: save }); // ölçüm betikleri için
   let simMs = 0, drawMs = 0, frame = 0;
   startLoop({
     update(dt) {
@@ -626,7 +629,7 @@ async function boot() {
       }
       perf.lap('arayüz');
       const f = meter.tick(performance.now());
-      if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
+      if (frame++ % 15 === 0 && fps.visible) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
         const fs = perf.frameStats();
         fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms\n` +

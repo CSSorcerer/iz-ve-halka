@@ -876,3 +876,23 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 
 ### KULLANICI ONAYI BEKLİYOR (S55)
 - Gerçek telefonda tek elle: duraklat düğmesine rahat ulaşılıyor mu, joystick ile çakışıyor mu? Kartlar alta yaslı hali rahat mı? Sol el modunu da dene.
+
+## S56 (Hata düzeltme ve cila turu)
+- **İstatistik yazısı gizlendi:** sol üstteki geliştirici yazısı (FPS, sim/çizim ms, düşman/mermi, dalga, seviye, tohum) artık varsayılan kapalı. Açmak için Ayarlar → "FPS göstergesi (geliştirici)" ya da `?debug=1`/`?debug=2` (`?debug=0` zorla kapatır). Yazı gizliyken metin de üretilmiyor (kare başına iş azalır) ve gizli yazıya çift dokunuşla hata paneli açılmaz. Ayar `settings.showFps` (eski kayıtta yok → kapalı). Mantık `core/devstats.ts`, test `core/devstats.test.ts`. Not: `?debug=1` hata panelini de kendiliğinden açar; yalnız yazıyı görmek için `?debug=2` kullan.
+- **Telefon boyutunda tam tur** (`scripts/telefon-tur.cjs`, `npm run build && npx vite preview --port 4173`, sonra `node scripts/telefon-tur.cjs dikey|yatay olum|zafer`): 390×844 ve 844×390, hızlı kip, 8x hız; 12–20 kart seçimi, ara boss, duraklatma/devam (sim duruyor, devamda zaman akıyor), kaydet → yeniden yükle → "Devam et" (seviye korunuyor), ölüm (`YENİLDİN`) ve zafer (`KAZANDIN`, boss `onDeath` ile öldürülerek) ekranları, panel taşması denetimi (üst kesilme/alt taşma). 4 senaryoda da konsol hatası ve taşma yok; **yeni hata bulunmadı**, bu yüzden düzeltme yok (mevcut 400+ test bu akışları zaten kilitliyor). Gözlem: duraklatma kart seçimi açıkken `P` ile açılabiliyor, panel kartların üstünde çıkıyor ve Devam'la kartlara dönülüyor; sorun değil. Pasif (hareketsiz) oyuncu ara boss'u öldüremez, final bekler; beklenen davranış.
+- Betik ölçüm/test için `?debug=` altında `window.__sim`, `__time`, `__save` de açıyor (yalnız `debug` parametresiyle).
+- **Telefon performansı** (`scripts/telefon-perf.cjs [kısma] [düşman]`; 390×844, DPR 3, 450 düşman + 200 mermi/sn, CPU 1x/4x kısma): ortam yazılım WebGL kullanıyor, bu yüzden **GPU/dolum süreleri gerçek telefonu temsil etmez**; JS aşamaları ~1 ms'in altında, kare süresini piksel dolumu belirliyor.
+  - Önce (rAF FPS, 1x / 4x / 6x): yüksek 16 / 12 / 11; otomatik 28 / 20 / 18 (20 sn sonra hâlâ 1,5x çözünürlükte); düşük 55 / 34 / 28; düşük+30 FPS 60 (yarım iş) / 54 / 33.
+  - Bulgu: 3x ekranlı telefonda "yüksek" 2x çözünürlük çiziyor (piksel ~4/9 fazla), otomatik kip kötü karelerde ilk ~30 sn'de üç basamak inebiliyordu.
+  - Değişiklik (`core/quality.ts`): (1) hedefin ≥1,8 katı yavaş pencere tek başına basamak düşürür (`AQ.severe`; hafif yavaşlık eski iki pencere kuralıyla); (2) `startLevel`: otomatik kipte başlangıç basamağı cihaza göre (DPR ≥3 ya da ≤4 çekirdek ya da ≤2 GB bellek → 1; ≤2 çekirdek ya da ≤1 GB → 2). Kullanıcı "Yüksek"i seçerse etkilenmez; kare rahatsa otomatik yukarı çıkar. Testler `core/quality.test.ts` (4 yeni).
+  - Sonra (1x / 4x): otomatik 35 / 27 FPS, çözünürlük 1,25x'e indi (önce 28 / 20). Düşük ve yüksek profiller aynı.
+  - Elenen fikirler: efekt yoğunluğunu daha erken kısmak (görsel kayıp fazla), 30 FPS'i daha erken devreye almak (ölçümde 60 FPS'e yaklaşan cihazları gereksiz yavaşlatır).
+
+### KULLANICI ONAYI BEKLİYOR (S56)
+- Gerçek telefonda (özellikle orta/düşük seviye Android): sol üstte yazı görünmüyor mu; Ayarlar'dan "FPS göstergesi" açınca çıkıyor mu?
+- Otomatik kalitede ilk 30 sn akıcı mı; başlangıçta çözünürlük düşüğü fark ediliyor mu (netlik)? "Yüksek" ile karşılaştır. Isınma ve pil tüketimi (20 dk run) denenmeli.
+- Dikey ve yatay tam run (kartlar, boss, duraklatma, kayıttan devam, ölüm/zafer ekranı) gerçek dokunmayla; ölçümler yazılım GPU'da alındı, gerçek FPS değerleri telefona ait değil.
+
+### S56 devir notu (ikinci tur)
+- `npm ci`, 405 test, `npm run build` temiz. `telefon-tur.cjs` (dikey/ölüm, yatay/zafer) yeniden koşuldu: konsol hatası/taşma yok, yeni hata bulunamadı; bu yüzden kod/test değişikliği yok.
+- "KULLANICI ONAYI BEKLİYOR (S56)" maddeleri gerçek telefon gerektirdiği için atlandı; açık kalıyor.

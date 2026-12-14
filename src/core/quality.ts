@@ -31,6 +31,8 @@ export const AQ = {
   cooldown: 3000,
   /** Pencere ortalaması hedefin bu katını aşarsa "yetişemedi". */
   slow: 1.2,
+  /** Pencere ortalaması hedefin bu katını aşarsa (çok yavaş) tek pencere yeter: kötü kareler 30 sn sürmesin. */
+  severe: 1.8,
   /** Arka arkaya bu kadar yetişemeyen pencere → bir basamak aşağı. */
   downAfter: 2,
   /** Arka arkaya bu kadar rahat pencere → bir basamak yukarı dene. */
@@ -75,7 +77,7 @@ export class AutoQuality {
     if (now - this.winStart < AQ.window || this.n < 10) return false;
     const avg = this.sum / this.n, work = this.work / this.n, target = 1000 / this.current.fps;
     this.winStart = now; this.sum = this.work = this.n = 0;
-    if (avg > target * AQ.slow) { this.slowWins++; this.easyWins = 0; } else if (avg < target * AQ.easy) { this.easyWins++; this.slowWins = 0; } else { this.slowWins = this.easyWins = 0; }
+    if (avg > target * AQ.slow) { this.slowWins += avg > target * AQ.severe ? AQ.downAfter : 1; this.easyWins = 0; } else if (avg < target * AQ.easy) { this.easyWins++; this.slowWins = 0; } else { this.slowWins = this.easyWins = 0; }
     if (this.slowWins >= AQ.downAfter && this.level < QUALITY_LEVELS.length - 1) return this.change(this.level + 1, now);
     if (this.easyWins >= AQ.upAfter && this.level > this.floor) {
       const up = this.level - 1;
@@ -92,6 +94,18 @@ export class AutoQuality {
     this.hold(now, AQ.cooldown);
     return true;
   }
+}
+
+/**
+ * Otomatik kipte başlangıç basamağı (cihaz ipuçlarıyla; ölçüm bunu zaten düzeltir, amaç ilk ~30 sn'lik kötü kareleri önlemek).
+ * 3x ekranlı telefon 2x çözünürlükte piksel yükünü ~2,2 kat artırır; az çekirdek/bellek zayıf cihaz demektir.
+ */
+export function startLevel(dpr: number, cores?: number, memoryGb?: number): number {
+  const weak = (cores !== undefined && cores <= 4) || (memoryGb !== undefined && memoryGb <= 2);
+  const veryWeak = (cores !== undefined && cores <= 2) || (memoryGb !== undefined && memoryGb <= 1);
+  if (veryWeak) return 2;
+  if (weak || dpr >= 3) return 1;
+  return 0;
 }
 
 /** Ayar + otomatik basamak → uygulanacak değerler. */

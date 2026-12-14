@@ -71,6 +71,7 @@ const TR = {
   'codex.new': 'Kodeks: {n} yeni girdi',
   'ghost.banner': 'YANKI\nÖnceki run seninle\n{weapon}',
   'ghost.next': 'Yankın sonraki run\'da seninle: {weapon} Sv {level}, {time}',
+  'settings.showFps': 'FPS göstergesi (geliştirici)',
   'settings.ghost': 'Yankı (önceki run\'ın hayaleti)',
   'souls.title': 'RUH AĞACI',
   'souls.have': 'Ruh: {n}',
