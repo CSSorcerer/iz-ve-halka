@@ -1,8 +1,9 @@
 // Görsel önce/sonra ekran görüntüsü (Playwright). Önce: npm run build && npx vite preview --port 4173
-// Kullanım: node scripts/gorsel-ekran.cjs <çıktı klasörü> [etiket=once] [haritalar=gece-bozkiri,...]
+// Kullanım: node scripts/gorsel-ekran.cjs <çıktı klasörü> [etiket=once] [haritalar=gece-bozkiri,...] [boss evresi: yok | 0 | 1 | 2]
+// Boss evresi verilirse haritanın ilk boss'u oyuncunun yakınına çıkarılır ve o evreye alınır (yalnız görüntü için, debug).
 // Her harita için 390×844 (dikey) ve 844×390 (yatay), DPR 2; sabit tohum, ~20 sn oyun (4x hız), oyuncu daire çizer, oyuncu sağa-aşağı yürür, sonra duraklatılır.
 const { chromium } = require('playwright');
-const [, , out = '.', tag = 'once', mapsArg] = process.argv;
+const [, , out = '.', tag = 'once', mapsArg, bossPhase] = process.argv;
 const maps = (mapsArg || 'gece-bozkiri,sutunlar-tapinagi,lav-ovasi,buz-golu').split(',');
 const sizes = { dikey: { width: 390, height: 844 }, yatay: { width: 844, height: 390 } };
 (async () => {
@@ -23,6 +24,16 @@ const sizes = { dikey: { width: 390, height: 844 }, yatay: { width: 844, height:
       await p.keyboard.up(k1); if (k2) await p.keyboard.up(k2);
     }
     await p.keyboard.down('d'); await p.waitForTimeout(250); await p.keyboard.up('d');
+    if (bossPhase !== undefined && bossPhase !== '') {
+      await p.evaluate((ph) => {
+        const s = __sim, k = s.cfg.content.bosses.findIndex((b) => s.map.bosses?.includes(b.id));
+        s.boss.spawn(Math.max(0, k));
+        const i = s.boss.index, c = s.p.enemies.c;
+        c.x[i] = c.px[i] = s.player.x + 170; c.y[i] = c.py[i] = s.player.y - 120;
+        s.boss.phase = Number(ph);
+      }, bossPhase);
+      await p.waitForTimeout(600);
+    }
     await p.evaluate(() => { __time.paused = true; });
     await p.waitForTimeout(300);
     const file = `${out}/${tag}-${map}-${ad}.png`;

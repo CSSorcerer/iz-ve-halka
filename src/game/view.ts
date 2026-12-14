@@ -13,7 +13,7 @@ import { DAMAGE_TYPES } from '../content';
 import { PAL, STATUS_TINTS, STATUS_TINTS_CB } from '../ui/theme';
 import { LOOK, lw } from './look';
 import { DECOR_BASE, DECOR_KINDS, DECOR_MAX, PILLAR_BASE, PILLAR_CELL, drawDecorObj, drawPillar, type DecorField } from './decorArt';
-import { FLY_H, LIFT, UPRIGHT_SY, bandSort, fogAlpha, screenAngle, shadowAll, standY } from './depth';
+import { FLY_H, LIFT, UPRIGHT_SY, bandSort, fogAlpha, shadowAll, standY } from './depth';
 
 /** RGB → Pixi parçacık rengi (BGR + alfa üst baytta). */
 function packColor(rgb: number, alpha: number): number {
@@ -91,6 +91,9 @@ export class SimView {
   /** S38 siluet atlası: tür kimliği → doku; `sim.table` sırasına ilk karede eşlenir. */
   private readonly art = new Map<string, Texture>();
   private kindTex: Texture[] = [];
+  /** Y3: boss evre 1 ve 2 gövdeleri (boss olmayanlarda taban doku). */
+  private kindTex1: Texture[] = [];
+  private kindTex2: Texture[] = [];
   private kindRot: Uint8Array = new Uint8Array(0);
   private tableRef: unknown = null;
 
@@ -98,7 +101,8 @@ export class SimView {
     // Siluet atlası (S38): her tür 64×64 hücrede, tek doku kaynağı → tek draw call
     const ids = ['?', ...CONTENT.enemies.map((e) => e.id), ...CONTENT.bosses.map((b) => b.id)];
     const decorIds = DECOR_KINDS.map((d) => `decor:${d}`);
-    ids.push(...decorIds);
+    const phaseIds = CONTENT.bosses.flatMap((b) => [`${b.id}@1`, `${b.id}@2`]); // Y3: evreye göre değişen boss gövdesi
+    ids.push(...decorIds, ...phaseIds);
     const CELL = 64, COLS = 8, rows = Math.ceil(ids.length / COLS);
     const ag = new Graphics().rect(0, 0, CELL * COLS, CELL * rows + PILLAR_CELL).fill({ color: PAL.outline, alpha: 0.001 });
     const pen = pixiPen(ag);
@@ -110,6 +114,7 @@ export class SimView {
         poly: (pts: number[], f: number, al?: number) => pen.poly(pts.map((v, q) => v + (q % 2 ? cy : cx)), f, al),
         line: (pts: number[], w: number, c: number, al?: number, cl?: boolean) => pen.line(pts.map((v, q) => v + (q % 2 ? cy : cx)), w, c, al, cl) };
       if (id.startsWith('decor:')) drawDecorObj(off, id.slice(6) as (typeof DECOR_KINDS)[number]); // Y2: dekor objeleri (nötr gri, tint ile boyanır)
+      else if (id.includes('@')) drawEnemy(off, id.split('@')[0], undefined, Number(id.split('@')[1]));
       else drawEnemy(off, id === '?' ? '' : id);
     });
     { // Y2: arazi sütunu: atlasın altındaki 128'lik hücre
@@ -161,6 +166,8 @@ export class SimView {
       if (this.tableRef !== enemies) { // tür → siluet eşlemesi
         this.tableRef = enemies;
         this.kindTex = enemies.map((d) => this.art.get((d as { id?: string }).id ?? '?') ?? this.art.get('?')!);
+        this.kindTex1 = enemies.map((d, q) => this.art.get(`${(d as { id?: string }).id}@1`) ?? this.kindTex[q]);
+        this.kindTex2 = enemies.map((d, q) => this.art.get(`${(d as { id?: string }).id}@2`) ?? this.kindTex[q]);
         this.kindRot = Uint8Array.from(enemies, (d) => (NO_ROTATE.has((d as { id?: string }).id ?? '') ? 0 : 1));
       }
       const pl = sim.player, bp = sim.boss.phase;
@@ -187,17 +194,23 @@ export class SimView {
         }
         const k = c.kind[i];
         const ex = c.px[i] + (c.x[i] - c.px[i]) * a, ey = ys[i];
+        // Y3: dolgun gövde dönmez (ışık hep üstten): yatay harekete (duruyorsa oyuncuya) göre aynalanır, hafif eğilir;
+        // yürürken küçük sekme. Elit %15 büyük görünür (sim yarıçapı aynı). Boss evreyle gövde değişir ve büyür.
+        const sz = c.r[i] * inv * (c.elite[i] && !c.boss[i] ? 1.15 : c.boss[i] ? 1 + 0.06 * Math.min(2, bp) : 1);
+        const vx = c.x[i] - c.px[i], vy = c.y[i] - c.py[i], moving = vx * vx + vy * vy > 0.04;
+        const bob = moving && !c.boss[i] ? Math.abs(Math.sin((sim.tick + i * 7) * 0.35)) * c.r[i] * 0.18 : 0;
         p.x = ex;
-        p.y = standY(ey, c.r[i] * LIFT);
-        p.scaleX = p.scaleY = c.r[i] * inv;
-        p.texture = this.kindTex[k];
-        if (this.kindRot[k]) { // hareket yönüne (duruyorsa oyuncuya) bakar; açı ekranda (eğik bakış)
-          const vx = c.x[i] - c.px[i], vy = c.y[i] - c.py[i];
-          p.rotation = vx * vx + vy * vy > 0.04 ? screenAngle(vx, vy) : screenAngle(pl.x - c.x[i], pl.y - c.y[i]);
-        } else p.rotation = c.boss[i] ? sim.tick * 0.004 * (1 + bp) : 0; // simetrik bosslar evreyle hızlanan yavaş dönüş
+        p.y = standY(ey, c.r[i] * LIFT + bob);
+        p.texture = c.boss[i] && bp >= 2 ? this.kindTex2[k] : c.boss[i] && bp >= 1 ? this.kindTex1[k] : this.kindTex[k];
+        if (this.kindRot[k]) {
+          const fx = moving ? vx : pl.x - c.x[i];
+          const face = fx < 0 ? -1 : 1, sp = moving ? Math.min(1, Math.hypot(vx, vy) / 3) : 0;
+          p.scaleX = sz * face; p.scaleY = sz;
+          p.rotation = face * sp * 0.12; // ileri eğilme
+        } else { p.scaleX = p.scaleY = sz; p.rotation = 0; }
         const s = sh[j];
         s.x = ex; s.y = ey;
-        s.scaleX = s.scaleY = all || c.elite[i] || c.boss[i] ? c.r[i] / 36 : 0;
+        s.scaleX = s.scaleY = all || c.elite[i] || c.boss[i] ? c.r[i] / (c.boss[i] ? 26 : 36) : 0; // boss: büyük gölge
         s.color = packColor(PAL.ink, 1);
         let col = enemies[k].color;
         if (c.boss[i] && bp > 0) col = mix(col, PAL.heat, Math.min(0.5, bp * 0.22)); // boss evreleri: renk ısınır

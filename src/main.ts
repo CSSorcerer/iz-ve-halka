@@ -129,7 +129,7 @@ async function boot() {
   // Y1: beden ve can çubuğu dik katta (eğik bakışta dik durur, yerden yüksekte); hale, halka göstergesi ve dalgalar yerde
   const playerStand = new Container();
   playerStand.scale.set(1, UPRIGHT_SY);
-  playerStand.position.set(0, -14 * UPRIGHT_SY);
+  playerStand.position.set(0, -18 * 1.2 * UPRIGHT_SY); // Y3: figürün ayakları (y +18, ölçek 1,2) gölgede
   playerStand.addChild(playerView.body, hpGfx);
   player.addChild(playerView.halo, playerView.fx, playerRing, playerStand);
   let shownColor = -1;

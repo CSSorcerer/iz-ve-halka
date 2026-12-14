@@ -1,6 +1,6 @@
 /**
  * Oyuncu çizimi ve animasyonları (S37). Sim'i yalnız okur.
- * - Yürüme: hareket yönüne döner, hızla öne doğru uzar ve hafif yassılaşır; dururken nefes alır.
+ * - Yürüme (Y3): dik figür sağa/sola bakar, ileri eğilir, adımla sekip basar; dururken nefes alır.
  * - Vurulma: beden kırmızılaşır, beyaz halka dışa açılır.  - Seviye: gök mavisi halka dalgası.
  * - Diriliş: altın halka dalgaları.  - Ölüm: büzülüp söner, parçalar dağılır (gerçek zamanla; sim durmuştur).
  * - Zafer: altın nabız.
@@ -17,6 +17,8 @@ import { LOOK, lw } from './look';
 export const HALO_R = 48;
 
 const HIT_TICKS = 24;
+/** Y3: dik figür ölçeği (eğik bakışta ufak kalmasın; çarpışma değişmez). */
+const FIG = 1.2;
 
 export class PlayerView {
   /** Döndürülen/ölçeklenen beden kabı (aksesuarlar dahil). */
@@ -65,9 +67,12 @@ export class PlayerView {
     if (sim.ended === 'dead') { const k = Math.min(1, (nowMs - this.endMs) / 900); scale = 1 - 0.85 * k; alpha = 1 - k; }
     const breathe = 1 + 0.035 * Math.sin(t * 3) * (1 - s);
     this.g.clear();
-    drawCharacter(this.pen, sim.char.id, sim.char.color, { dir: 0, speed: s, t, body: hit ? PAL.playerHurt : BODY, alpha });
-    this.body.rotation = this.dir;
-    this.body.scale.set(scale * breathe * (1 + 0.12 * s), scale * breathe * (1 - 0.07 * s));
+    // Y3: dik figür; yön yalnız sağ/sol (çizimde ayna), ileri eğilme + adım sekmesi + basışta hafif basıklık
+    drawCharacter(this.pen, sim.char.id, sim.char.color, { dir: this.dir, speed: s, t, body: hit ? PAL.playerHurt : BODY, alpha });
+    const gait = Math.abs(Math.sin(t * 12));
+    this.body.rotation = Math.cos(this.dir) * s * 0.1;
+    this.body.position.y = -gait * 2.5 * s;
+    this.body.scale.set(FIG * scale * breathe, FIG * scale * breathe * (1 - 0.05 * s * (1 - gait)));
 
     // Konum halesi: ölümde söner
     this.drawHalo(sim.char.color);

@@ -952,3 +952,19 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 - Dekor objeleri (kaya, kemik, kristal, ağaç, kırık sütun) sıklığı ve boyu uygun mu? Kemikler fazla dikkat çekiyor mu?
 - Run başında (harita yüklenirken) takılma oluyor mu? Doku üretimi telefonda birkaç yüz ms sürebilir.
 - Döşeme tekrarı (aynı desenin tekrar ettiği) fark ediliyor mu?
+
+## S60 (Y3: dolgun gövdeler)
+- **Düşmanlar** (`enemyArt.ts`): siluetler aynı, içi koyu dolgu yerine üstten ışıklı dolgu (`SHADE` alt/gövde/üst tonları, sol üst parlama), kontur tür renginde ve inceldi (3,5 → 2,6). Bölünen üç dolgun küre. Atlasa nötr gri, tür rengi tint.
+- **Dönme yok** (`view.ts`): ışık hep üstten kalsın diye gövde dönmez; yatay harekete (duruyorsa oyuncuya) göre aynalanır, hızla 0,12 rad ileri eğilir, yürürken r × 0,18 sekme. Simetrik türler (`NO_ROTATE`) aynalanmaz. Elit görünüşte %15 büyük (sim yarıçapı aynı).
+- **Boss**: atlasa her boss için evre 1 ve 2 gövdesi (`bossPhase`: parlayan çatlaklar, çekirdek, kopan kabuk); `sim.boss.phase`a göre doku seçilir, evreyle %6/%12 büyür; gölgesi büyük (r/26). Eski yavaş dönüş kaldırıldı.
+- **Oyuncu** (`charArt.ts` `drawCharacter`): yandan görünen dik figür: başlık (`CORE_R` beden rengi) + yüz boşluğunda karakter renginde parıltı (r 6) + cüppe (koyu astar, karakter rengi, arkaya savrulan etek) + adım atan ayaklar; aksesuarlar yan görünüşe taşındı (atkı, alev tacı, kristal asa, hız kopyaları, mühür, ikiz küre). Yön yalnız sağ/sol (`cos(dir)`). `PlayerView`: ileri eğilme, adım sekmesi, basışta basıklık, ölçek 1,2; ayaklar gölgede. Hayalet ve Çift Gölge bedeni aynı figür. Menü portresi yeni boya göre ölçeklendi.
+- Test: `charArt.test.ts` (Sürat Ruhu kopya filtresi yeni çizime göre; +3 test: ayna, dik duruş, adım), `enemyArt.test.ts` (+3 test: ışık sırası, üç tonun kullanımı, boss evreleri farklı ve hücreye sığar). 444 test geçiyor, build temiz.
+- `telefon-perf.cjs 1` (yazılım GPU): Y2 sonrası 18 / 41 / 60 / 60 → Y3 sonrası 18 / 45 / 60 / 60 FPS (fark gürültü sınırında; çizim maliyeti aynı: atlas tek doku).
+- Görüntü: 4 harita × dikey/yatay + Sütunlar Tapınağı boss (Silgi Kraliçe, 3. evre) önce/sonra; konsol hatası yok.
+- `scripts/gorsel-ekran.cjs` dördüncü argüman: boss evresi (0/1/2) → haritanın ilk boss'u oyuncunun yanına çıkarılır (debug, yalnız görüntü).
+
+### KULLANICI ONAYI BEKLİYOR (S60 / Y3)
+- Gerçek telefonda: düşmanlar dolgun hâlleriyle kalabalıkta hâlâ tür tür ayrılıyor mu? Tehlike ilk bakışta okunuyor mu (kontur inceldi)?
+- Düşmanların dönmeyip yalnız sağa/sola bakması doğal mı; okçu/koşucu gibi yönlü türlerde nereye gittikleri anlaşılıyor mu?
+- Oyuncu figürü (başlık + cüppe) yeterince büyük ve okunaklı mı? Karakterler aksesuarlarından ayırt ediliyor mu? Menüdeki portreler düzgün mü?
+- Boss evre değişiminde gövdenin çatlayıp parlaması fark ediliyor mu?

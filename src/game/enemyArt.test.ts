@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { drawEnemy, ENEMY_ART, ART_R, NO_ROTATE } from './enemyArt';
+import { drawEnemy, ENEMY_ART, ART_R, NO_ROTATE, SHADE } from './enemyArt';
 import type { Pen } from './charArt';
 import { CONTENT } from '../content';
 
@@ -37,5 +37,29 @@ describe('S38 düşman ve boss siluetleri', () => {
     const r = rec(); drawEnemy(r.pen, 'yok');
     expect(r.ops[0]).toBe(`c${ART_R.toFixed(1)}`);
     for (const id of NO_ROTATE) expect(ids, id).toContain(id);
+  });
+});
+
+describe('Y3 dolgun gövde ve boss evreleri', () => {
+  const ids = [...CONTENT.enemies.map((e) => e.id), ...CONTENT.bosses.map((b) => b.id)];
+  const fills = (id: string, ph = 0) => { const f: number[] = []; const pen: Pen = { circle: (_x, _y, _r, c) => { f.push(c); }, ring: () => {}, poly: (_p, c) => { f.push(c); }, line: () => {} }; drawEnemy(pen, id, ART_R, ph); return f; };
+  it('üstten ışık: alt kenar < gövde < üst ton (parlaklık sırası)', () => {
+    const l = (c: number) => ((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255);
+    expect(l(SHADE.low)).toBeLessThan(l(SHADE.mid));
+    expect(l(SHADE.mid)).toBeLessThan(l(SHADE.high));
+  });
+  it('her gövde dolgun: üç gölge tonunun hepsini kullanır (koyu iç dolgu değil)', () => {
+    for (const id of ids) {
+      const f = fills(id);
+      for (const t of [SHADE.low, SHADE.mid, SHADE.high]) expect(f, id).toContain(t);
+    }
+  });
+  it('boss gövdesi evreyle değişir ve hücreye sığar', () => {
+    for (const b of CONTENT.bosses) {
+      const s0 = JSON.stringify(fills(b.id, 0)), s1 = JSON.stringify(fills(b.id, 1)), s2 = JSON.stringify(fills(b.id, 2));
+      expect(new Set([s0, s1, s2]).size, b.id).toBe(3);
+      const r = rec(); drawEnemy(r.pen, b.id, ART_R, 2);
+      expect(Math.max(...r.pts.map((p) => p[0])), b.id).toBeLessThanOrEqual(32);
+    }
   });
 });

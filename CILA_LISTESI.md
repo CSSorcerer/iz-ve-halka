@@ -42,10 +42,10 @@ Her grup ayrı commit; bitince `[x]`, NOTLAR.md'ye not, `SANAT_YONU.md` ilgili b
 - [x] Arazi (lav/buz/sütun) yeni malzemeyle aynı dilde; okunabilirlik testi (düşman/mermi kontrastı) yeni zeminde de geçsin
 
 ### Y3. Dolgun gövdeler (S60) — `charArt.ts`, `enemyArt.ts`, `bossView.ts`
-- [ ] Kontur-çizim yerine dolgu + üstten ışık gölgelendirmesi (açık üst, koyu alt kenar, kenar ışığı/rim), atlasa bir kez çizilir; tür rengi korunur
-- [ ] Oyuncu karakterleri: belirgin silüet, pelerin/başlık/silah gibi kodla parçalar, yürüyüşte basit sekme (bob) ve eğilme
-- [ ] Düşmanlar: tür başına okunaklı gövde; tehlike hâlâ ilk bakışta okunsun (kırmızı-pembe kenar vurgusu korunur); elit büyük + hale
-- [ ] Boss: katmanlı, büyük, evreye göre değişen gövde; zemine düşen büyük gölge
+- [x] Kontur-çizim yerine dolgu + üstten ışık gölgelendirmesi (açık üst, koyu alt kenar, kenar ışığı/rim), atlasa bir kez çizilir; tür rengi korunur
+- [x] Oyuncu karakterleri: belirgin silüet, pelerin/başlık/silah gibi kodla parçalar, yürüyüşte basit sekme (bob) ve eğilme
+- [x] Düşmanlar: tür başına okunaklı gövde; tehlike hâlâ ilk bakışta okunsun (kırmızı-pembe kenar vurgusu korunur); elit büyük + hale
+- [x] Boss: katmanlı, büyük, evreye göre değişen gövde; zemine düşen büyük gölge
 
 ### Y4. Gösteriş: büyü ve ışık efektleri (S61) — `fxView.ts`, `ringView.ts`, `fusionView.ts`, `view.ts`
 - [ ] Gerçek bloom yalnız yüksek kademede (parlak katman düşük çözünürlüklü dokuya çizilip bulanıklaştırılır, toplamalı geri eklenir); diğer kademelerde mevcut sahte ışıma

@@ -95,20 +95,24 @@ Eski düz zeminden biraz açık ki gölgeler seçilsin.
 - Ortam parçacıkları (ateş böceği, toz, köz, kar) aynı kaldı.
 - Bütçe: zemin + dekor çizgileri tek dokuya pişirilir (ekranı kaplayan katman: zemin, leke, lavda parlama); leke katmanı düşük kademede yok. Doku üretimi run başında bir kez (~70–160 ms masaüstü).
 
-## 5. Şekil dili
+## 5. Şekil dili (Y3/S60: dolgun, dik gövdeler)
 
-| Varlık | Şekil | Çizgi | Not |
+Gövdeler artık kontur çizimi değil, **dolgu + üstten ışık**: koyu alt kenar, orta ton gövde, açık üst yüz, sol üstte küçük parlama.
+Hepsi eğik bakışın dik katında durur (§3b), gölgesi ayağında. Işık hep üstten olduğu için gövdeler **dönmez**: yatay harekete göre aynalanır, hızla ileri eğilir.
+
+| Varlık | Şekil | Çizim | Not |
 |---|---|---|---|
-| Oyuncu | **daire**, yumuşak, simetrik | 3 px element halkası (r 26), çekirdek r 14 | Yürürken hafif ileri eğim ve iz yönünde uzama (S37) |
-| İz | sürekli eğri | 5–6 px, yuvarlak uç, sonu incelir | Kapanmaya yakınken ipucu çizgisi kesikli |
-| Halka | dolgu + kontur | dolgu alfa 0,15–0,3, kontur 4 px | Kapanınca kısa beyaz parlama, sonra element rengi |
-| Sıradan düşman | **köşeli/sivri** (üçgen, karo, yıldız) | 2–3 px tür rengi kontur, koyu dolgu | Boyut ≈ tehlike; seçkin: altın taç kontur |
-| Boss | büyük, katmanlı, simetrik | kalın kontur + iç desen, evreye göre renk sıcaklaşır | Zayıf nokta/sersemlik görsel olarak işaretli |
-| Ödül | yuvarlak, parlak çekirdek | kontur yok, yumuşak hale | Taş: gök mavi küçük, büyük taş altın |
-| Mermi (düşman) | parlak çekirdek + koyu kenar | — | Oyuncu mermisinden her zaman daha konturlu |
+| Oyuncu | **başlıklı, cüppeli figür** (yandan) | beyaz-leylak başlık (`CORE_R`) + yüz boşluğunda karakter renginde parıltı + karakter renginde cüppe (koyu astar, arkaya savrulan etek) + adım atan ayaklar | Sağa/sola bakar; ileri eğilir, adımda sekip basar, dururken nefes alır; ölçek 1,2 (çarpışma aynı) |
+| Karakter farkı | aksesuar | Gezgin atkı, Kor Rahibe alev tacı, Buz Çizeri kristal asa + kıymıklar, Sürat Ruhu hız kopyaları + ok, Mühürcü başın arkasında dönen mühür, Çift Gölge ikiz küre (önden/arkadan geçer) + hilal | Renk körlüğünde de siluetten ayrılır |
+| İz / halka | sürekli eğri / dolgu + kontur | yere yatar (zemin katı) | Değişmedi (Y4 efektleri) |
+| Sıradan düşman | **köşeli/sivri siluet, dolgun** | nötr gri gölgelendirme, tür rengiyle boyanır; tür renginde kontur (en parlak kısım) | Yürürken küçük sekme; aynalanır; elit %15 büyük görünür + hale |
+| Boss | büyük, katmanlı | taban gövde + **evre katmanı**: 1. evre parlayan çatlak + ısınan çekirdek, 2. evre daha çok çatlak, kopan kabuk, parlak çekirdek; evreyle %6/%12 büyür, renk ısınır | Zemine büyük gölge; mühür halkası yerde |
+| Dekor | kaya, kırık sütun, kemik, kristal, ağaç, arazi sütunu | aynı ışık dili, sönük harita tonu | §4.3 |
+| Ödül | yuvarlak, parlak çekirdek | kontur yok, yumuşak hale | Taş yerden 5–7 birim süzülür |
+| Mermi (düşman) | parlak çekirdek + koyu kenar, sivri yıldız | — | Oyuncu mermisinden her zaman daha konturlu |
 | Mermi (oyuncu) | yarı saydam, hasar türü rengi | — | Kalabalıkta toplu alfa |
 
-Siluet testi: her düşman türü tek renk siluet olarak ekranda ayırt edilebilir (S38 kabul ölçütü).
+Siluet testi: her düşman türü tek renk siluet olarak ayırt edilebilir (S38 testi sürüyor); her gövde üç ışık tonunu da kullanır, boss'un üç evresi farklıdır (Y3 testi).
 
 ## 6. Hareket ve animasyon
 
