@@ -22,6 +22,7 @@ import { takeSnapshot, restoreSnapshot } from './game/snapshot';
 import { validateContent, CONTENT } from './content';
 import { selectedCharacter, recordUnlocks, selectedMap, recordMapUnlocks } from './game/unlocks';
 import { treeConfig, awardSouls } from './game/soulTree';
+import { codexSeen, recordSeen, checkAchievements, claimDailyMult, recordDaily, dailyKey, dailySetup, type DailySetup } from './game/meta34';
 import { t } from './content/strings';
 import { Tutorial } from './game/tutorial';
 import { TutorialUi } from './ui/tutorial';
@@ -86,8 +87,10 @@ async function boot() {
   // Ana menü: Oyna'ya basılana kadar oyun kurulmaz. Ayarlar kalıcıdır, değişince `applySettings` çalışır.
   let applySettings = () => {};
   let menuPlay: () => void = () => {};
+  let dailyRun: DailySetup | null = new URLSearchParams(location.search).get('daily') === '1' ? dailySetup(CONTENT, dailyKey()) : null; // S34
   const menu = new MenuUi(() => save.data, {
     onPlay: () => menuPlay(),
+    onDaily: () => { dailyRun = dailySetup(CONTENT, dailyKey()); menuPlay(); },
     onSettingsChanged: () => { save.save(); applySettings(); },
     onResetSave: () => { save.reset(); save.save(); applySettings(); },
   });
@@ -103,10 +106,22 @@ async function boot() {
       : treeConfig(CONTENT, save.data)),
     character: charParam ?? selectedCharacter(CONTENT.characters, save.data).id,
     seal: Math.min(save.data.seal, save.data.meta.sealMax),
-    map: new URLSearchParams(location.search).get('map') ?? selectedMap(CONTENT.maps, save.data).id };
+    map: new URLSearchParams(location.search).get('map') ?? selectedMap(CONTENT.maps, save.data).id,
+    // Günlük mücadele (S34): tohum, karakter, harita ve kural tarihten; mühürsüz
+    ...(dailyRun ? { seed: dailyRun.seed, character: dailyRun.character, map: dailyRun.map, rule: dailyRun.rule, seal: 0, daily: dailyRun.key } : {}) };
+  // Kodeks ve başarımlar (S34): run bitince ya da bırakılınca; notları döndürür
+  const metaNotes = (s: Sim) => {
+    const fresh = recordSeen(save.data, codexSeen(s));
+    const achs = s.cfg.mortal ? checkAchievements(CONTENT, s, save.data) : [];
+    return [...(fresh > 0 ? [t('codex.new', { n: fresh })] : []), ...achs.map((a) => t('ach.got', { name: a.name, n: a.souls }))];
+  };
   // Koşu arayüzü (duraklatma, kayıtlı run sorusu, run sonu)
   const restart = () => {
-    if (simRef && !simRef.ended && simRef.cfg.mortal && simRef.tick > 0) awardSouls(simRef, save.data); // bırakılan run da ruh verir (S32)
+    if (simRef && !simRef.ended && simRef.cfg.mortal && simRef.tick > 0) {
+      awardSouls(simRef, save.data, claimDailyMult(simRef, save.data)); // bırakılan run da ruh verir (S32)
+      recordDaily(simRef, save.data);
+    }
+    if (simRef && !simRef.ended) metaNotes(simRef);
     save.data.run = null; save.save();
     const u = new URL(location.href); u.searchParams.delete('seed');
     location.assign(u.toString());
@@ -127,7 +142,7 @@ async function boot() {
   // Run kuralı kartı (S33): menüden başlayan yeni ölümlü run'da, eğitimden sonra. Seçenekler oyun tohumundan bağımsız.
   const ruleParam = new URLSearchParams(location.search).get('rule');
   if (ruleParam) (simCfg as { rule?: string }).rule = ruleParam;
-  else if (!resumed && !skipMenu && simCfg.mortal && simCfg.cards && save.data.tutorialDone) {
+  else if (!resumed && !dailyRun && !skipMenu && simCfg.mortal && simCfg.cards && save.data.tutorialDone) {
     const pool = [...CONTENT.runRules];
     for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
     (simCfg as { rule?: string }).rule = await runUi.chooseRule(pool.slice(0, 3));
@@ -321,6 +336,7 @@ async function boot() {
   const flushStats = () => { save.data.stats.kills += sim.kills - savedKills; savedKills = sim.kills; };
   const hideSave = () => {
     flushStats();
+    recordSeen(save.data, codexSeen(sim)); // kodeks (S34)
     if (!sim.ended) {
       runUi.openPause(); // sekmeden çıkınca otomatik duraklat
       if (sim.cfg.mortal) save.data.run = takeSnapshot(sim); // tarayıcı sekmeyi öldürürse kaldığı yerden devam
@@ -339,13 +355,16 @@ async function boot() {
     st.bestTime = Math.max(st.bestTime, sim.time);
     const fresh = recordUnlocks(CONTENT.characters, save.data);
     const freshMaps = recordMapUnlocks(CONTENT.maps, save.data);
-    const souls = sim.cfg.mortal ? awardSouls(sim, save.data) : 0; // Ruh (S32); ölümsüz denemede yok
+    const souls = sim.cfg.mortal ? awardSouls(sim, save.data, claimDailyMult(sim, save.data)) : 0; // Ruh (S32); ölümsüz denemede yok; günlükte ×1,5 (S34)
+    const dailyBest = sim.cfg.mortal && recordDaily(sim, save.data);
+    const meta = metaNotes(sim);
     const seal = sim.cfg.seal ?? 0, sealUp = sim.ended === 'won' && sim.cfg.mortal && seal + 1 > save.data.meta.sealMax && seal < CONTENT.seals.length;
     if (sealUp) save.data.meta.sealMax = seal + 1; // S33: zafer bir sonraki mührü açar
     save.data.run = null; save.save();
     if (save.data.settings.vibration) try { navigator.vibrate?.(sim.ended === 'won' ? [40, 40, 40, 40, 120] : [200]); } catch { /* destek yok */ }
     const notes = [...(souls > 0 ? [t('souls.gained', { n: souls, total: save.data.meta.souls })] : []),
       ...(sealUp ? [t('seal.newUnlock', { n: seal + 1 })] : []),
+      ...(dailyBest ? [t('daily.newBest', { best: `${Math.floor(sim.time / 60)}:${String(Math.floor(sim.time % 60)).padStart(2, '0')}` })] : []), ...meta,
       ...fresh.map((ch) => t('chars.newUnlock', { name: ch.name })), ...freshMaps.map((m) => t('maps.newUnlock', { name: m.name }))];
     setTimeout(() => runUi.showEnd(sim, restart, notes), sim.ended === 'dead' ? 900 : 1400);
   };

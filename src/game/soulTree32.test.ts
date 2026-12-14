@@ -31,7 +31,7 @@ describe('S32 Ruh Ağacı: kayıt ve satın alma', () => {
   it('eski kayıt (ağaçsız) yükseltilir; bozuk alanlar düzelir', () => {
     const old = { version: SAVE_VERSION, meta: { souls: 12, unlocked: ['char:korrahibe'] }, settings: {}, stats: {} };
     const u = upgrade(old)!;
-    expect(u.meta).toEqual({ souls: 12, unlocked: ['char:korrahibe'], tree: [], elem: '', soulsEarned: 0, sealMax: 0 });
+    expect(u.meta).toEqual({ souls: 12, unlocked: ['char:korrahibe'], tree: [], elem: '', soulsEarned: 0, sealMax: 0, seen: [], ach: [] });
     const bad = upgrade({ version: SAVE_VERSION, meta: { souls: -5, tree: ['h_keskin1', 3, 'h_keskin1'], elem: 7 } })!;
     expect(bad.meta.souls).toBe(0);
     expect(bad.meta.tree).toEqual(['h_keskin1']);

@@ -177,9 +177,9 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Ruh Ağacı: ~40 düğüm, sıfırlanabilir (S31 tasarım, S32 menü paneli + koşuya uygulama + run sonu ruh)
 - [x] **Mühür seviyeleri** (zorluk 1–10): her seviye yeni bir kural (S33: `content/runRules.ts` SEALS, menüde Mühür paneli, zaferle sonraki seviye açılır)
 - [x] **Run kuralı kartları**: her run başında 1 rastgele kural (S33: 8 kural, menüden başlayan ölümlü run başında 3 kuraldan seçim, `?rule=`)
-- [ ] **Günlük mücadele**: her gün aynı seed, kendi rekorunu kırmaya çalış
-- [ ] Başarımlar (oyun içi liste)
-- [ ] Kodeks: düşman, silah ve evrim ansiklopedisi (S24: tüm metinler `content/codex.ts`; arayüz S34)
+- [x] **Günlük mücadele**: her gün aynı seed, kendi rekorunu kır (S34: tarihten tohum, karakter, harita, kural; günün ilk run'ı ruh ×1,5; `?daily=1`)
+- [x] Başarımlar (oyun içi liste) (S34: 23 başarım, `content/achievements.ts`, her biri 10–50 ruh)
+- [x] Kodeks: düşman, silah ve evrim ansiklopedisi (S24 metinler; S34 arayüz: karşılaşılan girdi açılır, 56 girdi)
 - [ ] **Yankı sistemi**: önceki run'ın build'i sonraki run'da hayalet müttefik
 
 ---

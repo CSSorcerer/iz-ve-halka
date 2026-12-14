@@ -58,9 +58,9 @@ export function runSouls(sim: Sim): number {
     seal: sim.cfg.seal ?? 0, bonus: sim.perks.soul + sim.run.soul });
 }
 
-/** Ruhu kayda yazar; eklenen miktarı döndürür. */
-export function awardSouls(sim: Sim, d: SaveData): number {
-  const n = runSouls(sim);
+/** Ruhu kayda yazar; eklenen miktarı döndürür. `mult`: günlük mücadele çarpanı (S34). */
+export function awardSouls(sim: Sim, d: SaveData, mult = 1): number {
+  const n = Math.round(runSouls(sim) * mult);
   d.meta.souls += n;
   d.meta.soulsEarned += n;
   return n;

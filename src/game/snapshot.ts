@@ -23,6 +23,8 @@ export interface RunSnapshot {
   tree?: string[]; locked?: string[]; elem?: string; revives?: number; startCards?: number;
   /** S33 mühür seviyesi ve run kuralı. */
   seal?: number; rule?: string;
+  /** S34 günlük mücadele anahtarı ve kodeks karşılaşmaları. */
+  daily?: string; seen?: string[];
   rng: RngState;
   tick: number;
   x: number; y: number;
@@ -53,7 +55,8 @@ export function takeSnapshot(sim: Sim): RunSnapshot {
     seed: sim.cfg.seed,
     character: sim.char.id, map: sim.map.id, chests: sim.chestCards,
     tree: [...(sim.cfg.tree ?? [])], locked: [...(sim.cfg.locked ?? [])], elem: sim.cfg.elem, revives: sim.revivesLeft, startCards: sim.startCards,
-    seal: sim.cfg.seal ?? 0, rule: sim.cfg.rule,
+    seal: sim.cfg.seal ?? 0, rule: sim.cfg.rule, daily: sim.cfg.daily,
+    seen: [...sim.seenIds, ...[...sim.seenKinds].flatMap((v, k) => (v ? [`#${k}`] : []))],
     rng: sim.rng.getState(),
     tick: sim.tick,
     x: sim.player.x, y: sim.player.y,
@@ -86,7 +89,8 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
       map: typeof s.map === 'string' ? s.map : 'gece-bozkiri',
       tree: Array.isArray(s.tree) ? s.tree : cfg.tree, locked: Array.isArray(s.locked) ? s.locked : cfg.locked,
       elem: typeof s.elem === 'string' ? s.elem : cfg.elem,
-      seal: typeof s.seal === 'number' ? s.seal : cfg.seal, rule: typeof s.rule === 'string' ? s.rule : cfg.rule });
+      seal: typeof s.seal === 'number' ? s.seal : cfg.seal, rule: typeof s.rule === 'string' ? s.rule : cfg.rule,
+      daily: typeof s.daily === 'string' ? s.daily : undefined });
     const ct = sim.cfg.content;
     sim.rng.setState(s.rng);
     sim.tick = Math.max(0, num(s.tick));
@@ -117,6 +121,10 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
     sim.dmgTaken = num(s.dmgTaken); sim.hits = num(s.hits);
     sim.wave.t = Math.max(0, num(s.waveT)); sim.wave.formations = num(s.formations); sim.wave.elites = num(s.elites);
     sim.boss.loadState(s.boss);
+    for (const k of Array.isArray(s.seen) ? s.seen : []) {
+      if (typeof k !== 'string') continue;
+      if (k[0] === '#') { const i = Number(k.slice(1)); if (i >= 0 && i < sim.seenKinds.length) sim.seenKinds[i] = 1; } else sim.seenIds.add(k);
+    }
     sim.iframes = RESUME_IFRAMES;
     return sim;
   } catch { return null; }

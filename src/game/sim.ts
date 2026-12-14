@@ -136,6 +136,8 @@ export interface SimConfig {
   /** Mühür seviyesi 0–10 (S33; kurallar birikir) ve run kuralı kartı (RunRuleDef.id). */
   seal?: number;
   rule?: string;
+  /** Günlük mücadele anahtarı (S34, `YYYY-AA-GG`); yoksa normal run. */
+  daily?: string;
 }
 
 export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, character: 'gezgin', map: 'gece-bozkiri', waves: false, cards: false, mortal: false };
@@ -183,6 +185,9 @@ export class Sim {
   picks = 0;
   /** Evrim sayısı, son evrimin tick'i ve adı (S21, duyuru). */
   evolutions = 0;
+  /** Kodeks (S34): bu run'da görülen düşman/boss türleri (tablo sırası) ve alınan silah/evrim id'leri. Simülasyonu etkilemez. */
+  seenKinds!: Uint8Array;
+  readonly seenIds = new Set<string>();
   evolvedTick = -1e9;
   evolvedName = '';
   private readonly cardRng: Rng;
@@ -327,6 +332,7 @@ export class Sim {
     const ct = this.cfg.content, nt = DAMAGE_TYPES.length;
     const defs = [...ct.enemies, ...ct.bosses.map((b) => ({ ...b, speedMin: b.speed, speedMax: b.speed }))];
     this.table = defs;
+    this.seenKinds = new Uint8Array(defs.length);
     this.ai = new EnemyAi(this);
     this.resist = new Float32Array(defs.length * nt);
     this.armor = Float32Array.from(defs, (d) => ('armor' in d ? d.armor : 0) ?? 0);
@@ -496,6 +502,7 @@ export class Sim {
     const have = this.weapons.find((s) => s.idx === idx);
     if (have) { have.level = Math.min(have.level + 1, this.cfg.content.weapons[idx].maxLevel); return true; }
     this.weapons.push({ idx, level: 1, cd: 0.3 });
+    this.seenIds.add(`weapon:${id}`);
     return true;
   }
 
@@ -574,6 +581,7 @@ export class Sim {
     slot.idx = ct.weapons.findIndex((w) => w.id === ev.into);
     slot.level = 1; slot.cd = 0.3;
     this.evolutions++;
+    this.seenIds.add(`evolution:${evoId}`);
     this.evolvedTick = this.tick; this.evolvedName = ev.name;
     this.burst(this.player.x, this.player.y, 40, 0xffd34d, 420, 0.9);
     return true;
@@ -703,6 +711,7 @@ export class Sim {
   private initEnemy(i: number, kind: number, hpMult = 1) {
     const c = this.p.enemies.c, d = this.table[kind];
     c.kind[i] = kind;
+    this.seenKinds[kind] = 1;
     c.elite[i] = 0;
     c.boss[i] = 0;
     c.xp[i] = d.xp ?? 1;

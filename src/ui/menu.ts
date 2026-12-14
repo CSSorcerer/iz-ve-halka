@@ -7,7 +7,8 @@ import type { SaveData } from '../core/save';
 import { CONTENT } from '../content';
 import { isCharacterUnlocked, selectedCharacter, unlockProgress, isMapUnlocked, selectedMap, progressOf } from '../game/unlocks';
 import { buyNode, nodeState, perkOf, resetTree, spentSouls } from '../game/soulTree';
-import { SOUL_BRANCHES } from '../content';
+import { SOUL_BRANCHES, CODEX_KINDS } from '../content';
+import { achProgress, dailyKey, dailySetup, isSeen } from '../game/meta34';
 
 const CSS = `
 .mn{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
@@ -51,6 +52,13 @@ const CSS = `
 .mn .nd.open{border-color:#ffd27a}
 .mn .nd.poor{opacity:.7}
 .mn .nd.locked{opacity:.4}
+.mn .cx{display:flex;flex-direction:column;gap:3px;text-align:left;font-size:13px;padding:10px 12px;border-radius:12px;background:#221d44;border:2px solid #3a3370}
+.mn .cx b{font-size:16px}
+.mn .cx .lo{color:#d8d2f0;font-style:italic}
+.mn .cx .tp{color:#ffd27a}
+.mn .cx.unk{opacity:.5}
+.mn .day{display:flex;flex-direction:column;gap:6px;width:min(420px,100%);text-align:center;font-size:16px}
+.mn .day b{font-size:20px;color:#ffd27a}
 .mn .tier{display:inline-block;min-width:18px;font-size:11px;color:#b9b1d8;margin-right:4px}
 `;
 
@@ -58,6 +66,8 @@ type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing' | 'colorBlind' 
 
 export interface MenuHooks {
   onPlay(): void;
+  /** Günlük mücadeleyi başlat (S34). */
+  onDaily(): void;
   onSettingsChanged(): void;
   onResetSave(): void;
 }
@@ -71,7 +81,11 @@ export class MenuUi {
   private readonly maps: HTMLDivElement;
   private readonly tree: HTMLDivElement;
   private readonly seals: HTMLDivElement;
+  private readonly daily: HTMLDivElement;
+  private readonly ach: HTMLDivElement;
+  private readonly codex: HTMLDivElement;
   private sealBtn!: HTMLButtonElement;
+  private dailyBtn!: HTMLButtonElement;
   private charLine!: HTMLDivElement;
   private readonly setBody: HTMLDivElement;
   private back: () => void = () => {};
@@ -94,6 +108,9 @@ export class MenuUi {
     this.maps = panel();
     this.tree = panel();
     this.seals = panel();
+    this.daily = panel();
+    this.ach = panel();
+    this.codex = panel();
     this.setBody = document.createElement('div');
     this.buildMain();
     this.buildSettings();
@@ -113,6 +130,7 @@ export class MenuUi {
     const bs = document.createElement('div');
     bs.className = 'btns';
     this.btn(bs, 'menu.play', () => { this.main.classList.remove('open'); this.hooks.onPlay(); }, 'main');
+    this.dailyBtn = this.btn(bs, 'daily.menu', () => this.openDaily());
     this.charLine = document.createElement('div');
     this.charLine.className = 'sub';
     bs.appendChild(this.charLine);
@@ -120,9 +138,8 @@ export class MenuUi {
     this.btn(bs, 'menu.maps', () => this.openMaps());
     this.sealBtn = this.btn(bs, 'menu.maps', () => this.openSeals());
     this.btn(bs, 'menu.souls', () => this.openTree());
-    const cb = this.btn(bs, 'menu.codex', () => {});
-    cb.disabled = true;
-    cb.title = t('menu.soon');
+    this.btn(bs, 'ach.menu', () => this.openAch());
+    this.btn(bs, 'menu.codex', () => this.openCodex());
     this.btn(bs, 'menu.settings', () => this.openSettings(() => this.openMain()));
     this.main.appendChild(bs);
     this.statLine = document.createElement('div');
@@ -149,6 +166,10 @@ export class MenuUi {
     this.maps.classList.remove('open');
     this.tree.classList.remove('open');
     this.seals.classList.remove('open');
+    this.daily.classList.remove('open');
+    this.ach.classList.remove('open');
+    this.codex.classList.remove('open');
+    this.dailyBtn.style.display = d.tutorialDone ? '' : 'none'; // eğitimden sonra açılır
     this.sealBtn.textContent = t('seal.menu', { n: d.seal > 0 ? d.seal : t('seal.none') });
     this.sealBtn.style.display = d.meta.sealMax > 0 ? '' : 'none'; // ilk zafere kadar gizli
     this.main.classList.add('open');
@@ -190,7 +211,111 @@ export class MenuUi {
     p.appendChild(bs);
   }
 
-  get isOpen() { return [this.main, this.settings, this.chars, this.maps, this.tree, this.seals].some((p) => p.classList.contains('open')); }
+  /** Günlük mücadele (S34): günün kurulumu, rekor ve bonus durumu. */
+  openDaily() {
+    this.main.classList.remove('open');
+    const d = this.data(), p = this.daily, key = dailyKey(), ds = dailySetup(CONTENT, key);
+    const today = d.daily.key === key ? d.daily : { best: 0, bonus: false, runs: 0 };
+    p.innerHTML = `<h2>${t('daily.title')}</h2>`;
+    const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = t('daily.sub'); p.appendChild(sub);
+    const box = document.createElement('div'); box.className = 'day';
+    const line = (text: string, tag = 'div') => { const e = document.createElement(tag); e.textContent = text; box.appendChild(e); };
+    line(t('daily.date', { key }));
+    line(t('daily.setup', { char: CONTENT.characters.find((c) => c.id === ds.character)?.name ?? ds.character, map: CONTENT.maps.find((m) => m.id === ds.map)?.name ?? ds.map }), 'b');
+    const rule = CONTENT.runRules.find((r) => r.id === ds.rule);
+    if (rule) line(`${t('daily.rule', { rule: rule.name })} — ${rule.plus} / ${rule.minus}`);
+    line(today.runs > 0 ? t('daily.best', { best: fmtTime(today.best), runs: today.runs }) : t('daily.noBest'));
+    line(today.bonus ? t('daily.bonusUsed') : t('daily.bonus'));
+    p.appendChild(box);
+    const bs = document.createElement('div'); bs.className = 'btns';
+    this.btn(bs, 'daily.start', () => { p.classList.remove('open'); this.hooks.onDaily(); }, 'main');
+    this.btn(bs, 'menu.back', () => this.openMain());
+    p.appendChild(bs);
+    p.classList.add('open');
+  }
+
+  /** Başarımlar (S34): kazanılanlar yeşil, toplam koşullarda ilerleme. */
+  openAch() {
+    this.main.classList.remove('open');
+    const d = this.data(), p = this.ach;
+    p.innerHTML = `<h2>${t('ach.title')}</h2>`;
+    p.style.justifyContent = 'flex-start';
+    const sub = document.createElement('div'); sub.className = 'sub';
+    sub.textContent = t('ach.count', { have: d.meta.ach.length, all: CONTENT.achievements.length });
+    p.appendChild(sub);
+    const list = document.createElement('div'); list.className = 'chars';
+    for (const a of CONTENT.achievements) {
+      const done = d.meta.ach.includes(a.id), b = document.createElement('div');
+      b.className = `nd ${done ? 'owned' : 'open'}`;
+      b.style.cssText = 'border:2px solid;background:#2a2450';
+      const hd = document.createElement('div'); hd.className = 'hd';
+      const nm = document.createElement('b'); nm.textContent = a.name;
+      const r = document.createElement('span'); r.textContent = done ? t('ach.done') : t('ach.reward', { n: a.souls });
+      hd.append(nm, r);
+      const ds = document.createElement('div'); ds.textContent = a.desc;
+      b.append(hd, ds);
+      const [have, need] = achProgress(a, d);
+      if (!done && have > 0) { const q = document.createElement('div'); q.className = 'rq'; q.textContent = t('ach.progress', { have, need }); b.appendChild(q); }
+      list.appendChild(b);
+    }
+    p.appendChild(list);
+    const bs = document.createElement('div'); bs.className = 'btns';
+    this.btn(bs, 'menu.back', () => this.openMain(), 'main');
+    p.appendChild(bs);
+    p.classList.add('open');
+  }
+
+  /** Kodeks (S34): karşılaşılan girdiler açık (ad, açıklama, öykü, ipucu), diğerleri "???". */
+  openCodex() {
+    this.main.classList.remove('open');
+    const d = this.data(), p = this.codex;
+    p.innerHTML = `<h2>${t('codex.title')}</h2>`;
+    p.style.justifyContent = 'flex-start';
+    const have = CONTENT.codex.filter((e) => isSeen(d, e.kind, e.id)).length;
+    const sub = document.createElement('div'); sub.className = 'sub';
+    sub.textContent = `${t('codex.count', { have, all: CONTENT.codex.length })} · ${t('codex.sub')}`;
+    p.appendChild(sub);
+    const list = document.createElement('div'); list.className = 'chars';
+    const info = (kind: string, id: string): [string, string] => {
+      const f = (arr: readonly { id: string; name?: string; label?: string; desc?: string }[]) => {
+        const x = arr.find((v) => v.id === id); return [x?.name ?? x?.label ?? id, x?.desc ?? ''] as [string, string];
+      };
+      switch (kind) {
+        case 'enemy': return f(CONTENT.enemies);
+        case 'boss': return f(CONTENT.bosses);
+        case 'weapon': return f(CONTENT.weapons);
+        case 'evolution': return f(CONTENT.evolutions);
+        case 'element': return f(CONTENT.ring.elements);
+        default: return f(CONTENT.ring.fusions);
+      }
+    };
+    for (const kind of CODEX_KINDS) {
+      const es = CONTENT.codex.filter((e) => e.kind === kind);
+      const hd = document.createElement('div'); hd.className = 'br';
+      hd.textContent = `${t(`codex.kind.${kind}` as StringKey)} · ${es.filter((e) => isSeen(d, kind, e.id)).length}/${es.length}`;
+      list.appendChild(hd);
+      for (const e of es) {
+        const seen = isSeen(d, kind, e.id), b = document.createElement('div');
+        b.className = `cx${seen ? '' : ' unk'}`;
+        const add = (cls: string, text: string, tag = 'div') => { const x = document.createElement(tag); if (cls) x.className = cls; x.textContent = text; b.appendChild(x); };
+        if (seen) {
+          const [name, desc] = info(kind, e.id);
+          add('', name, 'b');
+          if (desc) add('', desc);
+          add('lo', e.lore);
+          add('tp', t('codex.tip', { tip: e.tip }));
+        } else { add('', t('codex.unknown'), 'b'); add('', t('codex.unknownDesc')); }
+        list.appendChild(b);
+      }
+    }
+    p.appendChild(list);
+    const bs = document.createElement('div'); bs.className = 'btns';
+    this.btn(bs, 'menu.back', () => this.openMain(), 'main');
+    p.appendChild(bs);
+    p.classList.add('open');
+  }
+
+  get isOpen() { return [this.main, this.settings, this.chars, this.maps, this.tree, this.seals, this.daily, this.ach, this.codex].some((p) => p.classList.contains('open')); }
 
   /** Ruh Ağacı (S32): dallara göre düğümler; dokununca alınır, sıfırlama tam iade. */
   openTree() {

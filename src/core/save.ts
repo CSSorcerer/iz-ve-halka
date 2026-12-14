@@ -11,7 +11,9 @@ export interface SaveData {
   /** Kalıcı kaynaklar (S32): ruh, açılanlar (`char:`/`map:`), alınmış Ruh Ağacı düğümleri, Element Ustası seçimi, toplam kazanılan ruh. */
   meta: { souls: number; unlocked: string[]; tree: string[]; elem: string; soulsEarned: number;
     /** S33: açılmış en yüksek Mühür seviyesi (0 = yalnız normal; seviye L'de zafer → L+1 açılır). */
-    sealMax: number };
+    sealMax: number;
+    /** S34: kodekste açılan girdiler (`tür:id`) ve kazanılan başarımlar. */
+    seen: string[]; ach: string[] };
   settings: {
     sound: number; music: number; vibration: boolean; shake: boolean; fps: 30 | 60;
     /** Halka kapatma ipucu çizgisi. */
@@ -40,12 +42,14 @@ export interface SaveData {
   map: string;
   /** Seçili Mühür seviyesi (S33, 0–meta.sealMax). */
   seal: number;
+  /** Günlük mücadele (S34): günün anahtarı, en iyi süre, ruh bonusu alındı mı, o gün oynanan run. */
+  daily: { key: string; best: number; bonus: boolean; runs: number };
 }
 
 export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
-    meta: { souls: 0, unlocked: [], tree: [], elem: '', soulsEarned: 0, sealMax: 0 },
+    meta: { souls: 0, unlocked: [], tree: [], elem: '', soulsEarned: 0, sealMax: 0, seen: [], ach: [] },
     settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0 },
     stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
     run: null,
@@ -53,6 +57,7 @@ export function defaultSave(): SaveData {
     character: 'gezgin',
     map: 'gece-bozkiri',
     seal: 0,
+    daily: { key: '', best: 0, bonus: false, runs: 0 },
   };
 }
 
@@ -90,6 +95,7 @@ export function upgrade(raw: unknown): SaveData | null {
     character: typeof d.character === 'string' && d.character ? d.character : def.character,
     map: typeof d.map === 'string' && d.map ? d.map : def.map,
     seal: typeof d.seal === 'number' && Number.isInteger(d.seal) && d.seal >= 0 && d.seal <= 10 ? d.seal : 0,
+    daily: sanitizeDaily(d.daily),
   };
 }
 
@@ -98,7 +104,13 @@ export function sanitizeMeta(m: SaveData['meta']): SaveData['meta'] {
   const strs = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
   const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
   return { souls: n(m.souls), unlocked: strs(m.unlocked), tree: strs(m.tree), elem: typeof m.elem === 'string' ? m.elem : '', soulsEarned: n(m.soulsEarned),
-    sealMax: Math.min(10, n(m.sealMax)) };
+    sealMax: Math.min(10, n(m.sealMax)), seen: strs(m.seen), ach: strs(m.ach) };
+}
+
+function sanitizeDaily(v: unknown): SaveData['daily'] {
+  if (!isObj(v) || typeof v.key !== 'string') return defaultSave().daily;
+  const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : 0);
+  return { key: v.key, best: n(v.best), bonus: v.bonus === true, runs: Math.floor(n(v.runs)) };
 }
 
 /** Bozuk/yanlış tipli ayarları varsayılana çeker. */

@@ -389,3 +389,17 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S33: "Mühür 1–10 seçilebiliyor")
 - Bir run kazan → menüde Mühür düğmesi çıkar, Mühür 1'i seç. Yeni run başında kural kartı seçimi gelir. Kurallar ve mühür değerleri `src/content/runRules.ts`; Sessiz Silah çok mu ağır?
 - Sonraki: S34 (Sonnet / medium): günlük mücadele, başarımlar, kodeks arayüzü.
+
+## S34 (Günlük mücadele, başarımlar, kodeks arayüzü)
+- Yapıldı: menüde **Günlük Mücadele** (eğitimden sonra), **Başarımlar** ve **Kodeks** açık.
+  - Günlük: tarihten (`YYYY-AA-GG`) tohum, karakter (kilitli olsa da), harita ve run kuralı; herkes için aynı. Mühürsüz. Panelde günün kurulumu, bugünkü rekor ve deneme sayısı; günün ilk biten (ya da bırakılan) run'ı ruh ×1,5. Sonuçta "Günlük rekor". Debug `?daily=1`.
+  - Başarımlar: 23 tane (`content/achievements.ts`), her biri tek seferlik 10–50 ruh; run (süre, öldürme, en büyük halka, zincir, seviye, evrim, birleşim, ara/final boss, zafer, mühürle zafer, harita zaferi, günlük) ve toplam (run, öldürme, kodeks, ağaç düğümü) koşulları. Run sonunda "Başarım: X (+N ruh)".
+  - Kodeks: karşılaşılan düşman/boss/silah/evrim/element/birleşim girdisi açılır (ad, açıklama, öykü, ipucu); diğerleri "???". Run sonunda "Kodeks: N yeni girdi"; sekme gizlenince de yazılır.
+- Kod: `game/meta34.ts` (`codexSeen`, `recordSeen`, `dailyKey`, `dailySetup`, `claimDailyMult`, `recordDaily`, `achStats`, `checkAchievements`, `achProgress`). Sim: `seenKinds` (düşman/boss türü), `seenIds` (silah/evrim); simülasyonu etkilemez. `SimConfig.daily`. Kayıt: `meta.seen`, `meta.ach`, `daily` (sürüm artmadı); anlık görüntüde günlük anahtarı ve karşılaşmalar. `awardSouls(sim, d, mult)`.
+- S33 ölçümü (bu oturumda, halkacı bot, Bozkır, ölümlü, sn): mühür 5: 537/562, mühür 10: 562/563 (mühürsüz 591/582); Sessiz Silah 390 (en ağır kural).
+- Test: 305 test geçiyor (+10 `meta34.test.ts`), build temiz, Playwright'ta üç panel ve günlük run başlangıcı hatasız.
+- Eksik: başarım rozet çizimleri ve kodeks görselleri (S43), sesler (S42). Günlük rekor yerel (çevrimiçi sıralama yok).
+
+### KULLANICI ONAYI BEKLİYOR (S34: "üçü çalışıyor")
+- Menü → Günlük Mücadele → Başla; run bitince sonuç ekranında ruh ×1,5, günlük rekor, başarımlar ve yeni kodeks girdileri görünmeli. Menü → Kodeks / Başarımlar. Başarım listesi ve ödülleri `src/content/achievements.ts`.
+- Sonraki: S35 (Sonnet / high): Yankı sistemi (önceki run hayalet müttefik olarak gelir).

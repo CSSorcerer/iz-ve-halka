@@ -532,6 +532,25 @@ export interface CodexEntry {
   tip: string;
 }
 
+/**
+ * Başarım (S34): tek seferlik ruh ödülü. Koşul run sonunda denetlenir: `run.*` o run'ın değeri, `total.*` kayıttaki toplam.
+ * `map` verilirse yalnız o haritadaki run sayılır. `seal` için değer: kazanılan run'ın mühür seviyesi.
+ */
+export const ACH_STATS = ['run.time', 'run.kills', 'run.bestRing', 'run.bestCombo', 'run.level', 'run.evolutions', 'run.fusions',
+  'run.midBosses', 'run.finals', 'run.won', 'run.sealWon', 'run.daily', 'total.runs', 'total.kills', 'total.wins', 'total.codex', 'total.nodes'] as const;
+export type AchStat = (typeof ACH_STATS)[number];
+
+export interface AchievementDef {
+  id: string;
+  name: string;
+  desc: string;
+  /** Ödül ruhu (10–50). */
+  souls: number;
+  stat: AchStat;
+  value: number;
+  map?: string;
+}
+
 export interface Content {
   characters: readonly CharacterDef[];
   codex: readonly CodexEntry[];
@@ -549,6 +568,8 @@ export interface Content {
   /** Mühür seviyeleri 1–10 ve run kuralı kartları (S33). */
   seals: readonly SealDef[];
   runRules: readonly RunRuleDef[];
+  /** Başarımlar (S34). */
+  achievements: readonly AchievementDef[];
 }
 
 /**
