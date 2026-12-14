@@ -495,7 +495,7 @@ async function boot() {
   let flashOn = false, shownHp = -2, chipDrawn = -1, xpDrawn = -1, joyDrawn = -1;
   const meter = new FpsMeter();
   const perf = new Perf(); // S44 çizim aşaması ölçümü
-  if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __perf: perf, __app: app }); // ölçüm betikleri için
+  if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __perf: perf, __app: app, __sim: sim, __time: time, __save: save }); // ölçüm betikleri için
   let simMs = 0, drawMs = 0, frame = 0;
   startLoop({
     update(dt) {
