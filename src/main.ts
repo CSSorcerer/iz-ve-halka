@@ -27,6 +27,7 @@ import { MenuUi } from './ui/menu';
 import { installTheme, veil } from './ui/theme';
 import { AudioEngine } from './core/audio';
 import { MusicPlayer, type MusicInput } from './core/music';
+import { AmbiencePlayer } from './core/ambience';
 import { SfxWatch } from './game/sfxWatch';
 import { sanitizeSettings, TEXT_SCALES } from './core/save';
 import { shapeMark } from './game/shapes';
@@ -83,12 +84,14 @@ async function boot() {
   const music = new MusicPlayer(() => audio.context(), () => musicIn());
   audio.onDuck = (a, d) => music.duck(a, d);
   music.start();
+  const ambience = new AmbiencePlayer(() => audio.context(), () => { const m = musicIn(); return { map: m.map, paused: m.paused, ended: m.ended !== null }; });
+  ambience.start();
   document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden)); // S46: arka planda ses yok
   const problems = validateContent();
   if (problems.length) console.error('İçerik hataları:\n' + problems.join('\n'));
   const save = new SaveManager();
   save.load();
-  const syncVolumes = () => { audio.setVolume(save.data.settings.sound); music.setVolume(save.data.settings.music); };
+  const syncVolumes = () => { audio.setVolume(save.data.settings.sound); music.setVolume(save.data.settings.music); ambience.setVolume(save.data.settings.sound); };
   syncVolumes();
   const host = document.getElementById('app')!;
   const app = new Application();
@@ -347,6 +350,7 @@ async function boot() {
     camera.shakeEnabled = st.shake;
     audio.setVolume(st.sound);
     music.setVolume(st.music);
+    ambience.setVolume(st.sound);
     rings.showHint = st.ringHint;
     sim.setSimpleRing(st.simpleRing);
     applyQuality();

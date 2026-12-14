@@ -166,7 +166,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] **Sütunlar Tapınağı**: etrafında dönmesi kolay sütunlar (S27)
 - [x] **Lav Ovası**: lavda iz iki kat uzar ama hasar alırsın (S28)
 - [x] **Buz Gölü**: kaygan zemin, kayarken büyük halkalar (S28)
-- [ ] Her harita: zemin, dekor, ortam sesi, renk paleti (S27/S28: zemin rengi + arazi çizimi; S39: dekor döşemesi + ortam parçacıkları `game/mapArt.ts`; ses S42)
+- [x] Her harita: zemin, dekor, ortam sesi, renk paleti (S27/S28: zemin rengi + arazi çizimi; S39: dekor döşemesi + ortam parçacıkları `game/mapArt.ts`; ses S42; ortam sesi S54 `core/ambience.ts`)
 
 ---
 

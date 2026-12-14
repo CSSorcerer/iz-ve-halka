@@ -834,3 +834,14 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S53: "birleşim sesleri")
 - Oyunda 6 birleşimi dinle: sesler ayırt ediliyor mu, yorucu mu? Beğenmediğin varsa hangisi olduğunu yaz.
 - Sonraki: S54 — haritaya özel ortam sesi (Lav, Buz, Sütunlar, Gece Bozkırı için arka plan atmosferi).
+
+## S54 (Haritaya özel ortam sesi)
+- `src/core/ambience.ts`: her harita için kodla üretilen kısık, sürekli ortam katmanı. Bozkır: rüzgâr + cırcır; Tapınak: alçak uğultu + yankılı damla; Lav: kızgın hışırtı + fokurtu; Buz: ince ıslık + çatırtı.
+- Maliyet düşük: harita başına sabit ~3–5 düğüm (gürültü + LFO + uğultu), olaylar 250 ms'lik zamanlayıcıyla seyrek üretilir.
+- Ses ayarındaki "ses" düzeyine bağlı (0 = hiç kurulmaz); menüde, duraklatmada ve run bitince çalmaz; ses bağlamı askıdayken (sekme gizli, S46) hiçbir şey kurulmaz/üretilmez. Harita değişince 0,4 sn'lik geçişle söner. Müziğe dokunulmadı.
+- Testler: `src/core/ambience.test.ts` (harita başına farklı tanım, kısık kazanç, ses kapalıyken çalmama).
+
+### KULLANICI ONAYI BEKLİYOR
+Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere göre) uygunluğu ve harita başına ayırt edilebilirliği kullanıcı tarafından denenmeli.
+
+**Sonraki:** Faz H bitti. Kullanıcının telefonda testi ve hata listesi bekleniyor.
