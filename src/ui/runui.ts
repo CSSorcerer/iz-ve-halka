@@ -8,7 +8,7 @@ import { t } from '../content/strings';
 import type { RunRuleDef } from '../content';
 
 const CSS = `
-.rn{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
+.rn{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;justify-content:safe center;align-items:center;gap:12px;box-sizing:border-box;
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   background:rgba(8,6,20,.88);color:var(--text);font-family:var(--font);touch-action:manipulation;overflow:auto}
 .rn.open{display:flex;animation:ui-fade .22s ease-out}

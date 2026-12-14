@@ -845,3 +845,13 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere göre) uygunluğu ve harita başına ayırt edilebilirliği kullanıcı tarafından denenmeli.
 
 **Sonraki:** Faz H bitti. Kullanıcının telefonda testi ve hata listesi bekleniyor.
+
+## S55 (Yatay mod desteği)
+- Sorun: yatay telefonda menü/panel/kart ekranları flex `center` yüzünden üstten kesiliyordu. `menu.ts`, `runui.ts`, `cards.ts`: `justify-content:safe center` (taşınca kaydırılabilir, üst kesilmez).
+- Ana menü yatay ve kısa ekranda 2 sütun düğme (Oyna tam genişlik), başlık küçük.
+- `core/viewport.ts`: `fixedJoyPos` (sabit joystick konumu, çentik payı, ekran içinde kalır), `worldScale`, `isLandscape`. `main.ts`: her `layout()` sonunda joystick yeniden konumlanır (önceden yalnız pencere `resize`'ında, eski `insets` ile); `orientationchange`'de joystick bırakılır (basılı parmak yönü bozmasın). Oyun durumu (sim) ekran boyutundan bağımsız, döndürmede dokunulmadı.
+- Dünya ölçeği zaten kısa kenara göre; oyun ekranı ve HUD iki yönde Playwright ile (390×844, 844×390, çalışırken 390→844 döndürme) doğrulandı, konsol hatası yok.
+- Test: `core/viewport.test.ts` (5 test). 393 test geçiyor, build temiz.
+
+### KULLANICI ONAYI BEKLİYOR (S55: "yatay mod")
+- Gerçek telefonda yatay: menüler, kart seçimi, duraklatma, sabit joystick ve çentik/kenar boşlukları denenmeli; run ortasında döndürme de.

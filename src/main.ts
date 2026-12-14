@@ -1,3 +1,4 @@
+import { fixedJoyPos } from './core/viewport';
 import { Application, Container, Graphics, Text, TilingSprite } from 'pixi.js';
 import { startLoop } from './core/loop';
 import { Sim } from './game/sim';
@@ -273,6 +274,7 @@ async function boot() {
   });
   ui.addChild(fsBtn);
 
+  let onLayout = () => {};
   let scale = 1;
   let insets = safeInsets();
   let leftHand = false, textScale = 1;
@@ -290,10 +292,11 @@ async function boot() {
     lvText.position.set(insets.left + (w - insets.left - insets.right) / 2, 10 + insets.top);
     fsBtn.position.set(leftHand ? 14 + insets.left : w - 40 - insets.right, 8 + insets.top);
     bossView.layout(w, h, insets.top + 44 + 60 * textScale);
+    onLayout();
   };
   layout();
   app.renderer.on('resize', layout);
-  window.addEventListener('orientationchange', () => setTimeout(layout, 200));
+  window.addEventListener('orientationchange', () => { joyRelease(); setTimeout(layout, 200); }); // S55: döndürmede basılı parmak bırakılır, düzen yenilenir
 
   // Girdi: yüzen joystick (ilk dokunuş merkez olur)
   const joy = new Joystick();
@@ -370,9 +373,10 @@ async function boot() {
     if (save.data.settings.joystick === 'fixed') {
       // Sağ el: sağ alt (başparmak bölgesi); sol el modunda sol alt
       const { width: w, height: h } = app.screen;
-      joy.fixedAt = { x: leftHand ? insets.left + 90 : w - insets.right - 90, y: h - insets.bottom - 110 };
+      joy.fixedAt = fixedJoyPos(w, h, insets, leftHand);
     } else joy.fixedAt = null;
   };
+  onLayout = applyJoystick; // S55: her yeniden ölçeklemede sabit joystick yeni konuma
   window.addEventListener('resize', applyJoystick);
 
   // İlk açılış eğitimi (S16): yalnız ilk kez, yeni run'da; eğitim boyunca ölümsüz

@@ -13,7 +13,7 @@ import { SOUL_BRANCHES, CODEX_KINDS } from '../content';
 import { achProgress, dailyKey, dailySetup, isSeen } from '../game/meta34';
 
 const CSS = `
-.mn{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
+.mn{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:safe center;align-items:center;gap:12px;box-sizing:border-box;
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   background:radial-gradient(ellipse at 50% 30%,#1c1640,#0a0818);color:var(--text);font-family:var(--font);touch-action:manipulation;overflow:auto}
 .mn.open{display:flex;animation:ui-fade .2s ease-out}
@@ -24,6 +24,7 @@ const CSS = `
 .mn h2{margin:0;font-size:26px;font-weight:900;letter-spacing:.08em}
 .mn .sub{font-size:14px;color:var(--text-dim);text-align:center;max-width:380px}
 .mn .btns{display:flex;flex-direction:column;gap:10px;width:min(380px,100%);margin-top:8px}
+@media (orientation:landscape) and (max-height:520px){.mn .btns{display:grid;grid-template-columns:1fr 1fr;width:min(640px,100%);gap:8px}.mn .btns .main,.mn .btns>:not(button){grid-column:1/-1}.mn h1{font-size:30px}}
 .mn button{font:700 18px var(--font);color:var(--text);background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:15px 12px;min-height:54px}
 .mn button.main{background:var(--ember);border-color:var(--ember-hi);color:var(--on-ember)}
 .mn button:disabled{opacity:.4}

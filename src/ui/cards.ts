@@ -24,7 +24,7 @@ function synergy(sim: Sim, a: { id: string; kind: string; weapon?: string; evolu
 }
 
 const CSS = `
-#cards{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
+#cards{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;justify-content:safe center;align-items:center;gap:12px;box-sizing:border-box;
   padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
   background:rgba(8,6,20,.82);color:var(--text);font-family:var(--font);touch-action:manipulation;overflow:auto}
 #cards.open{display:flex}
