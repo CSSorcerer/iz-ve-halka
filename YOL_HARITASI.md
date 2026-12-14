@@ -234,7 +234,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Bot oyuncu testi: her güncellemede otomatik 10 dakikalık run
 - [ ] **Senin oynaman**: her aşamadan sonra telefonda test, geri bildirim, düzeltme
 - [x] Kesinti testleri: arama gelmesi, sekme değiştirme, ekran kapanması, düşük pil (S46: tarayıcıda benzetimle; gerçek telefonda arama testi sende)
-- [ ] Denge: karakter, silah ve evrimlerin kazanma oranları dengelenir (S47: ölçüldü, `KAZANMA_ORANLARI.md`; ayar S48)
+- [x] Denge: karakter, silah ve evrimlerin kazanma oranları dengelenir (S47: ölçüldü; S48: 6 ölçüm turuyla ayarlandı, `KAZANMA_ORANLARI.md`)
 - [ ] Hata düzeltme turu
 - [ ] Son oynanış turu: baştan sona tüm haritaları, bossları ve karakterleri oyna
 
