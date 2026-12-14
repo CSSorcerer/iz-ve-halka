@@ -4,6 +4,7 @@
  */
 import type { Sim } from '../game/sim';
 import { t } from '../content/strings';
+import type { RunRuleDef } from '../content';
 
 const CSS = `
 .rn{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
@@ -26,6 +27,9 @@ body.lefthand #pausebtn{right:auto;left:calc(50px + env(safe-area-inset-left))}
 .rn button{font:700 17px system-ui,sans-serif;color:#f6f3ff;background:#2a2450;border:2px solid #4a4280;border-radius:14px;padding:15px 12px;min-height:54px}
 .rn button.main{background:#ff6b35;border-color:#ff9a6b;color:#1a0f08}
 .rn button:active{transform:scale(.98)}
+.rn .rule{display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:400;font-size:14px;width:min(380px,100%)}
+.rn .rule b{font-size:19px}
+.rn .rule .p{color:#7dff8a}.rn .rule .m{color:#ff9a9a}
 #pausebtn{position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:calc(50px + env(safe-area-inset-right));width:44px;height:44px;border:0;border-radius:12px;background:rgba(20,16,42,.55);color:#b9b1d8;font:700 20px system-ui,sans-serif;touch-action:manipulation}
 `;
 
@@ -41,6 +45,7 @@ const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 export class RunUi {
   private readonly pause: HTMLDivElement;
   private readonly start: HTMLDivElement;
+  private readonly rules: HTMLDivElement;
   private readonly end: HTMLDivElement;
   private readonly note: HTMLDivElement;
   readonly pauseBtn: HTMLButtonElement;
@@ -80,6 +85,7 @@ export class RunUi {
     this.pause.appendChild(pb);
 
     this.start = panel();
+    this.rules = panel();
     this.start.innerHTML = '<h2>KAYITLI RUN</h2><div class="sub">Yarım kalan bir run var. Sahadaki düşmanlar sıfırlanır, 2 sn dokunulmazlık verilir.</div>';
     const sb = document.createElement('div');
     sb.className = 'btns';
@@ -113,6 +119,34 @@ export class RunUi {
   closePause() { this.pause.classList.remove('open'); }
   togglePause() { if (this.paused) { this.closePause(); this.hooks.onResume(); } else this.openPause(); }
   /** Açılışta kayıtlı run sorusu: true = devam et, false = yeni run. */
+  /** Run kuralı seçimi (S33): üç kural kartı + "Kuralsız". Seçilen kuralın kimliği ya da undefined. */
+  chooseRule(rules: readonly RunRuleDef[]): Promise<string | undefined> {
+    const p = this.rules;
+    p.textContent = '';
+    const h = document.createElement('h2'); h.textContent = t('rules.title');
+    const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = t('rules.sub');
+    p.append(h, sub);
+    return new Promise((res) => {
+      const done = (id?: string) => { p.classList.remove('open'); res(id); };
+      for (const r of rules) {
+        const b = document.createElement('button');
+        b.className = 'rule';
+        const nm = document.createElement('b'); nm.textContent = r.name;
+        const pl = document.createElement('span'); pl.className = 'p'; pl.textContent = `+ ${r.plus}`;
+        const mi = document.createElement('span'); mi.className = 'm'; mi.textContent = `− ${r.minus}`;
+        b.append(nm, pl, mi);
+        b.addEventListener('click', () => done(r.id));
+        p.appendChild(b);
+      }
+      const bs = document.createElement('div'); bs.className = 'btns';
+      const none = document.createElement('button'); none.textContent = t('rules.none');
+      none.addEventListener('click', () => done(undefined));
+      bs.appendChild(none);
+      p.appendChild(bs);
+      p.classList.add('open');
+    });
+  }
+
   askSaved(): Promise<boolean> {
     this.start.classList.add('open');
     return new Promise((res) => { this.asked = res; });

@@ -70,6 +70,8 @@ export class MenuUi {
   private readonly chars: HTMLDivElement;
   private readonly maps: HTMLDivElement;
   private readonly tree: HTMLDivElement;
+  private readonly seals: HTMLDivElement;
+  private sealBtn!: HTMLButtonElement;
   private charLine!: HTMLDivElement;
   private readonly setBody: HTMLDivElement;
   private back: () => void = () => {};
@@ -91,6 +93,7 @@ export class MenuUi {
     this.chars = panel();
     this.maps = panel();
     this.tree = panel();
+    this.seals = panel();
     this.setBody = document.createElement('div');
     this.buildMain();
     this.buildSettings();
@@ -115,6 +118,7 @@ export class MenuUi {
     bs.appendChild(this.charLine);
     this.btn(bs, 'menu.characters', () => this.openChars());
     this.btn(bs, 'menu.maps', () => this.openMaps());
+    this.sealBtn = this.btn(bs, 'menu.maps', () => this.openSeals());
     this.btn(bs, 'menu.souls', () => this.openTree());
     const cb = this.btn(bs, 'menu.codex', () => {});
     cb.disabled = true;
@@ -144,10 +148,49 @@ export class MenuUi {
     this.chars.classList.remove('open');
     this.maps.classList.remove('open');
     this.tree.classList.remove('open');
+    this.seals.classList.remove('open');
+    this.sealBtn.textContent = t('seal.menu', { n: d.seal > 0 ? d.seal : t('seal.none') });
+    this.sealBtn.style.display = d.meta.sealMax > 0 ? '' : 'none'; // ilk zafere kadar gizli
     this.main.classList.add('open');
   }
 
-  get isOpen() { return [this.main, this.settings, this.chars, this.maps, this.tree].some((p) => p.classList.contains('open')); }
+  /** Mühür seviyesi seçimi (S33): 0–10, kurallar birikir; açılmamışlar kilitli. */
+  openSeals() {
+    this.main.classList.remove('open');
+    this.renderSeals();
+    this.seals.classList.add('open');
+  }
+
+  private renderSeals() {
+    const d = this.data(), p = this.seals;
+    p.innerHTML = `<h2>${t('seal.title')}</h2>`;
+    p.style.justifyContent = 'flex-start';
+    const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = t('seal.sub');
+    p.appendChild(sub);
+    const list = document.createElement('div');
+    list.className = 'chars';
+    for (let lv = 0; lv <= CONTENT.seals.length; lv++) {
+      const open = lv <= d.meta.sealMax, b = document.createElement('button');
+      b.className = `nd ${lv === d.seal ? 'owned' : open ? 'open' : 'locked'}`;
+      const hd = document.createElement('div'); hd.className = 'hd';
+      const nm = document.createElement('b'); nm.textContent = lv === 0 ? t('seal.none') : t('seal.level', { n: lv });
+      const m = document.createElement('span'); m.textContent = t('seal.soul', { m: (1 + 0.1 * lv).toFixed(1).replace('.', ',') });
+      hd.append(nm, m);
+      const ds = document.createElement('div');
+      ds.textContent = lv === 0 ? t('seal.noneDesc') : `+ ${CONTENT.seals[lv - 1].rule}`;
+      b.append(hd, ds);
+      if (!open) { const r = document.createElement('div'); r.className = 'rq'; r.textContent = t('seal.locked', { n: lv - 1 }); b.appendChild(r); }
+      b.addEventListener('click', () => { if (!open) return; d.seal = lv; this.hooks.onSettingsChanged(); this.renderSeals(); });
+      list.appendChild(b);
+    }
+    p.appendChild(list);
+    const bs = document.createElement('div');
+    bs.className = 'btns';
+    this.btn(bs, 'menu.back', () => this.openMain(), 'main');
+    p.appendChild(bs);
+  }
+
+  get isOpen() { return [this.main, this.settings, this.chars, this.maps, this.tree, this.seals].some((p) => p.classList.contains('open')); }
 
   /** Ruh Ağacı (S32): dallara göre düğümler; dokununca alınır, sıfırlama tam iade. */
   openTree() {

@@ -377,3 +377,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S32: "düğüm açılıyor, kayıt kalıyor")
 - Menü → Ruh Ağacı. Birkaç run oyna, ruhla düğüm al, sayfayı yenile: düğüm kalmalı. Yeni kayıtta 5 silah ve 4 yetenek kilitli (Keşif dalı açar) — ilk run'larda havuz küçük; bu hoşuna gidiyor mu?
 - Sonraki: S33 (Sonnet / medium): Mühür seviyeleri (zorluk 1–10) ve run kuralı kartları.
+
+## S33 (Mühür seviyeleri ve run kuralı kartları)
+- Yapıldı: **Mühür seviyeleri 1–10** (birikimli; her biri yeni kural: düşman canı ×1,1, seçkin ×2, boss uyarısı −0,2 sn, iyileşme ×0,75, düşman hızı ×1,08, mıknatıs ×0,7, yenileme yok, boss canı ×1,2, iz ×0,9, düşman sayısı ×1,2) ve her seviye ruhu +%10 artırır. Mevcut mühürde zafer bir sonrakini açar ("Mühür N açıldı"). Menüde **Mühür** düğmesi (ilk zaferden sonra görünür), panelde seviye seçimi.
+- **Run kuralı kartları** (8): Cam Top, Uzun Gölge, Açgözlü, Kalabalık Sofra, Tek Element, Sessiz Silah, Hızlı Hasat, Boss Avcısı; her biri artı/eksi ve ruh bonusu (+%10, Boss Avcısı +%25). Menüden başlayan ölümlü run başında (öğretici bittiyse) 3 rastgele kuraldan biri seçilir ya da "Kuralsız". Debug: `?rule=<id>`.
+- Kod: `content/runRules.ts` (`SEALS`, `RUN_RULES`, `combineMods`, `runModsFor`, `validateRunMods`), `Sim.run` (birleşik çarpanlar: düşman canı/hızı/sayısı, seçkin, boss canı/hasarı/uyarısı, iyileşme, mıknatıs, kristal, yenileme yok, seçkin yok, tek element, ruh). Kayıt `seal`, `meta.sealMax` (sürüm artmadı); anlık görüntüde mühür ve kural.
+- Ölçüm (halkacı bot, Bozkır, tohum 1/3, ölümlü, sn): mühür 0: 591/582 → mühür 5: 537/562 → mühür 10: 562/563 (bot her durumda final bossta ölüyor; ara boss öldürme 18 → 22–34 sn). Kurallar (tohum 1): Cam Top 603, Boss Avcısı 591, **Sessiz Silah 390** (en ağır kural; ruh bonusu artırılabilir).
+- Test: 295 test geçiyor (+12 `seals33.test.ts`), build temiz.
+- Eksik: mühür ikonları ve kural kartı çizimleri (S43), ses (S42).
+
+### KULLANICI ONAYI BEKLİYOR (S33: "Mühür 1–10 seçilebiliyor")
+- Bir run kazan → menüde Mühür düğmesi çıkar, Mühür 1'i seç. Yeni run başında kural kartı seçimi gelir. Kurallar ve mühür değerleri `src/content/runRules.ts`; Sessiz Silah çok mu ağır?
+- Sonraki: S34 (Sonnet / medium): günlük mücadele, başarımlar, kodeks arayüzü.

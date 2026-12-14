@@ -54,7 +54,8 @@ export function treeConfig(c: Content, d: SaveData): Pick<SimConfig, 'tree' | 'l
 /** Run sonu kazanılan ruh (formül: content/soulTree.ts `soulsForRun`). */
 export function runSouls(sim: Sim): number {
   const finals = sim.boss.finalKilled ? 1 : 0;
-  return soulsForRun({ time: sim.time, kills: sim.kills, midBosses: Math.max(0, sim.boss.killed - finals), finals, bonus: sim.perks.soul });
+  return soulsForRun({ time: sim.time, kills: sim.kills, midBosses: Math.max(0, sim.boss.killed - finals), finals,
+    seal: sim.cfg.seal ?? 0, bonus: sim.perks.soul + sim.run.soul });
 }
 
 /** Ruhu kayda yazar; eklenen miktarı döndürür. */

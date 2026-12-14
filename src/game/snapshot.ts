@@ -21,6 +21,8 @@ export interface RunSnapshot {
   chests?: number;
   /** S32 Ruh Ağacı: run başındaki düğümler, kilitli içerik, başlangıç elementi, kalan diriliş, bekleyen başlangıç kartı. */
   tree?: string[]; locked?: string[]; elem?: string; revives?: number; startCards?: number;
+  /** S33 mühür seviyesi ve run kuralı. */
+  seal?: number; rule?: string;
   rng: RngState;
   tick: number;
   x: number; y: number;
@@ -51,6 +53,7 @@ export function takeSnapshot(sim: Sim): RunSnapshot {
     seed: sim.cfg.seed,
     character: sim.char.id, map: sim.map.id, chests: sim.chestCards,
     tree: [...(sim.cfg.tree ?? [])], locked: [...(sim.cfg.locked ?? [])], elem: sim.cfg.elem, revives: sim.revivesLeft, startCards: sim.startCards,
+    seal: sim.cfg.seal ?? 0, rule: sim.cfg.rule,
     rng: sim.rng.getState(),
     tick: sim.tick,
     x: sim.player.x, y: sim.player.y,
@@ -82,7 +85,8 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
     const sim = new Sim({ ...cfg, seed: s.seed, weapons: [], character: typeof s.character === 'string' ? s.character : 'gezgin',
       map: typeof s.map === 'string' ? s.map : 'gece-bozkiri',
       tree: Array.isArray(s.tree) ? s.tree : cfg.tree, locked: Array.isArray(s.locked) ? s.locked : cfg.locked,
-      elem: typeof s.elem === 'string' ? s.elem : cfg.elem });
+      elem: typeof s.elem === 'string' ? s.elem : cfg.elem,
+      seal: typeof s.seal === 'number' ? s.seal : cfg.seal, rule: typeof s.rule === 'string' ? s.rule : cfg.rule });
     const ct = sim.cfg.content;
     sim.rng.setState(s.rng);
     sim.tick = Math.max(0, num(s.tick));

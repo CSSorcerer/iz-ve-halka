@@ -97,14 +97,14 @@ export class WaveDirector {
     }
     // Tek tek çağrı (hedefe kadar, saniyede en çok spawnPerSec)
     this.acc = Math.min(this.acc + w.spawnPerSec * dt, 4);
-    const goal = Math.min(Math.round(this.targetNow() * sim.boss.crowd()), cap);
+    const goal = Math.min(Math.round(this.targetNow() * sim.boss.crowd() * sim.run.enemyCount), cap);
     if (e.count < goal) {
       const mix = this.mixNow();
       while (this.acc >= 1 && e.count < goal) {
         this.acc -= 1;
         sim.ringPos(sim.tmp);
         if (!sim.spawnEnemy(rng.weighted(mix), sim.tmp.x, sim.tmp.y, hm)) break;
-        if (this.t >= w.elite.from && sim.boss.active < 0 && rng.chance(w.elite.chance)) this.makeElite(e.count - 1);
+        if (this.t >= w.elite.from && sim.boss.active < 0 && rng.chance(w.elite.chance * sim.run.eliteChance)) this.makeElite(e.count - 1);
       }
     }
   }
@@ -112,7 +112,7 @@ export class WaveDirector {
   /** Düşmanı gerçek elite çevirir: can/tecrübe ×, büyük, biraz yavaş; ölünce kesin sandık. */
   makeElite(i: number) {
     const c = this.sim.p.enemies.c, el = this.sim.cfg.content.waves.elite;
-    if (i < 0 || c.boss[i]) return;
+    if (i < 0 || c.boss[i] || this.sim.run.noElites) return;
     c.hp[i] *= el.hpMult; c.hpMax[i] = c.hp[i];
     c.r[i] = Math.min(28, c.r[i] * el.radiusMult);
     c.speed[i] *= el.speedMult; c.xp[i] *= el.xpMult;
@@ -123,6 +123,7 @@ export class WaveDirector {
   /** Elit öldü (Sim.hurt): gerçek elit kesin, birleşme eliti olasılıkla sandık düşürür. */
   onEliteDeath(j: number) {
     const sim = this.sim, c = sim.p.enemies.c, el = sim.cfg.content.waves.elite;
+    if (sim.run.noElites) return; // Kalabalık Sofra (S33): sandık yok
     if (c.elite[j] !== 2 && !sim.rng.chance(el.mergeChest)) return;
     let q = this.chestN;
     if (q >= el.maxChests) { for (let k = 1; k < this.chestN; k++) { this.chestX[k - 1] = this.chestX[k]; this.chestY[k - 1] = this.chestY[k]; this.chestMag[k - 1] = this.chestMag[k]; } q = this.chestN - 1; } // en eskisi gider

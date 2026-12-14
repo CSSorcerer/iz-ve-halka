@@ -546,6 +546,9 @@ export interface Content {
   maps: readonly MapDef[];
   /** Ruh Ağacı (S31/S32). */
   soulTree: readonly SoulNodeDef[];
+  /** Mühür seviyeleri 1–10 ve run kuralı kartları (S33). */
+  seals: readonly SealDef[];
+  runRules: readonly RunRuleDef[];
 }
 
 /**
@@ -569,3 +572,23 @@ export interface SoulNodeDef {
   perk?: { kind: SoulPerk; amount: number };
   unlock?: string;
 }
+
+/**
+ * Run değiştiricileri (S33): Mühür seviyeleri ve run kuralı kartları aynı alanları kullanır. Çarpanlar birleşince
+ * çarpılır, `bossWarn` ve `soul` toplanır, bayraklar "ya da"lanır. `mul`: oyuncu çarpanları (ModKey; `dmg` = silah
+ * hasarı, `ring` = halka hasarı), `hpMult`: azami can. Düşman tarafı: can, hız, sayı, elit olasılığı; boss canı ve
+ * boss'a giden hasar; boss uyarısı (sn, en az 1 sn kalır). `heal`: tüm iyileşme, `assist`: kapatma yardımı yarıçapı,
+ * `gems`: taş değeri. `noRerolls`: run kart yenilemesiz başlar, `noElites`: elit ve sandık yok, `singleElem`: halka yalnız
+ * başlangıç elementinde kalır. `soul`: run sonu ruh bonusu (+0,1 = %10).
+ */
+export interface RunModDef {
+  mul?: Partial<Record<ModKey, number>>;
+  hpMult?: number;
+  enemyHp?: number; enemySpeed?: number; enemyCount?: number; eliteChance?: number;
+  bossHp?: number; bossDmg?: number; bossWarn?: number;
+  heal?: number; assist?: number; gems?: number;
+  noRerolls?: boolean; noElites?: boolean; singleElem?: boolean;
+  soul?: number;
+}
+export interface SealDef { level: number; rule: string; mods: RunModDef }
+export interface RunRuleDef { id: string; name: string; plus: string; minus: string; mods: RunModDef }

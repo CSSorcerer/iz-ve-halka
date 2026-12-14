@@ -153,7 +153,7 @@ export class BossDirector {
     if (!sim.spawnBoss(k, pl.x + Math.cos(a) * SPAWN_DIST, pl.y + Math.sin(a) * SPAWN_DIST)) return false;
     const e = sim.p.enemies;
     this.active = k; this.handle = e.handle[e.count - 1];
-    this.phase = 0; this.hpMax = b.hp; this.shield = 0; this.casting = false;
+    this.phase = 0; this.hpMax = b.hp * sim.run.bossHp; this.shield = 0; this.casting = false;
     this.attackIdx = 0; this.castEnd = 0;
     this.nextAttack = sim.tick + Math.round(3 * 60); // çıkıştan sonra ilk saldırıya 3 sn
     this.fightT = 0; this.hitsInFight = 0; this.spawned++;
@@ -227,7 +227,7 @@ export class BossDirector {
   private startAttack(i: number, b: BossDef) {
     const sim = this.sim, ph = b.phases[this.phase], a: BossAttackDef = ph.attacks[this.attackIdx % ph.attacks.length];
     this.attackIdx++;
-    const c = sim.p.enemies.c, pl = sim.player, t1 = sim.tick + Math.round(a.warn * 60);
+    const c = sim.p.enemies.c, pl = sim.player, t1 = sim.tick + Math.round(Math.max(1, a.warn + sim.run.bossWarn) * 60); // S33: en az 1 sn
     const dmg = a.dmg ?? (a.kind === 'nova' ? 30 : 25);
     const put = (kind: number, x: number, y: number, r: number) => {
       const z = this.freeZone();

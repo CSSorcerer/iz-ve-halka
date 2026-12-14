@@ -102,6 +102,7 @@ async function boot() {
       ? { tree: CONTENT.soulTree.map((n) => n.id), locked: [] }
       : treeConfig(CONTENT, save.data)),
     character: charParam ?? selectedCharacter(CONTENT.characters, save.data).id,
+    seal: Math.min(save.data.seal, save.data.meta.sealMax),
     map: new URLSearchParams(location.search).get('map') ?? selectedMap(CONTENT.maps, save.data).id };
   // Koşu arayüzü (duraklatma, kayıtlı run sorusu, run sonu)
   const restart = () => {
@@ -122,6 +123,14 @@ async function boot() {
   if (simCfg.mortal && save.data.run) {
     if (await runUi.askSaved()) resumed = restoreSnapshot(save.data.run, simCfg);
     if (!resumed) { save.data.run = null; save.save(); }
+  }
+  // Run kuralı kartı (S33): menüden başlayan yeni ölümlü run'da, eğitimden sonra. Seçenekler oyun tohumundan bağımsız.
+  const ruleParam = new URLSearchParams(location.search).get('rule');
+  if (ruleParam) (simCfg as { rule?: string }).rule = ruleParam;
+  else if (!resumed && !skipMenu && simCfg.mortal && simCfg.cards && save.data.tutorialDone) {
+    const pool = [...CONTENT.runRules];
+    for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
+    (simCfg as { rule?: string }).rule = await runUi.chooseRule(pool.slice(0, 3));
   }
   const sim = resumed ?? new Sim(simCfg);
   simRef = sim;
@@ -331,9 +340,12 @@ async function boot() {
     const fresh = recordUnlocks(CONTENT.characters, save.data);
     const freshMaps = recordMapUnlocks(CONTENT.maps, save.data);
     const souls = sim.cfg.mortal ? awardSouls(sim, save.data) : 0; // Ruh (S32); ölümsüz denemede yok
+    const seal = sim.cfg.seal ?? 0, sealUp = sim.ended === 'won' && sim.cfg.mortal && seal + 1 > save.data.meta.sealMax && seal < CONTENT.seals.length;
+    if (sealUp) save.data.meta.sealMax = seal + 1; // S33: zafer bir sonraki mührü açar
     save.data.run = null; save.save();
     if (save.data.settings.vibration) try { navigator.vibrate?.(sim.ended === 'won' ? [40, 40, 40, 40, 120] : [200]); } catch { /* destek yok */ }
     const notes = [...(souls > 0 ? [t('souls.gained', { n: souls, total: save.data.meta.souls })] : []),
+      ...(sealUp ? [t('seal.newUnlock', { n: seal + 1 })] : []),
       ...fresh.map((ch) => t('chars.newUnlock', { name: ch.name })), ...freshMaps.map((m) => t('maps.newUnlock', { name: m.name }))];
     setTimeout(() => runUi.showEnd(sim, restart, notes), sim.ended === 'dead' ? 900 : 1400);
   };

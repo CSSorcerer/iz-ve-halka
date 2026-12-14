@@ -5,7 +5,7 @@
 import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
-import { CONTENT, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef, type CharacterDef, type MapDef, type SoulPerk, SOUL_PERKS } from '../content';
+import { CONTENT, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef, type CharacterDef, type MapDef, type SoulPerk, SOUL_PERKS, runModsFor } from '../content';
 import { WaveDirector } from './waves';
 import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
@@ -133,6 +133,9 @@ export interface SimConfig {
   locked?: readonly string[];
   /** Başlangıç halka elementi (S32 Element Ustası; RingElementDef.id). Yoksa karakterinki. */
   elem?: string;
+  /** Mühür seviyesi 0–10 (S33; kurallar birikir) ve run kuralı kartı (RunRuleDef.id). */
+  seal?: number;
+  rule?: string;
 }
 
 export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, character: 'gezgin', map: 'gece-bozkiri', waves: false, cards: false, mortal: false };
@@ -171,6 +174,8 @@ export class Sim {
   reviveTick = -1e9;
   startCards = 0;
   private readonly lockedSet: Set<string>;
+  /** Mühür + run kuralı birleşik değiştiricileri (S33). */
+  readonly run: ReturnType<typeof runModsFor>;
   private readonly treeAdd: Partial<Record<ModKey, number>> = {};
   /** Bu run'da kaldırılan (bir daha çıkmayacak) yetenekler. */
   readonly banished = new Set<string>();
@@ -312,6 +317,7 @@ export class Sim {
     this.cardRng = this.rng.fork('cards');
     this.p = createPools();
     this.map = this.cfg.content.maps.find((m) => m.id === this.cfg.map) ?? this.cfg.content.maps[0];
+    this.run = runModsFor(this.cfg.content.seals, this.cfg.content.runRules, Math.max(0, Math.min(10, this.cfg.seal ?? 0)), this.cfg.rule);
     this.terrain = new Terrain(this.map.terrain, this.cfg.seed);
     this.wave = new WaveDirector(this);
     this.boss = new BossDirector(this);
@@ -353,10 +359,12 @@ export class Sim {
     this.rerollsLeft = this.cfg.content.progression.rerolls + (this.char.rerolls ?? 0) + this.perks.reroll;
     this.banishesLeft = this.cfg.content.progression.banishes + this.perks.banish;
     this.revivesLeft = this.perks.revive;
+    if (this.run.noRerolls) this.rerollsLeft = 0;
     if (this.perks.startPick > 0 && this.cfg.cards) { this.startCards = 1; this.pendingLevelUps++; }
     for (const id of this.cfg.weapons ?? [this.char.startWeapon]) this.addWeapon(id);
     const elem = this.cfg.elem ?? this.char.startElem;
     if (elem) this.ringElem = Math.max(0, ct.ring.elements.findIndex((e) => e.id === elem));
+    if (this.run.singleElem) { this.ringElems = this.ringElems.map((_, k) => k === this.ringElem); this.ringAuto = false; } // Tek Element (S33)
     if (this.char.trailBurn) this.trailBurn = { kind: 'burn', chance: 1, dur: this.char.trailBurn.dur, power: 0 };
     const r = this.cfg.content.ring;
     this.trail = new Trail({
@@ -382,7 +390,7 @@ export class Sim {
   private applyTrailMods() {
     const r = this.cfg.content.ring;
     this.trail.prm.life = r.trailLife * this.mods.trail;
-    this.trail.prm.assistR = (this.cfg.simpleRing ? r.assistRSimple : r.assistR) + this.mods.assist;
+    this.trail.prm.assistR = ((this.cfg.simpleRing ? r.assistRSimple : r.assistR) + this.mods.assist) * this.run.assist;
   }
 
   /** Görünüm için element renk tablosu (S17 renk körlüğü modu); null = içerikteki renkler. Mantığı etkilemez. */
@@ -535,9 +543,10 @@ export class Sim {
       if (ef.add !== undefined) m[ef.stat] += ef.add * lv;
       if (ef.mul !== undefined) m[ef.stat] *= Math.pow(ef.mul, lv);
     }
+    for (const [k, v] of Object.entries(this.run.mul)) m[k as ModKey] *= v!; // Mühür/kural (S33)
     this.ringMult = m.ring;
-    // Azami can: içerik + yükseltme; artış mevcut cana da eklenir
-    const hpMax = this.cfg.content.progression.playerHp + m.hp;
+    // Azami can: içerik + yükseltme (× kural); artış mevcut cana da eklenir
+    const hpMax = Math.round((this.cfg.content.progression.playerHp + m.hp) * this.run.hpMult);
     if (hpMax !== this.hpMax) { const d = hpMax - this.hpMax; this.hpMax = hpMax; this.hp = Math.max(1, Math.min(hpMax, this.hp + Math.max(0, d))); }
     if (this.trail) this.applyTrailMods();
   }
@@ -698,8 +707,9 @@ export class Sim {
     c.boss[i] = 0;
     c.xp[i] = d.xp ?? 1;
     c.r[i] = d.radius;
-    c.hp[i] = c.hpMax[i] = d.hp * hpMult;
-    c.speed[i] = this.rng.range(d.speedMin, d.speedMax);
+    const plain = kind < this.cfg.content.enemies.length; // bosslar hariç (S33 mühür)
+    c.hp[i] = c.hpMax[i] = d.hp * hpMult * (plain ? this.run.enemyHp : 1);
+    c.speed[i] = this.rng.range(d.speedMin, d.speedMax) * (plain ? this.run.enemySpeed : 1);
     c.hit[i] = 0;
     c.burnT[i] = c.slowT[i] = c.stunT[i] = c.pullT[i] = c.weakT[i] = c.shardT[i] = 0;
     this.ai.onSpawn(i, kind);
@@ -768,6 +778,7 @@ export class Sim {
     const c = e.c;
     c.x[i] = c.px[i] = x; c.y[i] = c.py[i] = y;
     this.initEnemy(i, this.cfg.content.enemies.length + bi);
+    c.hp[i] = c.hpMax[i] = b.hp * this.run.bossHp;
     c.boss[i] = 1;
     return true;
   }
@@ -789,6 +800,7 @@ export class Sim {
   /** Canı artırır (en çok hpMax). Gerçekten eklenen miktarı döndürür. */
   heal(v: number): number {
     if (this.ended || v <= 0) return 0;
+    v *= this.run.heal;
     const add = Math.min(v, this.hpMax - this.hp);
     if (add <= 0) return 0;
     this.hp += add;
@@ -1451,7 +1463,7 @@ export class Sim {
     d *= 1 - this.resist[kind * DAMAGE_TYPES.length + type];
     if (direct) { const a = this.armor[kind]; if (a > 0) d = Math.max(d * 0.2, d - a); }
     d *= src === this.ringSrc ? this.kRing[kind] : this.kOther[kind];
-    if (c.boss[j]) { d *= this.boss.dmgMult(); if (src === this.ringSrc) this.boss.onRingHit(); } // Sonsuz Yılan: halka sersemletir
+    if (c.boss[j]) { d *= this.boss.dmgMult() * this.run.bossDmg; if (src === this.ringSrc) this.boss.onRingHit(); } // Sonsuz Yılan: halka sersemletir
     c.hp[j] -= d;
     if (direct) c.hit[j] = Math.max(c.hit[j], 0.08);
     this.dmgBy[src] += d;
@@ -1515,6 +1527,7 @@ export class Sim {
   // ---- tecrübe taşları ----
 
   private dropGem(x: number, y: number, v: number) {
+    v *= this.run.gems;
     if (v <= 0) return;
     const g = this.p.gems, c = g.c;
     const i = g.spawn();
