@@ -52,6 +52,10 @@ export class AudioEngine {
   private ctx: Ctx | null = null;
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  /** Ortak çıkış (sıkıştırıcı): müzik de buraya bağlanır (S42). */
+  private out: AudioNode | null = null;
+  /** Büyük olaylarda müziği kısmak için (S42). */
+  onDuck: ((amount: number, dur: number) => void) | null = null;
   private readonly mixer = new Mixer();
   /** 0–1, ayarlardan. */
   volume = 1;
@@ -67,6 +71,7 @@ export class AudioEngine {
         const comp = this.ctx.createDynamicsCompressor(); // tepe sınırlayıcı: üst üste binen sesler patlamasın
         comp.threshold.value = -14; comp.ratio.value = 6;
         this.master.connect(comp).connect(this.ctx.destination);
+        this.out = comp;
         const len = this.ctx.sampleRate * 0.5, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0);
         let s = 12345;
         for (let i = 0; i < len; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = (s / 0x3fffffff) - 1; }
@@ -74,6 +79,11 @@ export class AudioEngine {
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume();
     } catch { this.ctx = null; }
+  }
+
+  /** Müzik çaları için bağlam (açılmadıysa null). */
+  context(): { ctx: AudioContext; out: AudioNode; noise: AudioBuffer } | null {
+    return this.ctx && this.out && this.noise ? { ctx: this.ctx, out: this.out, noise: this.noise } : null;
   }
 
   setVolume(v: number) { this.volume = v; if (this.master) this.master.gain.value = 0.6 * v; }
@@ -86,6 +96,8 @@ export class AudioEngine {
     const g = this.mixer.admit(e.kind, t, dur);
     if (g <= 0) return;
     this.synth(e, t, g);
+    const d = DUCK[e.kind];
+    if (d && (e.kind !== 'ring' || e.size >= 8)) this.onDuck?.(d[0], d[1]);
   }
 
   private tone(t: number, f0: number, f1: number, dur: number, gain: number, type: OscillatorType = 'sine', attack = 0.005) {
@@ -146,3 +158,6 @@ export class AudioEngine {
 
 /** Olay türlerinin yaklaşık süresi (karışım sayımı için). */
 const DUR: Partial<Record<SfxKind, number>> = { ring: 0.5, combo: 0.3, fusion: 0.5, hit: 0.05, crit: 0.08, kill: 0.08, gem: 0.06, hurt: 0.25, level: 0.4, card: 0.08, evolve: 0.7, bossAlert: 1.2, bossPhase: 0.5, bossDown: 1, revive: 0.6, death: 1.1, win: 1, chest: 0.15 };
+
+/** Müziği kısan olaylar: [kalan düzey, toparlanma sn] (S42). */
+const DUCK: Partial<Record<SfxKind, [number, number]>> = { ring: [0.6, 0.5], fusion: [0.55, 0.6], evolve: [0.4, 1], bossAlert: [0.35, 1.5], bossDown: [0.3, 1.5], level: [0.7, 0.5], hurt: [0.7, 0.4] };

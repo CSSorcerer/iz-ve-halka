@@ -159,7 +159,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] **Silgi Kraliçe**: arenadaki izleri siler (S29: Sütunlar Tapınağı finali; çevresinde silgi halesi, izi silen uyarılı bölge, Silgi çağırır)
 - [x] **Ayna**: senin izini taklit eder (S29: Buz Gölü finali; son halkanın şeklini oyuncunun üstüne uyarılı bölge olarak kopyalar, Yansıma kırıkları çağırır)
 - [x] **Sonsuz Yılan**: ancak kendi etrafında halka çizilirse sersemler (S30: Lav Ovası finali; dönüşü sınırlı baş + 16 parçalı gövde, başı içine alan halka 3 sn sersemletir)
-- [ ] Her boss: saldırı uyarısı, 2–3 faz, özel müzik (uyarı + faz sistemi S12'de hazır; müzik S42)
+- [x] Her boss: saldırı uyarısı, 2–3 faz, özel müzik (uyarı + faz sistemi S12; müzik S42: ara boss parçası ve ayrı final boss parçası; boss başına ayrı parça yok)
 
 ### Haritalar (4 adet, arazi mekaniğe etki eder)
 - [x] **Gece Bozkırı**: açık alan, öğretici harita (S27)
@@ -210,8 +210,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 
 ### Ses
 - [x] Ses efektleri: halka kapanma (kombo arttıkça perde yükselir), her element, vuruş, seviye atlama, boss (S41: prosedürel sentez, harici dosya yok)
-- [ ] Müzik: menü, her harita, boss, zafer, yenilgi (ücretsiz lisanslı paketlerden)
-- [ ] Dinamik müzik: sürü yoğunluğuna göre katman
+- [x] Müzik: menü, her harita, boss, zafer, yenilgi (ücretsiz lisanslı paketlerden) (S42: dosya yerine kodla üretilen parçalar, lisans gerekmiyor)
+- [x] Dinamik müzik: sürü yoğunluğuna göre katman (S42: 4 katman, histerezisli)
 - [x] Ses karışımı: çok ses çalınca öncelik ve kısma (S41: en çok 12 ses, öncelik, aralık ve kısma)
 
 ---

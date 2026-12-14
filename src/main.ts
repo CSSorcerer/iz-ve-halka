@@ -23,6 +23,7 @@ import { RunUi } from './ui/runui';
 import { MenuUi } from './ui/menu';
 import { installTheme } from './ui/theme';
 import { AudioEngine } from './core/audio';
+import { MusicPlayer, type MusicInput } from './core/music';
 import { SfxWatch } from './game/sfxWatch';
 import { sanitizeSettings, TEXT_SCALES } from './core/save';
 import { shapeMark } from './game/shapes';
@@ -71,10 +72,17 @@ async function boot() {
   const unlockAudio = () => audio.unlock();
   window.addEventListener('pointerdown', unlockAudio, { capture: true });
   window.addEventListener('keydown', unlockAudio, { capture: true });
+  // Müzik (S42): menüde menü parçası, run'da harita/boss parçası; katmanlar sürü yoğunluğuyla açılır
+  let musicIn: () => MusicInput = () => ({ map: null, enemies: 0, boss: 'none', ended: null, paused: false });
+  const music = new MusicPlayer(() => audio.context(), () => musicIn());
+  audio.onDuck = (a, d) => music.duck(a, d);
+  music.start();
   const problems = validateContent();
   if (problems.length) console.error('İçerik hataları:\n' + problems.join('\n'));
   const save = new SaveManager();
   save.load();
+  const syncVolumes = () => { audio.setVolume(save.data.settings.sound); music.setVolume(save.data.settings.music); };
+  syncVolumes();
   const host = document.getElementById('app')!;
   const app = new Application();
   await app.init({
@@ -109,7 +117,7 @@ async function boot() {
   const menu = new MenuUi(() => save.data, {
     onPlay: () => menuPlay(),
     onDaily: () => { dailyRun = dailySetup(CONTENT, dailyKey()); menuPlay(); },
-    onSettingsChanged: () => { save.save(); applySettings(); },
+    onSettingsChanged: () => { save.save(); syncVolumes(); applySettings(); },
     onResetSave: () => { save.reset(); save.save(); applySettings(); },
   });
   const skipMenu = new URLSearchParams(location.search).has('n') || new URLSearchParams(location.search).get('menu') === '0';
@@ -172,6 +180,9 @@ async function boot() {
   }
   const sim = resumed ?? new Sim(simCfg);
   simRef = sim;
+  musicIn = () => ({
+    map: sim.map.id, enemies: sim.p.enemies.count, ended: sim.ended || null, paused: runUi.paused,
+    boss: sim.boss.active < 0 ? 'none' : sim.cfg.content.bosses[sim.boss.active].final ? 'final' : 'boss' });
   // Harita zemini (S27): arka plan ve ızgara rengi
   app.renderer.background.color = sim.map.background;
   grid.texture = app.renderer.generateTexture({ target: new Graphics().rect(0, 0, 64, 64).fill({ color: sim.map.background, alpha: 0.001 }).circle(32, 32, 2).fill(sim.map.grid), resolution: 2 });
@@ -300,6 +311,7 @@ async function boot() {
     const st = save.data.settings;
     camera.shakeEnabled = st.shake;
     audio.setVolume(st.sound);
+    music.setVolume(st.music);
     rings.showHint = st.ringHint;
     sim.setSimpleRing(st.simpleRing);
     view.fxDensity = FX_DENSITY[st.effects];

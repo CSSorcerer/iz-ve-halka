@@ -504,3 +504,30 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S41: "ses dengeli ve tatmin edici")
 - Sesi açıp bir oyun oyna: halka zinciri yükselişi hissediliyor mu, kalabalıkta ses boğuluyor mu? Hangi ses rahatsız ediyorsa adını yaz.
 - Sonraki: S42 (Sonnet / medium): müzik entegrasyonu ve dinamik müzik.
+
+## S42 (Müzik ve dinamik müzik)
+- Karar: müzik paketi indirmek yerine **kodla üretilen müzik** (`core/music.ts`). Dosya ve lisans derdi yok, çevrimdışı çalışır, oyun boyutu büyümez. Sonradan gerçek kayıtlar istenirse aynı `MusicDirector` kararlarıyla dosya çalmaya geçilebilir.
+- 9 parça:
+  - Menü: sakin, lidya dizisi.
+  - Gece Bozkırı: dorian.
+  - Sütunlar Tapınağı: armonik minör, ağır.
+  - Lav Ovası: frigya, hızlı, sert.
+  - Buz Gölü: yavaş, cam gibi sinüsler.
+  - Ara boss (128 BPM) ve final boss (140 BPM).
+  - Zafer ve yenilgi: tek sefer çalar.
+- **Dinamik katmanlar**: 1 pad → 2 bas → 3 arpej → 4 davul + melodi. Ekrandaki düşman sayısına göre açılır (260 düşmanda tam). Yükselişte hızlı, inişte yavaş; eşikte histerezis var, katmanlar zıp zıp açılıp kapanmaz. Boss sırasında hep tam, duraklatınca yalnız pad kalır.
+- Parça değişiminde 1,2 sn çapraz geçiş var. Büyük halka, birleşim, evrim ve boss uyarısı müziği kısa süre kısar, ses efekti öne çıkar.
+- Ayarlar → Müzik kaydırıcısı çalışıyor (menüde de).
+- Test: 346 test geçiyor. 6 test yeni (`core/music.test.ts`):
+  - her harita için parça var;
+  - notalar dizide ve duyulabilir aralıkta;
+  - katman sırası doğru;
+  - tek sefer çalan parçalar duruyor;
+  - parça seçimi doğru;
+  - katman histerezisi ve iniş hızı doğru.
+- Build temiz. Playwright'ta hata yok, müzik notaları zamanlanıyor.
+
+### KULLANICI ONAYI BEKLİYOR (S42: "menü, haritalar, boss müzikleri")
+- Menüde ve her haritada biraz dinle; kalabalık büyüyünce davul ve melodi giriyor mu? Boss gelince parça değişiyor mu?
+- Kodla üretilen müzik yeterli mi, yoksa ileride gerçek kayıt mı istersin?
+- Sonraki: S43 (Sonnet / medium): hasar sayıları, run sonu ekranı, menü cilası, geçiş animasyonları.
