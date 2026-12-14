@@ -783,3 +783,7 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
   - birleşime özel sesler;
   - haritaya özel ortam sesi.
 - Sonraki: plan bitti (S50 son oturum). Yeni oturumlar senin listene ve bu kararlara göre açılır.
+
+### Kullanıcı kararları (S50 sonrası)
+- 4 ek özelliğin hepsi isteniyor: izi koruyan yükseltme (S51), 5 dk hızlı mod (S52), birleşime özel sesler (S53), haritaya özel ortam sesi (S54).
+- **Bundan sonra her oturum yalnız bir iş yapar**; her özellik ayrı oturumda.
