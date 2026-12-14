@@ -74,6 +74,14 @@ function dodge(sim: Sim, react: number, at: (sec: number) => [number, number]): 
     if (d < 1) { ax += w; continue; }
     ax += (dx / d) * w; ay += (dy / d) * w;
   }
+  // Sonsuz Yılan gövdesi (S30): yakın parçalardan uzaklaş (sersemken zararsız)
+  const bd = sim.boss, br = bd.def?.body?.r ?? 0;
+  if (bd.stunT <= 0) for (let m = 0; m < bd.bodyN; m++) {
+    const dx = pl.x - bd.bodyX[m], dy = pl.y - bd.bodyY[m], d = Math.hypot(dx, dy), safe = br + PLAYER_R + 14;
+    if (d > safe || d < 1) continue;
+    const w = 1.5 * (1 + (safe - d) / safe);
+    ax += (dx / d) * w; ay += (dy / d) * w;
+  }
   return [ax, ay];
 }
 

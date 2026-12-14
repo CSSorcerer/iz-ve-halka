@@ -29,6 +29,10 @@ export const CODEX: readonly CodexEntry[] = [
   { kind: 'boss', id: 'muhur_bekcisi', lore: 'Halkaların eski koruyucusu. Yalnızca çizilmiş bir mühür ona gerçekten dokunabilir.', tip: 'Silahlar ona az işler; asıl hasar halkadan gelir, gövdesinin yarısını içine al.' },
   { kind: 'boss', id: 'silgi_kralice', lore: 'Tapınağın sütunları arasında izlerin unutulmasını bekleyen kraliçe. Yakınında hiçbir çizgi kalıcı değildir.', tip: 'Çevresindeki solgun hale izi siler: halkayı ondan uzak ve geniş çiz, silme dairesinden hemen çık.' },
   { kind: 'boss', id: 'ayna', lore: 'Buz gölünün donmuş yüzü. Çizdiğin her halkayı ezberler ve sana geri yansıtır.', tip: 'Son halkanın şekli üstüne düşer: küçük ve dar halkalar çizersen kopyasından kaçmak kolaylaşır.' },
+  { kind: 'boss', id: 'sonsuz_yilan', lore: 'Lav ovasının altında kendi kuyruğunu kovalayan yılan. Başı hiç durmaz, gövdesi yolunu ezberler.', tip: 'Silahlar pulunu çizemez: başını halkaya al, sersemlediğinde tüm gücünle vur. Gövdesine değme.' },
+  { kind: 'boss', id: 'tas_muhafiz', lore: 'Tapınağın kapısında bekleyen yontu. Sütunlar yıkılırsa onunla birlikte yıkılacağına inanır.', tip: 'Taş Bekçileri uyandırır; sütunların arasında halkayı onu ve bir sütunu birlikte alacak gibi çiz.' },
+  { kind: 'boss', id: 'magma_ana', lore: 'Lav göletlerinin derininde kaynayan ana. Her böceği onun bir damlasıdır.', tip: 'Ateş ona az işler, buz fazla. Çağırdığı böcekler ölünce patlar: halkayı uzaktan kapat.' },
+  { kind: 'boss', id: 'kiragi_devi', lore: 'Gölün donduğu gece uyanan dev. Adımlarında buz çatlar.', tip: 'Buz direnci yüksek, ateş ona yarar. Kayıcıları çağırınca buzdan uzak dur.' },
   { kind: 'boss', id: 'muhur_bekcisi_kadim', lore: 'Mühür Bekçisinin ilk ve en yaşlı biçimi. Her yenilgiden daha öfkeli döner.', tip: 'Evre geçişlerinde kısa bir kalkan açar; o anda halka çizmek boşa gider.' },
   // ---- Silahlar ----
   { kind: 'weapon', id: 'kivilcim', lore: 'Gezginin ilk silahı: parmak uçlarından sıçrayan küçük ışık taneleri.', tip: 'Keskin Göz ile kritikleri artır; son seviyede Yıldız Kıvılcımına evrilir.' },

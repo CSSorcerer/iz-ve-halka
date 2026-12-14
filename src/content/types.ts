@@ -470,6 +470,15 @@ export interface BossDef {
   resist?: Partial<Record<DamageType, number>>;
   /** Yalnız `MapDef.bosses` listesinde adı geçen haritada çıkar (S29: haritaya özel bosslar). */
   mapOnly?: boolean;
+  /**
+   * Sersemleme (S30 Sonsuz Yılan): sersem değilken tüm hasar × `guard`; boss'u içine alan halka onu `dur` sn sersemletir
+   * (durur, saldırmaz, gövdesi zararsız) ve bu sürede tüm hasar × `mult`.
+   */
+  stun?: { dur: number; mult: number; guard: number };
+  /** Baş en çok bu hızla döner (rad/sn; evre hız çarpanıyla ölçeklenir). Yoksa doğrudan oyuncuya yönelir. */
+  turn?: number;
+  /** Gövde: başın yolunu `gap` arayla izleyen `n` halka (yarıçap `r`); değen oyuncu `dmg` hasar alır. */
+  body?: { n: number; gap: number; r: number; dmg: number };
   phases: readonly BossPhaseDef[];
 }
 

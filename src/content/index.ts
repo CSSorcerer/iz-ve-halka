@@ -7,6 +7,9 @@ import { CODEX } from './codex';
 import { CHARACTERS } from './characters';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
+
+/** Boss gövdesinin en çok parça sayısı (S30; game/boss.ts tamponu). */
+export const BODY_MAX = 24;
 import { EVOLUTIONS } from './evolutions';
 import { RING, RING_ELEMENTS, FUSIONS } from './ring';
 import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, FUSION_KINDS, WEAPON_BEHAVIORS, CODEX_KINDS, type Content, type CodexKind } from './types';
@@ -196,6 +199,9 @@ export function validateContent(c: Content = CONTENT): string[] {
     if (!(b.hp > 0 && b.radius >= 16 && b.radius <= 80 && b.speed > 0 && b.at >= 0 && b.warnLead >= 0 && b.xp >= 0)) errs.push(`boss ${b.id}: sayısal alanlar geçersiz (yarıçap 16–80)`);
     if (!(b.ringMult > 0 && b.otherMult > 0 && b.crowd >= 0 && b.crowd <= 1 && b.shieldDur >= 0 && (b.scatter ?? 0) >= 0 && (b.scatter ?? 0) <= 1 && (b.crowdFor ?? 1) > 0 && (b.healOnKill ?? 0) >= 0 && (b.healOnKill ?? 0) <= 1)) errs.push(`boss ${b.id}: hasar/kalabalık çarpanları geçersiz`);
     if (!b.phases.length || b.phases[0].hpBelow !== 1) errs.push(`boss ${b.id}: ilk evre hpBelow = 1 olmalı`);
+    if (b.stun && !(b.stun.dur > 0 && b.stun.mult > 0 && b.stun.guard >= 0 && b.stun.guard < 1)) errs.push(`boss ${b.id}: sersemleme değerleri geçersiz`);
+    if (b.turn !== undefined && !(b.turn > 0)) errs.push(`boss ${b.id}: dönüş hızı > 0 olmalı`);
+    if (b.body && !(b.body.n >= 1 && b.body.n <= BODY_MAX && b.body.gap > 0 && b.body.r > 0 && b.body.dmg >= 0)) errs.push(`boss ${b.id}: gövde değerleri geçersiz (1–${BODY_MAX} parça)`);
     b.phases.forEach((ph, k) => {
       if (k > 0 && !(ph.hpBelow < b.phases[k - 1].hpBelow && ph.hpBelow > 0)) errs.push(`boss ${b.id} evre ${k}: hpBelow azalan ve > 0 olmalı`);
       if (!(ph.speedMult > 0 && ph.gap >= 0) || !ph.attacks.length) errs.push(`boss ${b.id} evre ${k}: hız/bekleme/saldırı geçersiz`);

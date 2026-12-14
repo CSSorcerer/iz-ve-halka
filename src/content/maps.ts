@@ -6,6 +6,7 @@ export const MAPS: readonly MapDef[] = [
     desc: 'Açık, engelsiz bozkır. Gölge Kurtları sürüyle dolaşır. Öğretici harita.',
     enemies: ['kurt', 'okcu', 'sicrayan', 'silgi'],
     extraMix: { kurt: 0.5 },
+    bosses: ['muhur_bekcisi', 'muhur_bekcisi_kadim'],
   },
   {
     id: 'sutunlar-tapinagi', name: 'Sütunlar Tapınağı', background: 0x14111f, grid: 0x3a3352,
@@ -13,7 +14,7 @@ export const MAPS: readonly MapDef[] = [
     enemies: ['bekci', 'kalkanli', 'buyucu', 'totem'],
     extraMix: { bekci: 0.3, kalkanli: 0.1 },
     terrain: { pillars: { cell: 300, chance: 0.55, rMin: 26, rMax: 42, clear: 260, ringBonus: 0.25, color: 0x8a7f6a } },
-    bosses: ['muhur_bekcisi', 'silgi_kralice'],
+    bosses: ['tas_muhafiz', 'silgi_kralice'],
     unlock: { stat: 'runs', value: 2, text: '2 run oyna.' },
   },
   {
@@ -22,6 +23,7 @@ export const MAPS: readonly MapDef[] = [
     enemies: ['magma', 'bolunen', 'sifaci'],
     extraMix: { magma: 0.5, bolunen: 0.1 },
     terrain: { pools: { kind: 'lava', cell: 420, chance: 0.5, rMin: 60, rMax: 110, clear: 240, color: 0xff5a1f, dps: 7, trailMult: 2, enemyDps: 6 } },
+    bosses: ['magma_ana', 'sonsuz_yilan'],
     unlock: { stat: 'bestTime', value: 420, text: 'Bir run\'da 7. dakikaya ulaş.' },
   },
   {
@@ -30,7 +32,7 @@ export const MAPS: readonly MapDef[] = [
     enemies: ['kayici', 'kosucu', 'okcu'],
     extraMix: { kayici: 0.5, kosucu: 0.2 },
     terrain: { pools: { kind: 'ice', cell: 520, chance: 0.7, rMin: 130, rMax: 220, clear: 200, color: 0x9fe8ff, accel: 2.6, speedMult: 1.2 } },
-    bosses: ['muhur_bekcisi', 'ayna'],
+    bosses: ['kiragi_devi', 'ayna'],
     unlock: { stat: 'kills', value: 3000, text: 'Toplam 3000 düşman öldür.' },
   },
 ];

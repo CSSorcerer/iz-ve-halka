@@ -87,6 +87,17 @@ export class BossView {
           .stroke({ width: 6 * t + 1, color: z.kind === ZONE_NOVA ? 0xffb0b0 : 0xffffff, alpha: t });
       }
     }
+    // Sonsuz Yılan gövdesi: kuyruğa doğru küçülen halkalar; sersemken soluk (zararsız)
+    const bdef = bd.def;
+    if (bd.bodyN > 0 && bdef?.body) {
+      const stun = bd.stunT > 0, r0 = bdef.body.r;
+      for (let m = bd.bodyN - 1; m >= 0; m--) {
+        const f = 1 - (m / bd.bodyN) * 0.45, r = r0 * f;
+        g.circle(bd.bodyX[m], bd.bodyY[m], r).fill({ color: stun ? 0x6b5a3a : bdef.color, alpha: stun ? 0.45 : 0.9 })
+          .stroke({ width: 2, color: 0x2a1606, alpha: 0.8 });
+        if (m % 2 === 0) g.circle(bd.bodyX[m], bd.bodyY[m], r * 0.35).fill({ color: 0x2a1606, alpha: stun ? 0.3 : 0.6 });
+      }
+    }
     // Silgi halesi: boss'un çevresinde izin silindiği alan
     const er = bd.eraseR;
     if (er > 0 && bd.index >= 0) {
@@ -107,6 +118,12 @@ export class BossView {
         s.arc(x, y, r, a0, a1).stroke({ width: shield ? 6 : 4, color: shield ? 0xffffff : def.color, alpha: shield ? 0.95 : 0.65 });
       }
       if (bd.casting) s.circle(x, y, c.r[i] + 22 + 4 * Math.sin(now * 0.5)).stroke({ width: 3, color: DANGER, alpha: 0.8 });
+      if (bd.stunT > 0) { // sersem: başın üstünde dönen yıldızlar
+        for (let q = 0; q < 4; q++) {
+          const a = now * 0.08 + (q / 4) * Math.PI * 2, sx = x + Math.cos(a) * (c.r[i] + 6), sy = y - c.r[i] - 10 + Math.sin(a) * 6;
+          s.star(sx, sy, 5, 7, 3).fill({ color: 0xfff3b0, alpha: 0.95 });
+        }
+      }
     }
     // Can çubuğu
     const b = this.bar;

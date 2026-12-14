@@ -1028,7 +1028,10 @@ export class Sim {
         if ((this.tick + i) % 10 === 0) this.burst(c.x[i], c.y[i], 1, DMG_COLOR[1], 60, 0.35);
         if (c.hp[i] <= 0) continue;
       }
-      if (c.boss[i]) sp *= this.boss.moveMult;
+      if (c.boss[i]) {
+        sp *= this.boss.moveMult;
+        if (this.boss.turning && sp > 0) { this.boss.steer(dx, dy, dt, this.dir); dx = this.dir[0]; dy = this.dir[1]; td = 1; } // Sonsuz Yılan: dönüş sınırlı
+      }
       else if (ai.has[c.kind[i]]) {
         const keep = ai.keep[c.kind[i]];
         if (keep > 0 && d < keep) sp = d < keep * 0.8 ? -sp * 0.6 : 0; // menzilli: mesafeyi koru
@@ -1403,6 +1406,7 @@ export class Sim {
     d *= 1 - this.resist[kind * DAMAGE_TYPES.length + type];
     if (direct) { const a = this.armor[kind]; if (a > 0) d = Math.max(d * 0.2, d - a); }
     d *= src === this.ringSrc ? this.kRing[kind] : this.kOther[kind];
+    if (c.boss[j]) { d *= this.boss.dmgMult(); if (src === this.ringSrc) this.boss.onRingHit(); } // Sonsuz Yılan: halka sersemletir
     c.hp[j] -= d;
     if (direct) c.hit[j] = Math.max(c.hit[j], 0.08);
     this.dmgBy[src] += d;

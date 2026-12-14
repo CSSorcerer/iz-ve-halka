@@ -342,3 +342,16 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S29: "her boss yenilebilir")
 - `?map=sutunlar-tapinagi&debug=1` → DBG → "Silgi Kraliçe"; `?map=buz-golu&debug=1` → "Ayna". Hale büyüklüğü ve ayna kopyası adil mi? Değerler `src/content/bosses.ts`.
 - Sonraki: S30 (Sonnet / high): Sonsuz Yılan ve haritaların ara bossları.
+
+## S30 (Bosslar: Sonsuz Yılan, haritaların ara bossları)
+- Yapıldı: her harita kendi takvimiyle (ara dk 5 + final dk 9) — Bozkır: Mühür Bekçisi / Kadim Mühür Bekçisi; Tapınak: **Taş Muhafız** / Silgi Kraliçe; Lav: **Magma Ana** / **Sonsuz Yılan**; Buz: **Kırağı Devi** / Ayna. Tüm bosslar tamam (9).
+- **Sonsuz Yılan** (can 820, hız 125): baş en çok 1,6 rad/sn döner (`BossDef.turn`; oyuncu yanından geçip arkasına dolanabilir), başın yolunu 22 arayla izleyen 16 parçalı **gövde** (`body`; değen 8 hasar alır). Sersem değilken tüm hasar ×0,2; **başı içine alan halka 3 sn sersemletir** (`stun`): durur, saldırmaz, bekleyen bölgeler iptal, gövde zararsız, hasar ×1,3. Saldırı hazırlığında baş durur: dar halka (yarıçap ~65) için en iyi an.
+- Ara bosslar (2 evre, mevcut saldırılarla): Taş Muhafız (Taş Bekçi çağırır; diğer silahlar ×0,3 — sütunlar halkayı zorlaştırıyor), Magma Ana (ateş direnci, Magma Böceği çağırır), Kırağı Devi (buz direnci, geniş nova, Buz Kayıcı çağırır).
+- Kod: `boss.ts` `stunT/stuns/dmgMult/onRingHit`, `steer/heading/turning`, gövde yolu (`pathX/Y` halka tamponu, `bodyX/Y/bodyN`, `bodyHits`). `Sim.hurt` boss hasarını `dmgMult`le çarpar, halka kaynağında `onRingHit`. Sim hareketi dönüş sınırlı boss için `steer` kullanır. `BODY_MAX = 24`. Doğrulama: sersemleme/dönüş/gövde değerleri. Görünüm: kuyruğa doğru incelen gövde (sersemken soluk), başta dönen yıldızlar, "SERSEMLEDİ" duyurusu. Bot gövde parçalarından kaçıyor.
+- Ölçüm (halkacı bot; ara boss öldürme sn / ölümsüz final sonu kalan can; ölümlü yaşama sn): Lav: ara 29/58/56/41, final 0,85/0,62/**yenildi**/0,94, yaşama 584/574/574/480; Tapınak: ara 52/—/62/21 (Taş Muhafız; seed 2'de bot sütunlar arasında boss çevresinde halka kapatamıyor, Mühür Bekçisi'yle de öyleydi), final 0,63/0,33/0,22/0,97; Buz: ara 29/41/45/40, final 0,11/0,93/0,12/0,68, yaşama 553/430/586/491 (S28: 590/384/594/478). Bozkır değişmedi, `BALANCE=1` geçiyor.
+- Test: 267 test geçiyor (+12 `bosses30.test.ts`: takvim, sersemleme çarpanları, sersemken durma ve bölge iptali, dönüş sınırı, gövde teması, yenilebilirlik, determinizm, üç ara boss), build temiz, Playwright'ta Yılan ve Taş Muhafız hatasız.
+- Eksik: bot tapınakta sütunların arasında boss çevresinde daire çizmekte zorlanıyor (bot cilası S47/S48), boss müzikleri (S42), çizimler (S38).
+
+### KULLANICI ONAYI BEKLİYOR (S30: "tüm bosslar tamam")
+- `?map=lav-ovasi&debug=1` → DBG → "Sonsuz Yılan": başı halkaya alıp sersemletmek anlaşılır mı? Hız, dönüş ve sersemlik süresi `src/content/bosses.ts`.
+- Sonraki: S31 (**Opus / high**): meta ilerleme tasarımı (Ruh Ağacı düğüm dengesi, açılma koşulları; tasarım belgesi).

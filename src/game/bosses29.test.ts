@@ -33,8 +33,8 @@ describe('S29 harita bossları: içerik ve takvim', () => {
     expect(validateContent()).toEqual([]);
     const ids = (map: string) => mk({ map }).boss.plan.map((k) => CONTENT.bosses[k].id);
     expect(ids('gece-bozkiri')).toEqual(['muhur_bekcisi', 'muhur_bekcisi_kadim']);
-    expect(ids('sutunlar-tapinagi')).toEqual(['muhur_bekcisi', 'silgi_kralice']);
-    expect(ids('buz-golu')).toEqual(['muhur_bekcisi', 'ayna']);
+    expect(ids('sutunlar-tapinagi')).toEqual(['tas_muhafiz', 'silgi_kralice']);
+    expect(ids('buz-golu')).toEqual(['kiragi_devi', 'ayna']);
     for (const id of ['silgi_kralice', 'ayna']) {
       const b = CONTENT.bosses[bossK(id)];
       expect(b.final && b.mapOnly).toBe(true);

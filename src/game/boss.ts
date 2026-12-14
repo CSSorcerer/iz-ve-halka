@@ -7,7 +7,7 @@
  * evre geçişinde boss 1,5 sn dokunulmaz ve bekleyen bölgeler iptal olur; vurulunca kısa dokunulmazlık (`PLAYER_IFRAMES`).
  */
 import type { Sim } from './sim';
-import type { BossAttackDef, BossDef } from '../content';
+import { BODY_MAX, type BossAttackDef, type BossDef } from '../content';
 import { pointInPoly } from './trail';
 
 /** Aynı anda en çok bölge (görünüm halka tamponu). */
@@ -17,6 +17,10 @@ export const ZONE_SLAM = 1, ZONE_NOVA = 2, ZONE_SUMMON = 3, ZONE_ERASE = 4, ZONE
 export const MIRROR_PTS = 48;
 /** Silgi halesi kaç tick'te bir izi tarar. */
 const AURA_EVERY = 4;
+/** Gövdeye değme için oyuncu yarıçapı (görünür gövdeden biraz bağışlayıcı). */
+const PLAYER_BODY_R = 8;
+/** Baş yolu geçmişi (nokta; gövde bu yolu izler). */
+const PATH_CAP = 1024;
 /** Bölge vurduktan sonra görünür kalma süresi (tick). */
 export const ZONE_AFTER = 18;
 /** Saldırıdan sonra boss'un kıpırdamadan beklediği süre (sn). */
@@ -44,6 +48,9 @@ export interface BossZone {
   pn: number;
 }
 
+const c0x = (sim: Sim, h: number) => sim.p.enemies.c.x[sim.p.enemies.indexOf(h)];
+const c0y = (sim: Sim, h: number) => sim.p.enemies.c.y[sim.p.enemies.indexOf(h)];
+
 export class BossDirector {
   /** Aktif boss'un içerik sırası (-1 = yok) ve havuz handle'ı. */
   active = -1;
@@ -70,6 +77,20 @@ export class BossDirector {
   hitsInFight = 0;
   /** Silgi Kraliçe'nin (hale + silme bölgesi) sildiği iz noktası. */
   erased = 0;
+  /** Sonsuz Yılan (S30): kalan sersemlik (sn), toplam sersemletme, gövde vuruşu. */
+  stunT = 0;
+  stuns = 0;
+  bodyHits = 0;
+  /** Gövde parçalarının konumları (`bodyN` tanesi geçerli). */
+  readonly bodyX = new Float32Array(BODY_MAX);
+  readonly bodyY = new Float32Array(BODY_MAX);
+  bodyN = 0;
+  /** Başın bakış açısı (dönüş sınırı için). */
+  heading = 0;
+  private readonly pathX = new Float32Array(PATH_CAP);
+  private readonly pathY = new Float32Array(PATH_CAP);
+  private pathN = 0;
+  private pathHead = 0;
   private order: number[] = [];
   private next = 0;
   private warned = false;
@@ -136,6 +157,9 @@ export class BossDirector {
     this.attackIdx = 0; this.castEnd = 0;
     this.nextAttack = sim.tick + Math.round(3 * 60); // çıkıştan sonra ilk saldırıya 3 sn
     this.fightT = 0; this.hitsInFight = 0; this.spawned++;
+    this.stunT = 0; this.pathN = 0; this.pathHead = 0; this.bodyN = 0;
+    this.heading = Math.atan2(pl.y - c0y(sim, this.handle), pl.x - c0x(sim, this.handle));
+    if (b.body) this.layBody(b);
     for (const z of this.zones) z.kind = 0;
     this.applyPhase();
     this.scatter(b.scatter ?? 0);
@@ -185,9 +209,14 @@ export class BossDirector {
     if (this.shield > 0) this.shield = Math.max(0, this.shield - dt);
     const er = b.phases[this.phase].eraseR ?? 0;
     if (er > 0 && sim.tick % AURA_EVERY === 0) this.eraseCircle(c.x[i], c.y[i], er);
+    if (this.stunT > 0) {
+      this.stunT = Math.max(0, this.stunT - dt);
+      if (this.stunT <= 0) this.nextAttack = Math.max(this.nextAttack, sim.tick + Math.round(b.phases[this.phase].gap * 60));
+    }
     if (this.casting && sim.tick >= this.castEnd) { this.casting = false; this.nextAttack = sim.tick + Math.round(b.phases[this.phase].gap * 60); }
-    if (!this.casting && this.shield <= 0 && sim.tick >= this.nextAttack) this.startAttack(i, b);
-    this.moveMult = this.shield > 0 || this.casting ? 0 : 1;
+    if (!this.casting && this.shield <= 0 && this.stunT <= 0 && sim.tick >= this.nextAttack) this.startAttack(i, b);
+    this.moveMult = this.shield > 0 || this.casting || this.stunT > 0 ? 0 : 1;
+    if (b.body) this.updateBody(i, b);
   }
 
   private freeZone(): BossZone | null {
@@ -235,6 +264,87 @@ export class BossDirector {
   }
 
   private pendingSummon: BossAttackDef | null = null;
+
+  /** Boss'a giden hasarın sersemleme çarpanı (Sonsuz Yılan; diğerleri 1). */
+  dmgMult(): number {
+    const st = this.def?.stun;
+    return !st ? 1 : this.stunT > 0 ? st.mult : st.guard;
+  }
+
+  /** Halka boss'u içine aldı (Sim.hurt, halka kaynağı). Sersemletir: bekleyen bölgeler iptal, saldırı kesilir. */
+  onRingHit() {
+    const b = this.def, i = this.index;
+    if (!b?.stun || this.stunT > 0 || this.shield > 0 || i < 0) return;
+    this.stunT = b.stun.dur; this.stuns++;
+    this.casting = false; this.pendingSummon = null;
+    for (const z of this.zones) if (z.kind && !z.fired) z.kind = 0;
+    this.alert('SERSEMLEDİ');
+    const c = this.sim.p.enemies.c;
+    this.sim.burst(c.x[i], c.y[i], 18, 0xfff3b0, 260, 0.6);
+  }
+
+  /**
+   * Dönüş sınırlı baş (S30): istenen yöne (dx, dy) en çok `turn × evre hızı` rad/sn döner. Birim yönü `out`a yazar.
+   * Oyuncu başın yanından geçip arkasına dolanabilir: halka böyle çizilir.
+   */
+  steer(dx: number, dy: number, dt: number, out: Float32Array) {
+    const b = this.def!, want = Math.atan2(dy, dx);
+    let da = want - this.heading;
+    da -= Math.round(da / (Math.PI * 2)) * Math.PI * 2;
+    const lim = (b.turn ?? 0) * b.phases[this.phase].speedMult * dt;
+    this.heading += Math.max(-lim, Math.min(lim, da));
+    out[0] = Math.cos(this.heading); out[1] = Math.sin(this.heading);
+  }
+
+  /** Dönüş sınırı olan aktif boss mu (Sim hareketi sorar). */
+  get turning(): boolean { return (this.def?.turn ?? 0) > 0; }
+
+  /** Başlangıç: gövde başın arkasına düz serilir (geçmiş doldurulur). */
+  private layBody(b: BossDef) {
+    const i = this.index;
+    if (i < 0 || !b.body) return;
+    const c = this.sim.p.enemies.c, len = b.body.n * b.body.gap + 8, step = 4;
+    const bx = -Math.cos(this.heading), by = -Math.sin(this.heading);
+    for (let d = len; d >= 0; d -= step) this.pushPath(c.x[i] + bx * d, c.y[i] + by * d);
+    this.placeBody(b);
+  }
+
+  private pushPath(x: number, y: number) {
+    this.pathHead = (this.pathHead + 1) % PATH_CAP;
+    this.pathX[this.pathHead] = x; this.pathY[this.pathHead] = y;
+    if (this.pathN < PATH_CAP) this.pathN++;
+  }
+
+  /** Gövde parçalarını yol geçmişi boyunca `gap` aralıkla yerleştirir. */
+  private placeBody(b: BossDef) {
+    const body = b.body!, px = this.pathX, py = this.pathY;
+    let k = this.pathHead, acc = 0, want = body.gap, m = 0;
+    for (let q = 1; q < this.pathN && m < body.n; q++) {
+      const j = (k - 1 + PATH_CAP) % PATH_CAP;
+      const sx = px[j] - px[k], sy = py[j] - py[k], sl = Math.hypot(sx, sy);
+      while (sl > 0 && acc + sl >= want && m < body.n) {
+        const f = (want - acc) / sl;
+        this.bodyX[m] = px[k] + sx * f; this.bodyY[m] = py[k] + sy * f; m++;
+        want += body.gap;
+      }
+      acc += sl; k = j;
+    }
+    this.bodyN = m;
+  }
+
+  /** Her tick: yol geçmişi, gövde konumu, gövde teması (sersemken zararsız). */
+  private updateBody(i: number, b: BossDef) {
+    const sim = this.sim, c = sim.p.enemies.c, body = b.body!;
+    const lx = this.pathX[this.pathHead], ly = this.pathY[this.pathHead];
+    if (this.pathN === 0 || Math.hypot(c.x[i] - lx, c.y[i] - ly) >= 3) this.pushPath(c.x[i], c.y[i]);
+    this.placeBody(b);
+    if (this.stunT > 0 || body.dmg <= 0 || !sim.cfg.mortal) return;
+    const pl = sim.player, rr = body.r + PLAYER_BODY_R;
+    for (let m = 0; m < this.bodyN; m++) {
+      const dx = pl.x - this.bodyX[m], dy = pl.y - this.bodyY[m];
+      if (dx * dx + dy * dy < rr * rr) { if (sim.hurtPlayer(body.dmg)) this.bodyHits++; break; }
+    }
+  }
 
   /**
    * Ayna: oyuncunun son kapattığı halka (Trail.poly) ağırlık merkezi (ox, oy)'a taşınıp `scale` ile ölçeklenir,
@@ -313,7 +423,7 @@ export class BossDirector {
     if (b.final) this.finalKilled = true;
     if (b.healOnKill) this.sim.heal(this.sim.hpMax * b.healOnKill);
     this.alert('YENİLDİ');
-    this.active = -1; this.handle = 0; this.shield = 0; this.casting = false; this.moveMult = 1;
+    this.active = -1; this.handle = 0; this.shield = 0; this.casting = false; this.moveMult = 1; this.stunT = 0; this.bodyN = 0;
     for (const z of this.zones) z.kind = 0;
   }
 
@@ -342,7 +452,7 @@ export class BossDirector {
   debugRemove() {
     const i = this.index;
     if (i >= 0) { const e = this.sim.p.enemies; e.kill(i); e.flush(); }
-    this.active = -1; this.handle = 0; this.shield = 0; this.casting = false; this.moveMult = 1;
+    this.active = -1; this.handle = 0; this.shield = 0; this.casting = false; this.moveMult = 1; this.stunT = 0; this.bodyN = 0;
     for (const z of this.zones) z.kind = 0;
   }
 }
