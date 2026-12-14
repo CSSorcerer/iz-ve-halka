@@ -128,7 +128,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 | **Buz** | | Kristal (donmuşlar kırılınca parça saçar) | Mutlak sıfır (alanı tamamen dondurur) |
 | **Şimşek** | | | Fırtına gözü (halka 3 sn dönen girdaba dönüşür) |
 
-- [ ] Her birleşimin kendine özel efekti, sesi ve hasar profili (S18: efekt + hasar profili; ses S41: tüm birleşimler için ortak birleşim sesi, birleşime özel ses yok)
+- [x] Her birleşimin kendine özel efekti, sesi ve hasar profili (S18: efekt + hasar profili; ses S53: `FUSION_VOICES`, birleşim başına ayrı kodla üretilen ses)
 
 ### Karakterler (6 adet, her biri izi farklı kullanır)
 - [x] **Gezgin**: dengeli, başlangıç karakteri (S25)

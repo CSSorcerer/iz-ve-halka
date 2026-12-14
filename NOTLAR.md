@@ -690,3 +690,13 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### Kullanıcı kararları (S47 sonrası)
 - Müzik: şimdilik kodla üretilen müzik kalıyor; **ileride gerçek kayıt** yapılacak (`MusicDirector` kararları aynı kalır, çalma dosyaya geçer).
 - S47 önerileriyle S48'e devam onaylandı (yeni oturumda).
+
+## S53 (birleşime özel sesler)
+- `src/core/audio.ts`: `FUSION_VOICES` tablosu, 6 birleşim için ayrı ses (≤0.5 sn): buhar = tıslama, plazma = cızırtı, kara güneş = derin çekim, kristal = cam çınlaması, mutlak sıfır = düşen don, fırtına gözü = girdap. Mevcut ses sınırı, öncelik ve müzik kısma (`DUCK`) aynen duruyor.
+- `src/game/sfxWatch.ts`: `fusion` olayının `v` alanı artık birleşim sırası (`ring.fusions` indeksi); aynı karede birden çok birleşim ayrı ayrı bildirilir.
+- Test (`sfx41.test.ts`): her birleşimin ses tanımı farklı ve kısa; izleyici doğru sırayı taşıyor. 375 test geçiyor, build temiz.
+- YOL_HARITASI: "Her birleşimin kendine özel efekti, sesi ve hasar profili" [x].
+
+### KULLANICI ONAYI BEKLİYOR (S53: "birleşim sesleri")
+- Oyunda 6 birleşimi dinle: sesler ayırt ediliyor mu, yorucu mu? Beğenmediğin varsa hangisi olduğunu yaz.
+- Sonraki: S54 — haritaya özel ortam sesi (Lav, Buz, Sütunlar, Gece Bozkırı için arka plan atmosferi).

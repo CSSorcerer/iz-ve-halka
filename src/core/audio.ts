@@ -143,7 +143,12 @@ export class AudioEngine {
         break;
       }
       case 'combo': { const f = 660 * st(comboSemitones(e.v)); this.tone(t + 0.04, f, f, 0.18, 0.1 * g, 'triangle'); this.tone(t + 0.09, f * 1.5, f * 1.5, 0.22, 0.07 * g, 'sine'); break; }
-      case 'fusion': this.tone(t, 220, 880, 0.4, 0.12 * g, 'sawtooth'); this.hiss(t, 0.5, 0.12 * g, 800, 0.5); break;
+      case 'fusion': { // S53: her birleşimin kendi sesi (FUSION_VOICES)
+        const v = FUSION_VOICES[e.v % FUSION_VOICES.length];
+        v.tones.forEach(([dt, f0, f1, dur, gn, type]) => this.tone(t + dt, f0, f1, dur, gn * g, type));
+        v.hiss.forEach(([dt, dur, gn, f, q, type]) => this.hiss(t + dt, dur, gn * g, f, q, type));
+        break;
+      }
       case 'hit': this.hiss(t, 0.04, 0.05 * g, 2500, 1.5); break;
       case 'crit': this.tone(t, 1400, 900, 0.06, 0.05 * g, 'square'); break;
       case 'kill': this.tone(t, 300 + Math.min(e.v, 8) * 30, 120, 0.07, 0.06 * g, 'triangle'); break;
@@ -162,6 +167,18 @@ export class AudioEngine {
     }
   }
 }
+
+/** Birleşim sesleri (S53), content ring.fusions sırasıyla: buhar, plazma, kara güneş, kristal, mutlak sıfır, fırtına gözü.
+ *  tone: [gecikme, f0, f1, süre, kazanç, dalga]; hiss: [gecikme, süre, kazanç, frekans, Q, süzgeç]. Hepsi ≤0.5 sn. */
+export interface FusionVoice { tones: [number, number, number, number, number, OscillatorType][]; hiss: [number, number, number, number, number, BiquadFilterType][] }
+export const FUSION_VOICES: readonly FusionVoice[] = [
+  { tones: [[0, 300, 700, 0.3, 0.07, 'sawtooth']], hiss: [[0, 0.5, 0.16, 3500, 0.8, 'highpass']] }, // buhar: tıslama
+  { tones: [[0, 180, 360, 0.3, 0.1, 'sawtooth'], [0.04, 1400, 1000, 0.15, 0.05, 'square']], hiss: [[0, 0.08, 0.14, 5000, 2, 'highpass']] }, // plazma: cızırtı
+  { tones: [[0, 220, 55, 0.5, 0.16, 'sine'], [0.05, 110, 70, 0.4, 0.08, 'sawtooth']], hiss: [[0, 0.3, 0.07, 250, 0.6, 'lowpass']] }, // kara güneş: derin çekim
+  { tones: [[0, 1568, 1568, 0.35, 0.06, 'sine'], [0.05, 2093, 2093, 0.3, 0.05, 'sine'], [0.1, 2637, 2637, 0.25, 0.04, 'sine']], hiss: [] }, // kristal: cam çınlaması
+  { tones: [[0, 880, 110, 0.5, 0.09, 'triangle'], [0, 440, 55, 0.5, 0.07, 'sine']], hiss: [[0, 0.4, 0.06, 6000, 0.5, 'highpass']] }, // mutlak sıfır: düşen don
+  { tones: [[0, 120, 480, 0.35, 0.1, 'triangle'], [0.15, 480, 120, 0.3, 0.07, 'triangle']], hiss: [[0, 0.35, 0.1, 1200, 1.5, 'bandpass']] }, // fırtına gözü: girdap
+];
 
 /** Olay türlerinin yaklaşık süresi (karışım sayımı için). */
 const DUR: Partial<Record<SfxKind, number>> = { ring: 0.5, combo: 0.3, fusion: 0.5, hit: 0.05, crit: 0.08, kill: 0.08, gem: 0.06, hurt: 0.25, level: 0.4, card: 0.08, evolve: 0.7, bossAlert: 1.2, bossPhase: 0.5, bossDown: 1, revive: 0.6, death: 1.1, win: 1, chest: 0.15 };

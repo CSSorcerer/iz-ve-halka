@@ -9,7 +9,7 @@ export type SfxKind = 'ring' | 'combo' | 'fusion' | 'hit' | 'hurt' | 'kill' | 'g
 
 export interface SfxEvent {
   kind: SfxKind;
-  /** Halka: element sırası; zincir: zincir sayısı; öldürme: bu karede öldürülen sayı. */
+  /** Halka: element sırası; birleşim: birleşim sırası; zincir: zincir sayısı; öldürme: bu karede öldürülen sayı. */
   v: number;
   /** Halkada yakalanan düşman (büyüklük), diğerlerinde 0. */
   size: number;
@@ -38,7 +38,8 @@ export class SfxWatch {
       if (fx.combo >= 2) ev('combo', fx.combo);
     }
     this.rings = sim.rings;
-    if (sim.fusion.count > this.fusions) ev('fusion', sim.fusion.count - this.fusions);
+    { const ev0 = sim.fusion.events, n = sim.fusion.count;
+      for (let k = Math.max(this.fusions, n - ev0.length); k < n; k++) ev('fusion', ev0[k % ev0.length].fi); } // v = birleşim sırası (S53)
     this.fusions = sim.fusion.count;
     if (sim.hitTick !== this.hit) { ev('hurt'); this.hit = sim.hitTick; }
     if (sim.kills > this.kills) ev('kill', sim.kills - this.kills);

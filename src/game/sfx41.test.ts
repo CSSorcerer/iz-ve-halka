@@ -71,3 +71,20 @@ describe('S41 karışım', () => {
     expect(m.admit('gem', 1, 0.05)).toBe(0);
   });
 });
+
+describe('S53 birleşim sesleri', () => {
+  it('her birleşimin ayrı ve kısa bir ses tanımı var', async () => {
+    const { FUSION_VOICES } = await import('../core/audio');
+    const { CONTENT } = await import('../content');
+    expect(FUSION_VOICES.length).toBe(CONTENT.ring.fusions.length);
+    const keys = FUSION_VOICES.map((v) => JSON.stringify(v));
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const v of FUSION_VOICES) for (const t of [...v.tones.map((x) => x[0] + x[3]), ...v.hiss.map((x) => x[0] + x[1])]) expect(t).toBeLessThanOrEqual(0.5);
+  });
+  it('izleyici tetiklenen birleşimin sırasını taşır', () => {
+    const s = mk(), w = new SfxWatch();
+    w.reset(s);
+    s.fusion.trigger(3, 0, 0, 50, 10);
+    expect(w.poll(s)).toContainEqual({ kind: 'fusion', v: 3, size: 0 });
+  });
+});
