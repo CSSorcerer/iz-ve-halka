@@ -1,5 +1,6 @@
 import { Sim, type SimConfig } from '../game/sim';
 import { STEP } from '../core/loop';
+import { WEAPONS } from '../content';
 
 /**
  * Basit bot: daire çizerek halka kapatır (yarıçap ~96), çok yakın düşmandan kaçar. Girdi [-1,1].
@@ -57,7 +58,7 @@ export interface BotReport {
 }
 
 export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEvery = 1): BotReport {
-  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, weapons: ['kivilcim', 'kor', 'ayaz', 'simsek', 'bosluk'], cards: true, ...cfg });
+  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, weapons: WEAPONS.filter((w) => w.behavior !== 'loadtest').map((w) => w.id), cards: true, ...cfg });
   const ticks = Math.round(seconds / STEP);
   const times: number[] = [];
   const errors: string[] = [];

@@ -217,3 +217,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S18: "her birleşim tetiklenebiliyor")
 - Otomatik döngüde aynı yerde iki halka çizince birleşim çıkıyor: çok kolay/zor mu (`ring.ts` `fusion.overlapWindow/overlapFactor`)? Efektler ayırt ediliyor mu? Güç (`FUSIONS[].dmgMult`, süreler) S48'de yeniden ölçülecek.
 - Sonraki: S19 (Sonnet / medium): 12 aktif silah.
+
+## S19 (12 aktif silah)
+- Yapıldı: 7 yeni silah ve 6 yeni davranış (`WEAPON_BEHAVIORS`, `WeaponDef.aoe/countEvery`): **Yörünge Bıçakları** (orbit: oyuncunun çevresinde dönen 2→4 bıçak, 8 tick'te bir vuruş), **Gölge Hilali** (boomerang: menzile kadar gidip ivmeyle geri döner, herkesi deler, zayıflatır), **Güneş Mızrağı** (beam: 520 birimlik anlık ateş ışını, hattaki herkese bir kez), **Göktaşı** (meteor: menzildeki rastgele düşmana 0,9 sn kırmızı uyarı, sonra 75'lik patlama + sersemletme), **Buz Saçması** (aim: 5→7 kısa menzilli buz parçası, yavaşlatır), **Yıldırım Mayını** (mine: yürürken bırakılır, sahada en çok 4→6, 0,4 sn kurulma, yaklaşan düşmanda 90'lık patlama), **Sis Halesi** (aura: 85 yarıçapta sürekli boşluk hasarı + zayıflatma). Hepsi 5 seviye, kartlarda (ability tanımları). Toplam 12 gerçek silah; element dağılımı fiziksel 3, ateş 2, buz 2, şimşek 2, boşluk 3.
+- Sim: `wBeh` (davranış kodu, `WB`), `shotCount` (temel + her `countEvery` seviyede +1; Çift Atış aim ve hilale +1), ortak `shot/explode`, `FX_BEAM`, `auraR/auraColor` (görünüm). Göktaşı mermisi `r = 0` (çarpışmaz, uyarıyı fx katmanı çizer). Yörünge bıçağı `pierce` alanını vuruş bekleme sayacı olarak kullanır.
+- **Kart ağırlıkları** (`progression.cardWeights`): sahip olunan silah ×1,5, yeni silah ×0,8, halka kartı ×1,25 (12 silahla havuz şişip halka kartları seyrelmesin; halka payı hedefi %35).
+- Ölçüm: 10 dk bot (12 silah + yük testi): tick ort 0,31 ms, p95 0,42, hata yok, havuz reddi yok. Denge (`npm run denge`): halkacı %17–%50 kazanma (tohum ve kart şansına göre çok oynak), orta ~220 sn, kaçan boss yenemiyor; `BALANCE=1` hedefleri geçiyor. Halkacı bot önceliğine Çift Element ve Simya eklendi; yeni silahlar bot listesinde yok (en sona kalır).
+- Test: 190 test geçiyor (+9 `weapons12.test.ts`: her silah tek başına hasar verir, yörünge, hilal dönüşü, ışın hattı, göktaşı gecikmesi, mayın sınırı ve patlaması, hale, 12 silahla determinizm), build temiz, Playwright'ta yeni silahlar hatasız çizildi.
+- Eksik: silahlara özel ses (S41), evrimler (S21), silahların ayrıntılı dengesi (S47/S48: bot raporunda Gölge Hilali ve Mayın güçlü, Buz Saçması/Ayaz zayıf görünüyor). FPS satırındaki sabit "S13" yazısı kaldırıldı.
+
+### KULLANICI ONAYI BEKLİYOR (S19: "her silah farklı hissettiriyor")
+- Debug panelindeki "Silahlar" satırından tek tek aç/kapa ile dene. Değerler `src/content/weapons.ts`.
+- Sonraki: S20 (Sonnet / medium): 12 halka yükseltmesi + 10 pasif.

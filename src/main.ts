@@ -410,7 +410,7 @@ async function boot() {
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
-        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms · S13\n` +
+        fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
           (sim.cfg.waves ? `dalga ${Math.floor(sim.wave.t / 60)}:${String(Math.floor(sim.wave.t % 60)).padStart(2, '0')} · evre ${sim.wave.phase + 1} · hedef ${Math.round(sim.wave.targetNow())} · elite ${sim.wave.elites}\n` : '') +
           (sim.cfg.mortal ? `can ${Math.ceil(sim.hp)}/${sim.hpMax}${sim.ended ? ` · ${sim.ended === 'won' ? 'KAZANDI' : 'ÖLDÜ'}` : ''}\n` : '') +

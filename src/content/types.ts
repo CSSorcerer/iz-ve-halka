@@ -46,7 +46,13 @@ export interface StatusDef {
  * - `chain`: anlık zincir şimşek (chains sıçrama, jump sıçrama mesafesi)
  * - `loadtest`: yalnızca yük testi ateşi (SimConfig.bulletsPerSec)
  */
-export type WeaponBehavior = 'aim' | 'nova' | 'chain' | 'loadtest';
+/**
+ * Silah davranışları. aim: en yakına mermi; nova: çevreye anlık dalga; chain: düşmandan düşmana sıçrar;
+ * S19: orbit (oyuncunun çevresinde dönen bıçaklar), boomerang (gidip dönen, herkesi deler), beam (anlık ışın çizgisi),
+ * meteor (gecikmeli, uyarılı alan vuruşu), mine (yere bırakılır, düşman yaklaşınca patlar), aura (sürekli yakın hasar).
+ */
+export const WEAPON_BEHAVIORS = ['aim', 'nova', 'chain', 'loadtest', 'orbit', 'boomerang', 'beam', 'meteor', 'mine', 'aura'] as const;
+export type WeaponBehavior = (typeof WEAPON_BEHAVIORS)[number];
 
 export interface WeaponDef {
   id: string;
@@ -77,6 +83,10 @@ export interface WeaponDef {
   status?: StatusDef;
   /** Seviye başına hasar artışı (0,25 = +%25). */
   dmgPerLevel?: number;
+  /** Patlama yarıçapı (meteor, mine). */
+  aoe?: number;
+  /** Seviye başına ek mermi/bıçak/mayın (orbit, aim, mine): her N seviyede +1 (ör. 2 = 3. ve 5. seviyede). */
+  countEvery?: number;
 }
 
 export type AbilityKind = 'weapon' | 'ring' | 'passive';
@@ -217,6 +227,9 @@ export interface FusionRules {
 
 /** Tecrübe ve taş ayarları. */
 export interface ProgressionDef {
+  /** Kart çekme ağırlıkları (S19; 1 = normal): sahip olunan silahın seviyesi, yeni silah, halka yükseltmesi.
+   *  12 silahla havuz şişince halka kartları seyrelmesin diye (halka oyunun merkezi). */
+  cardWeights?: { ownedWeapon: number; newWeapon: number; ring: number };
   /** Seviye L → L+1 için gereken: base + linear·(L−1) + quad·(L−1)². */
   xpBase: number;
   xpLinear: number;

@@ -6,7 +6,7 @@ import { MAPS } from './maps';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
 import { RING, RING_ELEMENTS, FUSIONS } from './ring';
-import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, FUSION_KINDS, type Content } from './types';
+import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, FUSION_KINDS, WEAPON_BEHAVIORS, type Content } from './types';
 
 export * from './types';
 export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION };
@@ -50,7 +50,12 @@ export function validateContent(c: Content = CONTENT): string[] {
     if ((w.behavior === 'aim' || w.behavior === 'loadtest') && !(w.speed > 0 && w.radius > 0)) errs.push(`silah ${w.id}: hız ve yarıçap > 0 olmalı`);
     if (w.behavior === 'nova' && !(w.radius > 0)) errs.push(`silah ${w.id}: nova yarıçapı > 0 olmalı`);
     if (w.behavior === 'chain' && !((w.chains ?? 0) >= 0 && (w.jump ?? 0) > 0)) errs.push(`silah ${w.id}: zincir sıçrama mesafesi > 0 olmalı`);
-    if ((w.behavior === 'aim' || w.behavior === 'chain') && !((w.range ?? 0) > 0)) errs.push(`silah ${w.id}: menzil > 0 olmalı`);
+    if (!(WEAPON_BEHAVIORS as readonly string[]).includes(w.behavior)) errs.push(`silah ${w.id}: bilinmeyen davranış "${w.behavior}"`);
+    if (['aim', 'chain', 'orbit', 'boomerang', 'beam', 'meteor'].includes(w.behavior) && !((w.range ?? 0) > 0)) errs.push(`silah ${w.id}: menzil > 0 olmalı`);
+    if ((w.behavior === 'meteor' || w.behavior === 'mine') && !((w.aoe ?? 0) > 0)) errs.push(`silah ${w.id}: patlama yarıçapı (aoe) > 0 olmalı`);
+    if ((w.behavior === 'aura' || w.behavior === 'mine') && !(w.radius > 0)) errs.push(`silah ${w.id}: yarıçap > 0 olmalı`);
+    if (['orbit', 'meteor', 'mine', 'boomerang'].includes(w.behavior) && !(w.life > 0)) errs.push(`silah ${w.id}: süre (life) > 0 olmalı`);
+    if (w.countEvery !== undefined && !(w.countEvery >= 1)) errs.push(`silah ${w.id}: countEvery ≥ 1 olmalı`);
     if (!(w.maxLevel >= 1)) errs.push(`silah ${w.id}: maxLevel >= 1`);
     const cc = w.critChance ?? 0;
     if (!(cc >= 0 && cc <= 1) || !((w.critMult ?? 1) >= 1)) errs.push(`silah ${w.id}: kritik şans 0–1, çarpan >= 1`);

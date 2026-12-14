@@ -5,7 +5,7 @@
 import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
-import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, type ModKey, type Content, type WeaponDef, type StatusDef } from '../content';
+import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef } from '../content';
 import { WaveDirector } from './waves';
 import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
@@ -37,7 +37,13 @@ export const DMG_COLOR = [0xfff1c9, 0xff7a2f, 0x8fe3ff, 0xfff36b, 0xc08bff] as c
 export const WPN_LOADTEST = 255;
 /** Anlık efekt kaydı (şimşek çizgisi, nova dalgası) halka tamponu boyutu. */
 export const FX_SLOTS = 64;
-export const FX_LINE = 1, FX_NOVA = 2;
+export const FX_LINE = 1, FX_NOVA = 2, FX_BEAM = 3;
+/** Silah davranış kodları (WEAPON_BEHAVIORS sırası). */
+export const WB = Object.fromEntries(WEAPON_BEHAVIORS.map((b, i) => [b, i])) as Record<(typeof WEAPON_BEHAVIORS)[number], number>;
+/** Yörünge bıçağı aynı anda vuruş aralığı (tick). */
+const ORBIT_HIT_TICKS = 8;
+/** Mayın kurulma süresi (sn). */
+const MINE_ARM = 0.4;
 const GEM_ACCEL = 1800;
 /** Boss'a uygulanan durum etkisi süre çarpanı (çekilme hiç işlemez). */
 const BOSS_STATUS = 0.35;
@@ -219,6 +225,14 @@ export class Sim {
   private readonly gemGrid = new SpatialGrid(48, CAP.gems, 10);
   private readonly gemBuf = new Int32Array(CAP.gems);
   private readonly chainHit = new Int32Array(16);
+  /** Silah sırası → davranış kodu (WB). */
+  readonly wBeh: Uint8Array;
+  /** Işın için vuruş damgası (aynı düşmanı bir ışında iki kez vurmasın). */
+  private readonly stamp = new Uint32Array(CAP.enemies);
+  private stampN = 0;
+  /** Sis Halesi gibi hale silahlarının şu anki yarıçapı (görünüm; 0 = yok). */
+  auraR = 0;
+  auraColor = 0;
   private readonly near = new Int32Array(32);
   private readonly moving: ReadonlyArray<Pools['enemies'] | Pools['bullets'] | Pools['particles'] | Pools['gems']>;
 
@@ -243,6 +257,7 @@ export class Sim {
     defs.forEach((d, k) => DAMAGE_TYPES.forEach((t, ti) => { this.resist[k * nt + ti] = ('resist' in d ? d.resist?.[t] : 0) ?? 0; }));
     this.wType = Uint8Array.from(ct.weapons, (w) => DAMAGE_TYPES.indexOf(w.dmgType));
     this.wStatus = Int8Array.from(ct.weapons, (w) => (w.status ? STATUS_KINDS.indexOf(w.status.kind) : -1));
+    this.wBeh = Uint8Array.from(ct.weapons, (w) => WEAPON_BEHAVIORS.indexOf(w.behavior));
     this.eType = Uint8Array.from(ct.ring.elements, (d) => DAMAGE_TYPES.indexOf(d.dmgType));
     this.eStat = ct.ring.elements.map((d) => Int8Array.from(d.statuses, (st) => STATUS_KINDS.indexOf(st.kind)));
     this.ringElems = ct.ring.elements.map(() => true);
@@ -379,6 +394,7 @@ export class Sim {
   removeWeapon(id: string) {
     const k = this.weapons.findIndex((s) => this.cfg.content.weapons[s.idx].id === id);
     if (k >= 0) this.weapons.splice(k, 1);
+    if (!this.weapons.some((w) => this.wBeh[w.idx] === WB.aura)) this.auraR = 0;
   }
 
   hasWeapon(id: string) { return this.weapons.some((s) => this.cfg.content.weapons[s.idx].id === id); }
@@ -446,7 +462,11 @@ export class Sim {
     const abs = this.cfg.content.abilities;
     const out: string[] = [];
     while (out.length < n && pool.length) {
-      const w = pool.map((id) => { const a = abs.find((x) => x.id === id)!; return a.kind === 'weapon' && this.abilityLevel(id) > 0 ? 1.5 : 1; });
+      const cw = this.cfg.content.progression.cardWeights ?? { ownedWeapon: 1.5, newWeapon: 1, ring: 1 };
+      const w = pool.map((id) => {
+        const a = abs.find((x) => x.id === id)!;
+        return a.kind === 'weapon' ? (this.abilityLevel(id) > 0 ? cw.ownedWeapon : cw.newWeapon) : a.kind === 'ring' ? cw.ring : 1;
+      });
       const k = this.cardRng.weighted(w);
       out.push(pool[k]);
       pool.splice(k, 1);
@@ -844,11 +864,35 @@ export class Sim {
   private moveBullets(dt: number) {
     const b = this.p.bullets, c = b.c, en = this.p.enemies, e = en.c, near = this.near, W = this.cfg.content.weapons;
     const trailEvery = this.cfg.trails ? 4 : 0, bi = this.boss.index;
+    const pl = this.player, area = this.mods.area;
     for (let i = 0; i < b.count; i++) {
+      const wi = c.wpn[i], lt = wi === WPN_LOADTEST, beh = lt ? -1 : this.wBeh[wi];
       c.life[i] -= dt;
+      if (beh === WB.meteor) { // düşme: süre bitince patlar
+        if (c.life[i] <= 0) { this.explode(c.x[i], c.y[i], (W[wi].aoe ?? 60) * area, c.dmg[i], wi); b.kill(i); }
+        continue;
+      }
       if (c.life[i] <= 0) { b.kill(i); continue; }
-      c.x[i] += c.vx[i] * dt; c.y[i] += c.vy[i] * dt;
-      const wi = c.wpn[i], lt = wi === WPN_LOADTEST;
+      if (beh === WB.mine) { // kurulduktan sonra 3 tick'te bir yakın düşmana bakar
+        if (W[wi].life - c.life[i] >= MINE_ARM && (this.tick + i) % 3 === 0 && this.grid.nearest(c.x[i], c.y[i], W[wi].radius) >= 0) {
+          this.explode(c.x[i], c.y[i], (W[wi].aoe ?? 60) * area, c.dmg[i], wi); b.kill(i);
+        }
+        continue;
+      }
+      if (beh === WB.orbit) {
+        c.vx[i] += c.vy[i] * dt;
+        const R = (W[wi].range ?? 80) * area;
+        c.x[i] = pl.x + Math.cos(c.vx[i]) * R; c.y[i] = pl.y + Math.sin(c.vx[i]) * R;
+        if (c.pierce[i] > 0) { c.pierce[i]--; continue; } // vuruş beklemesi
+      } else if (beh === WB.boomerang) {
+        const w = W[wi], acc = (w.speed * w.speed) / (2 * (w.range ?? 300) * area); // en uzak nokta ≈ menzil
+        const qx = pl.x - c.x[i], qy = pl.y - c.y[i], qd = Math.hypot(qx, qy) || 1;
+        c.vx[i] += (qx / qd) * acc * dt; c.vy[i] += (qy / qd) * acc * dt;
+        const sp = Math.hypot(c.vx[i], c.vy[i]), max = w.speed * 1.25;
+        if (sp > max) { c.vx[i] *= max / sp; c.vy[i] *= max / sp; }
+        c.x[i] += c.vx[i] * dt; c.y[i] += c.vy[i] * dt;
+        if (w.life - c.life[i] > w.life * 0.4 && qd < 28) { b.kill(i); continue; } // geri döndü
+      } else { c.x[i] += c.vx[i] * dt; c.y[i] += c.vy[i] * dt; }
       if (lt && trailEvery && (this.tick + i) % trailEvery === 0) this.burst(c.x[i], c.y[i], 1, 0xffd27a, 30, 0.35);
       // Çarpışma: ızgaradaki adaylar (ızgara tick başında kuruldu, düşmanlar biraz kaymış olabilir)
       let n = this.grid.query(c.x[i], c.y[i], c.r[i] + ENEMY_R_MAX + 6, near);
@@ -859,7 +903,7 @@ export class Sim {
       }
       for (let k = 0; k < n; k++) {
         const j = near[k];
-        if (e.hp[j] <= 0 || en.handle[j] === c.last[i]) continue;
+        if (e.hp[j] <= 0 || (beh !== WB.orbit && en.handle[j] === c.last[i])) continue;
         const dx = e.x[j] - c.x[i], dy = e.y[j] - c.y[i], rr = e.r[j] + c.r[i];
         if (dx * dx + dy * dy > rr * rr) continue;
         if (lt) {
@@ -870,6 +914,8 @@ export class Sim {
           if (w.status) this.applyStatus(j, w, wi, c.x[i], c.y[i]);
         }
         this.burst(c.x[i], c.y[i], lt ? 3 : 4, lt ? 0xfff1c9 : DMG_COLOR[this.wType[wi]], 140, 0.25);
+        if (beh === WB.orbit) { c.pierce[i] = ORBIT_HIT_TICKS; c.last[i] = en.handle[j]; break; } // tek vuruş, sonra bekle
+        if (beh === WB.boomerang) { c.last[i] = en.handle[j]; continue; } // herkesi deler
         if (c.pierce[i] > 0) { c.pierce[i]--; c.last[i] = en.handle[j]; continue; }
         b.kill(i);
         break;
@@ -886,20 +932,37 @@ export class Sim {
       if (s.cd > 0) continue;
       const w = W[s.idx];
       const dmg = w.dmg * (1 + (w.dmgPerLevel ?? 0) * (s.level - 1)) * this.mods.dmg;
-      const fired = w.behavior === 'aim' ? this.fireAim(w, s.idx, dmg)
-        : w.behavior === 'nova' ? this.fireNova(w, s.idx, dmg)
-        : w.behavior === 'chain' ? this.fireChain(w, s.idx, dmg) : false;
+      const n = this.shotCount(w, s.level);
+      let fired = false;
+      switch (w.behavior) {
+        case 'aim': fired = this.fireAim(w, s.idx, dmg, n); break;
+        case 'nova': fired = this.fireNova(w, s.idx, dmg); break;
+        case 'chain': fired = this.fireChain(w, s.idx, dmg); break;
+        case 'orbit': fired = this.fireOrbit(w, s.idx, dmg, n); break;
+        case 'boomerang': fired = this.fireBoomerang(w, s.idx, dmg, n); break;
+        case 'beam': fired = this.fireBeam(w, s.idx, dmg); break;
+        case 'meteor': fired = this.fireMeteor(w, s.idx, dmg, n); break;
+        case 'mine': fired = this.fireMine(w, s.idx, dmg, n); break;
+        case 'aura': fired = this.fireAura(w, s.idx, dmg); break;
+      }
       s.cd = fired ? w.rate * this.mods.cooldown : 0.1; // hedef yoksa kısa aralıkla yeniden dene
     }
   }
 
-  private fireAim(w: WeaponDef, wi: number, dmg: number): boolean {
+  /** Mermi/bıçak/mayın sayısı: temel + her `countEvery` seviyede +1; Çift Atış nişanlı ve fırlatılan silahlara +1. */
+  shotCount(w: WeaponDef, level: number): number {
+    let n = (w.count ?? 1) + (w.countEvery ? Math.floor((level - 1) / w.countEvery) : 0);
+    if (w.behavior === 'aim' || w.behavior === 'boomerang') n += this.mods.count;
+    return n;
+  }
+
+  private fireAim(w: WeaponDef, wi: number, dmg: number, n: number): boolean {
     const pl = this.player, e = this.p.enemies.c;
     const t = this.grid.nearest(pl.x, pl.y, (w.range ?? 400) * this.mods.area);
     if (t < 0) return false;
     const b = this.p.bullets, c = b.c;
     const base = Math.atan2(e.y[t] - pl.y, e.x[t] - pl.x);
-    const n = (w.count ?? 1) + this.mods.count, spread = w.spread ?? (n > 1 ? 0.2 : 0);
+    const spread = w.spread ?? (n > 1 ? 0.2 : 0);
     for (let q = 0; q < n; q++) {
       const i = b.spawn();
       if (i < 0) break;
@@ -910,6 +973,128 @@ export class Sim {
       c.wpn[i] = wi; c.pierce[i] = Math.min(255, w.pierce ?? 0); c.last[i] = 0;
     }
     return true;
+  }
+
+  /** Yeni mermi (ortak alanlar). */
+  private shot(wi: number, x: number, y: number, vx: number, vy: number, r: number, life: number, dmg: number, pierce: number): number {
+    const b = this.p.bullets, c = b.c, i = b.spawn();
+    if (i < 0) return -1;
+    c.x[i] = c.px[i] = x; c.y[i] = c.py[i] = y; c.vx[i] = vx; c.vy[i] = vy;
+    c.r[i] = r; c.life[i] = life; c.dmg[i] = dmg; c.wpn[i] = wi; c.pierce[i] = pierce; c.last[i] = 0;
+    return i;
+  }
+
+  /** Bu silahın sahadaki mermi sayısı. */
+  private liveShots(wi: number): number {
+    const b = this.p.bullets, c = b.c;
+    let n = 0;
+    for (let i = 0; i < b.count; i++) if (c.wpn[i] === wi && c.life[i] > 0) n++;
+    return n;
+  }
+
+  /** Yörünge: n bıçak oyuncunun çevresinde `life` sn döner (vx = açı, vy = açısal hız; pierce = vuruş bekleme sayacı). */
+  private fireOrbit(w: WeaponDef, wi: number, dmg: number, n: number): boolean {
+    const pl = this.player, R = (w.range ?? 80) * this.mods.area, r = w.radius * (1 + (this.mods.area - 1) * 0.5);
+    const a0 = this.tick * 0.05;
+    for (let q = 0; q < n; q++) {
+      const a = a0 + (q / n) * Math.PI * 2;
+      this.shot(wi, pl.x + Math.cos(a) * R, pl.y + Math.sin(a) * R, a, w.speed, r, w.life, dmg, 0);
+    }
+    return true;
+  }
+
+  /** Hilal: en yakına (n > 1 ise yelpaze) fırlatılır, oyuncuya doğru ivmelenip geri döner; herkesi deler. */
+  private fireBoomerang(w: WeaponDef, wi: number, dmg: number, n: number): boolean {
+    const pl = this.player, e = this.p.enemies.c;
+    const t = this.grid.nearest(pl.x, pl.y, (w.range ?? 400) * this.mods.area);
+    if (t < 0) return false;
+    const base = Math.atan2(e.y[t] - pl.y, e.x[t] - pl.x), r = w.radius * (1 + (this.mods.area - 1) * 0.5);
+    for (let q = 0; q < n; q++) {
+      const a = n > 1 ? base + 0.5 * (q / (n - 1) - 0.5) : base;
+      this.shot(wi, pl.x, pl.y, Math.cos(a) * w.speed, Math.sin(a) * w.speed, r, w.life, dmg, 0);
+    }
+    return true;
+  }
+
+  /** Işın: en yakın düşman yönünde `range` uzunluğunda anlık çizgi; hattaki her düşmana bir kez vurur. */
+  private fireBeam(w: WeaponDef, wi: number, dmg: number): boolean {
+    const pl = this.player, e = this.p.enemies.c, buf = this.ringBuf;
+    const L = (w.range ?? 400) * this.mods.area;
+    const t = this.grid.nearest(pl.x, pl.y, L);
+    if (t < 0) return false;
+    let ux = e.x[t] - pl.x, uy = e.y[t] - pl.y;
+    const ul = Math.hypot(ux, uy) || 1; ux /= ul; uy /= ul;
+    const hw = w.radius * (1 + (this.mods.area - 1) * 0.5), step = 48;
+    const st = ++this.stampN;
+    for (let d = 0; d <= L; d += step) {
+      const px = pl.x + ux * d, py = pl.y + uy * d;
+      const m = this.grid.query(px, py, step * 0.75 + hw + ENEMY_R_MAX, buf);
+      for (let k = 0; k < m; k++) {
+        const j = buf[k];
+        if (e.hp[j] <= 0 || this.stamp[j] === st) continue;
+        const rx = e.x[j] - pl.x, ry = e.y[j] - pl.y, along = rx * ux + ry * uy;
+        if (along < 0 || along > L) continue;
+        const perp = Math.abs(rx * uy - ry * ux);
+        if (perp > hw + e.r[j]) continue;
+        this.stamp[j] = st;
+        this.hurt(j, dmg, this.wType[wi], wi, this.critC(w.critChance ?? 0), this.critM(w.critMult ?? 1), true);
+        if (w.status) this.applyStatus(j, w, wi, e.x[j], e.y[j]);
+      }
+    }
+    this.pushFx(FX_BEAM, pl.x, pl.y, pl.x + ux * L, pl.y + uy * L, DMG_COLOR[this.wType[wi]]);
+    return true;
+  }
+
+  /** Göktaşı: menzildeki rastgele n düşmanın konumuna uyarı; `life` sn sonra `aoe` yarıçapında patlar (mermi r = 0, çarpışmaz). */
+  private fireMeteor(w: WeaponDef, wi: number, dmg: number, n: number): boolean {
+    const pl = this.player, e = this.p.enemies.c, buf = this.ringBuf;
+    const m = this.grid.query(pl.x, pl.y, (w.range ?? 400) * this.mods.area, buf);
+    let live = 0;
+    for (let k = 0; k < m; k++) if (e.hp[buf[k]] > 0) buf[live++] = buf[k];
+    if (live === 0) return false;
+    for (let q = 0; q < n; q++) {
+      const j = buf[this.rng.int(0, live - 1)];
+      this.shot(wi, e.x[j], e.y[j], 0, 0, 0, w.life, dmg, 0);
+    }
+    return true;
+  }
+
+  /** Mayın: oyuncunun konumuna bırakılır (en çok n tane sahada); kurulunca yaklaşan düşmanda patlar. */
+  private fireMine(w: WeaponDef, wi: number, dmg: number, n: number): boolean {
+    if (this.liveShots(wi) >= n) return true; // dolu: bir sonraki bekleme
+    const pl = this.player;
+    this.shot(wi, pl.x, pl.y, 0, 0, 6, w.life, dmg, 0);
+    return true;
+  }
+
+  /** Hale: oyuncunun çevresindeki her düşmana düzenli hasar (görünüm `auraR` ile çizer). */
+  private fireAura(w: WeaponDef, wi: number, dmg: number): boolean {
+    const pl = this.player, e = this.p.enemies.c, buf = this.ringBuf;
+    const R = w.radius * this.mods.area;
+    this.auraR = R; this.auraColor = DMG_COLOR[this.wType[wi]];
+    const m = this.grid.query(pl.x, pl.y, R, buf);
+    for (let k = 0; k < m; k++) {
+      const j = buf[k];
+      if (e.hp[j] <= 0) continue;
+      this.hurt(j, dmg, this.wType[wi], wi, 0, 1, false);
+      if (w.status) this.applyStatus(j, w, wi, pl.x, pl.y);
+    }
+    return true;
+  }
+
+  /** Alan patlaması (göktaşı, mayın). */
+  private explode(x: number, y: number, R: number, dmg: number, wi: number) {
+    const w = this.cfg.content.weapons[wi], e = this.p.enemies.c, buf = this.ringBuf;
+    const m = this.grid.query(x, y, R, buf);
+    for (let k = 0; k < m; k++) {
+      const j = buf[k];
+      if (e.hp[j] <= 0) continue;
+      this.hurt(j, dmg, this.wType[wi], wi, this.critC(w.critChance ?? 0), this.critM(w.critMult ?? 1), true);
+      if (w.status) this.applyStatus(j, w, wi, x, y);
+    }
+    const col = DMG_COLOR[this.wType[wi]];
+    this.pushFx(FX_NOVA, x, y, R, 0, col);
+    this.burst(x, y, 12, col, 260, 0.45);
   }
 
   private fireNova(w: WeaponDef, wi: number, dmg: number): boolean {

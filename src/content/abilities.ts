@@ -12,6 +12,13 @@ export const ABILITIES: readonly AbilityDef[] = [
   { id: 'ayaz', name: 'Ayaz Dalgası', kind: 'weapon', maxLevel: 5, weapon: 'ayaz', tag: 'buz', desc: 'Çevrene buz dalgası yayar, düşmanı yavaşlatır.' },
   { id: 'simsek', name: 'Şimşek', kind: 'weapon', maxLevel: 5, weapon: 'simsek', tag: 'şimşek', desc: 'Düşmandan düşmana sıçrar, sersemletir.' },
   { id: 'bosluk', name: 'Boşluk Küresi', kind: 'weapon', maxLevel: 5, weapon: 'bosluk', tag: 'boşluk', desc: 'Yavaş küre, herkesi deler ve zayıflatır.' },
+  { id: 'yorunge', name: 'Yörünge Bıçakları', kind: 'weapon', maxLevel: 5, weapon: 'yorunge', tag: 'fiziksel', desc: 'Çevrende dönen bıçaklar yakına geleni keser.' },
+  { id: 'hilal', name: 'Gölge Hilali', kind: 'weapon', maxLevel: 5, weapon: 'hilal', tag: 'boşluk', desc: 'Fırlatılan hilal herkesi delip sana geri döner.' },
+  { id: 'isin', name: 'Güneş Mızrağı', kind: 'weapon', maxLevel: 5, weapon: 'isin', tag: 'ateş', desc: 'Uzun ateş ışını, hattaki her düşmanı yakar.' },
+  { id: 'goktasi', name: 'Göktaşı', kind: 'weapon', maxLevel: 5, weapon: 'goktasi', tag: 'fiziksel', desc: 'Kısa uyarıdan sonra kalabalığa göktaşı düşer, sersemletir.' },
+  { id: 'sacma', name: 'Buz Saçması', kind: 'weapon', maxLevel: 5, weapon: 'sacma', tag: 'buz', desc: 'Yakın mesafeye buz parçaları saçar, yavaşlatır.' },
+  { id: 'mayin', name: 'Yıldırım Mayını', kind: 'weapon', maxLevel: 5, weapon: 'mayin', tag: 'şimşek', desc: 'Arkana mayın bırakır; düşman yaklaşınca patlar.' },
+  { id: 'sis', name: 'Sis Halesi', kind: 'weapon', maxLevel: 5, weapon: 'sis', tag: 'boşluk', desc: 'Çevrendeki düşmanlara sürekli hasar verir, zayıflatır.' },
   // Pasifler
   { id: 'guc', name: 'Güç', kind: 'passive', maxLevel: 5, tag: 'hasar', desc: 'Silah hasarı +%12.', effect: { stat: 'dmg', add: 0.12 } },
   { id: 'cevik', name: 'Çeviklik', kind: 'passive', maxLevel: 5, tag: 'hız', desc: 'Silahlar %8 daha sık ateşler.', effect: { stat: 'cooldown', mul: 0.92 } },

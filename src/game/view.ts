@@ -4,7 +4,7 @@
  * Sim durumuna dokunmaz, sadece okur.
  */
 import { Graphics, Particle, ParticleContainer, type Renderer, type Texture } from 'pixi.js';
-import { DMG_COLOR, FX_LINE, FX_NOVA, FX_SLOTS, WPN_LOADTEST, type Sim } from './sim';
+import { DMG_COLOR, FX_BEAM, FX_LINE, FX_NOVA, FX_SLOTS, WB, WPN_LOADTEST, type Sim } from './sim';
 import { CAP } from './components';
 import { DAMAGE_TYPES } from '../content';
 
@@ -117,7 +117,7 @@ export class SimView {
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
         p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
         const wi = c.wpn[i];
-        p.scaleX = p.scaleY = Math.max(1, c.r[i] / 4);
+        p.scaleX = p.scaleY = c.r[i] > 0 ? Math.max(1, c.r[i] / 4) : 0; // r = 0: göktaşı (uyarı fx katmanında)
         p.color = packColor(wi === WPN_LOADTEST ? 0xffffff : DMG_COLOR[DMG_INDEX[W[wi].dmgType]], 1);
       }
     }
@@ -151,10 +151,37 @@ export class SimView {
           g.moveTo(x0, y0).lineTo(x0 + dx * 0.33 + nx * j, y0 + dy * 0.33 + ny * j)
             .lineTo(x0 + dx * 0.66 - nx * j, y0 + dy * 0.66 - ny * j).lineTo(x1, y1)
             .stroke({ width: 4 * t + 1, color: col, alpha: t });
+        } else if (sim.fxKind[k] === FX_BEAM) {
+          g.moveTo(sim.fxX0[k], sim.fxY0[k]).lineTo(sim.fxX1[k], sim.fxY1[k])
+            .stroke({ width: 26 * t + 2, color: col, alpha: 0.35 * t, cap: 'round' })
+            .moveTo(sim.fxX0[k], sim.fxY0[k]).lineTo(sim.fxX1[k], sim.fxY1[k])
+            .stroke({ width: 7 * t + 1, color: 0xffffff, alpha: 0.9 * t, cap: 'round' });
         } else if (sim.fxKind[k] === FX_NOVA) {
           const r = sim.fxX1[k] * (0.6 + 0.4 * (1 - t));
           g.circle(sim.fxX0[k], sim.fxY0[k], r).fill({ color: col, alpha: 0.12 * t }).stroke({ width: 5 * t + 1, color: col, alpha: 0.8 * t });
         }
+      }
+    }
+    // S19: göktaşı uyarısı, mayınlar, hale
+    {
+      const g = this.fx, pool = sim.p.bullets, c = pool.c, W = sim.cfg.content.weapons, area = sim.mods.area;
+      for (let i = 0; i < pool.count; i++) {
+        const wi = c.wpn[i];
+        if (wi === WPN_LOADTEST) continue;
+        const beh = sim.wBeh[wi], w = W[wi];
+        if (beh === WB.meteor) {
+          const R = (w.aoe ?? 60) * area, u = 1 - c.life[i] / w.life; // 0 → 1 düşüş
+          g.circle(c.x[i], c.y[i], R).stroke({ width: 2, color: 0xff6b5a, alpha: 0.7 }).circle(c.x[i], c.y[i], R * u).fill({ color: 0xff6b5a, alpha: 0.22 });
+        } else if (beh === WB.mine) {
+          const armed = w.life - c.life[i] >= 0.4, blink = armed && (sim.tick + i * 7) % 40 < 8;
+          g.poly([c.x[i], c.y[i] - 8, c.x[i] + 7, c.y[i], c.x[i], c.y[i] + 8, c.x[i] - 7, c.y[i]])
+            .fill({ color: blink ? 0xffffff : DMG_COLOR[3], alpha: armed ? 0.95 : 0.5 }).stroke({ width: 1.5, color: 0x0e0c1a, alpha: 0.8 });
+        }
+      }
+      if (sim.auraR > 0) {
+        const pl = sim.player, x = pl.px + (pl.x - pl.px) * a, y = pl.py + (pl.y - pl.py) * a;
+        const pulse = 0.85 + 0.15 * Math.sin(sim.tick * 0.12);
+        g.circle(x, y, sim.auraR).fill({ color: sim.auraColor, alpha: 0.07 * pulse }).stroke({ width: 2, color: sim.auraColor, alpha: 0.35 * pulse });
       }
     }
     // Partiküller
