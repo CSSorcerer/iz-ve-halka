@@ -41,11 +41,11 @@ describe('S19: 12 aktif silah', () => {
     const s = mk('yorunge');
     run(s, 20);
     const b = s.p.bullets;
-    expect(b.count).toBe(2);
     const w = WEAPONS[wi('yorunge')];
+    expect(b.count).toBe(w.count);
     for (let i = 0; i < b.count; i++) expect(Math.hypot(b.c.x[i], b.c.y[i])).toBeCloseTo(w.range!, 0);
-    expect(s.shotCount(w, 3)).toBe(3);
-    expect(s.shotCount(w, 5)).toBe(4);
+    expect(s.shotCount(w, 3)).toBe(w.count! + 1);
+    expect(s.shotCount(w, 5)).toBe(w.count! + 2);
   });
 
   it('Hilal: gider ve geri döner (herkesi deler)', () => {
@@ -74,7 +74,7 @@ describe('S19: 12 aktif silah', () => {
     const s = mk('goktasi');
     const h = put(s, 200, 0), near = put(s, 240, 30);
     run(s, 22);
-    expect(s.p.bullets.count).toBe(1);
+    expect(s.p.bullets.count).toBe(WEAPONS[wi('goktasi')].count);
     expect(hp(s, h)).toBe(1e5);
     run(s, 60);
     expect(hp(s, h)).toBeLessThan(1e5);

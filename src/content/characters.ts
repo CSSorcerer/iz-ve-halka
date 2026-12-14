@@ -9,8 +9,9 @@ export const CHARACTERS: readonly CharacterDef[] = [
   {
     id: 'gezgin', name: 'Gezgin', title: 'Dengeli', color: 0xff6b35, startWeapon: 'kivilcim',
     desc: 'Dengeli başlangıç karakteri. Her yolu dener, her halkayı kapatır.',
-    passive: { name: 'Yol Bilgisi', desc: 'Run başına +1 yeniden çekme hakkı.' },
+    passive: { name: 'Yol Bilgisi', desc: 'Run başına +1 yeniden çekme hakkı, can +20, saniyede +0,3 can.' },
     rerolls: 1,
+    add: { hp: 20, regen: 0.3 },
   },
   {
     id: 'korrahibe', name: 'Kor Rahibe', title: 'İzi yanar', color: 0xe69f00, startWeapon: 'kor', startElem: 'ates',
@@ -23,17 +24,17 @@ export const CHARACTERS: readonly CharacterDef[] = [
   {
     id: 'buzcizeri', name: 'Buz Çizeri', title: 'İzi uzun kalır', color: 0x56b4e9, startWeapon: 'ayaz', startElem: 'buz',
     desc: 'İzi çok uzun kalır, dev halkalar çizer; ama yavaş yürür.',
-    passive: { name: 'Donmuş İz', desc: 'İz %50 uzun yaşar, kapatma yardımı +10. Hareket −%12.' },
-    mul: { trail: 1.5, move: 0.88 },
-    add: { assist: 10 },
+    passive: { name: 'Donmuş İz', desc: 'İz %50 uzun yaşar, kapatma yardımı +10. Hareket −%5, can +15.' },
+    mul: { trail: 1.5, move: 0.95 },
+    add: { assist: 10, hp: 15 },
     unlock: { stat: 'bestTime', value: 300, text: 'Bir run\'da 5. dakikaya ulaş.' },
   },
   {
     id: 'suratruhu', name: 'Sürat Ruhu', title: 'Çok hızlı', color: 0xf0e442, startWeapon: 'yorunge', startElem: 'simsek',
     desc: 'Rüzgâr gibi koşar; izi kısa, halkaları küçük ama çok sık.',
-    passive: { name: 'Rüzgâr', desc: 'Hareket +%35, iz −%30, zincir süresi +1 sn, zincir gücü +%3.' },
-    mul: { move: 1.35, trail: 0.7 },
-    add: { comboWindow: 1, comboStep: 0.03 },
+    passive: { name: 'Rüzgâr', desc: 'Hareket +%35, iz −%20, mıknatıs +%40, halka +%15, can +20, zincir süresi +1 sn, zincir gücü +%3.' },
+    mul: { move: 1.35, trail: 0.8, magnet: 1.4, ring: 1.15 },
+    add: { comboWindow: 1, comboStep: 0.03, hp: 20 },
     unlock: { stat: 'runs', value: 8, text: '8 run oyna.' },
   },
   {
@@ -47,9 +48,9 @@ export const CHARACTERS: readonly CharacterDef[] = [
   {
     id: 'ciftgolge', name: 'Çift Gölge', title: 'İki iz', color: 0x9d7bff, startWeapon: 'hilal', startElem: 'bosluk',
     desc: 'Yanında aynadaki gibi yürüyen bir gölge var. Ayrılıp yeniden buluşunca iki iz tek halka olur.',
-    passive: { name: 'Ayna', desc: 'Gölgeden uzaklaş ve geri dön: iki iz birleşip halka kapanır. İz −%15.' },
-    mul: { trail: 0.85 },
-    shadow: { meetR: 22, drift: 0.12 },
+    passive: { name: 'Ayna', desc: 'Gölgeden uzaklaş ve geri dön: iki iz birleşip halka kapanır. İz −%25, halka −%30; gölge halkası en sık 10 sn\'de bir.' },
+    mul: { trail: 0.75, ring: 0.7 },
+    shadow: { meetR: 20, drift: 0.12, split: 90, cd: 10 },
     unlock: { stat: 'bestTime', value: 480, text: 'Bir run\'da 8. dakikaya ulaş.' },
   },
 ];

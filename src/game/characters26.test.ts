@@ -27,7 +27,7 @@ describe('S26 karakterler: Sürat Ruhu, Mühürcü, Çift Gölge', () => {
   it('Sürat Ruhu: hızlı, kısa iz, uzun zincir', () => {
     const s = mk('suratruhu'), g = mk('gezgin');
     expect(s.mods.move).toBeCloseTo(1.35, 5);
-    expect(s.trail.prm.life).toBeLessThan(g.trail.prm.life * 0.75);
+    expect(s.trail.prm.life).toBeLessThan(g.trail.prm.life * 0.85);
     for (let t = 0; t < 60; t++) { s.step(STEP, 1, 0); g.step(STEP, 1, 0); }
     expect(s.player.x).toBeGreaterThan(g.player.x * 1.3);
     expect(s.mods.comboWindow).toBe(1);
@@ -70,6 +70,28 @@ describe('S26 karakterler: Sürat Ruhu, Mühürcü, Çift Gölge', () => {
     expect(s.rings).toBeGreaterThanOrEqual(1);
     expect(s.p.enemies.c.hp[s.p.enemies.indexOf(h)]).toBeLessThan(1e4);
     expect(mk('gezgin').mech.shadowOn).toBe(false);
+  });
+
+  it('S48: Çift Gölge küçük gidip gelmeyle halka kapatmaz; iki gölge halkası arasında bekleme var', () => {
+    const sh = CHARACTERS.find((c) => c.id === 'ciftgolge')!.shadow!;
+    expect(sh.split).toBeGreaterThan(sh.meetR * 1.6);
+    expect(sh.cd).toBeGreaterThan(0);
+    const loop = (s: Sim, out: number) => { // sağa `out` adım, aşağı, sola buluşana dek
+      for (let t = 0; t < out; t++) s.step(STEP, 1, 0);
+      for (let t = 0; t < 50; t++) s.step(STEP, 0, 1);
+      for (let t = 0; t < 160 && s.mech.apart; t++) s.step(STEP, -1, 0);
+    };
+    const a = mk('ciftgolge');
+    loop(a, 8); // gölge ile arası split'e varmadan döner
+    expect(a.mech.shadowRings).toBe(0);
+    const b = mk('ciftgolge');
+    loop(b, 40);
+    expect(b.mech.shadowRings).toBe(1);
+    loop(b, 40); // hemen ikinci tur: bekleme sürüyor
+    expect(b.mech.shadowRings).toBe(1);
+    for (let t = 0; t < Math.ceil(sh.cd! / STEP); t++) b.step(STEP, 0, 0);
+    loop(b, 40);
+    expect(b.mech.shadowRings).toBe(2);
   });
 
   it('determinizm ve kayıt: Çift Gölge ve Mühürcü dalgalı run aynı tohumda aynı; anlık görüntüden devam', () => {

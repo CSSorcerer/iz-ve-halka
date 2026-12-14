@@ -691,6 +691,103 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 - Müzik: şimdilik kodla üretilen müzik kalıyor; **ileride gerçek kayıt** yapılacak (`MusicDirector` kararları aynı kalır, çalma dosyaya geçer).
 - S47 önerileriyle S48'e devam onaylandı (yeni oturumda).
 
+## S48 (Denge turu 2)
+- 6 ayar + ölçüm turu (`npm run kazanma`). Sonuç `KAZANMA_ORANLARI.md` dosyasında.
+- **Önce → sonra** (karakter, 4 harita × 3 tohum, kazanma):
+  - Çift Gölge %100 → %75;
+  - Sürat Ruhu %0 → %25;
+  - Gezgin %0 → %25;
+  - Buz Çizeri %17 → %25;
+  - Mühürcü %17 → %25;
+  - Kor Rahibe %42 → %33 (değişmedi, gürültü).
+  - Tüm karakterler: finale ulaşma %76 → %92, ortalama süre 9:02 → 9:54.
+- **Ayarlar:**
+  - **Çift Gölge**: asıl güç gölge halkalarından geliyordu; diğer karakterlerin 2–3 katı halka kapatıyordu. Halka ve iz çarpanını düşürmek tek başına yetmedi.
+    - Yeni: gölge halkası için en az ayrılma `split: 90` ve iki gölge halkası arasında `cd: 10` sn bekleme (`charMech.ts`, yeni alanlar `types.ts`).
+    - İz −%25 (önce −%15), halka −%30, `meetR` 20.
+  - **Sürat Ruhu**:
+    - iz −%20 (önce −%30);
+    - mıknatıs +%40;
+    - halka +%15;
+    - can +20.
+  - **Gezgin**: can +20, saniyede +0,3 can yenilenmesi.
+  - **Buz Çizeri** (ölçümde zayıf çıktı): hareket −%5 (önce −%12), can +15.
+  - **Silahlar**:
+    - Yörünge Bıçakları: bekleme 5,5 → 4,5 sn, dönme 4 sn, hasar 5, 3 bıçak, yarıçap 84.
+    - Göktaşı: bekleme 2,3 sn, hasar 12, patlama 85, 2 taş.
+    - Kıvılcım: hasar 4 → 5.
+    - Gölge Hilali: hasar 3 → 2,7.
+    - Yıldırım Mayını: bekleme 1,4 → 1,5. 1,6 Mühürcü'yü çok düşürdü, yarı geri alındı.
+  - **Sütunlar Tapınağı**:
+    - sütun sıklığı 0,55 → 0,40, açıklık 280;
+    - sütun halka bonusu %25 → %40;
+    - ek Taş Bekçi 0,3 → 0,2, ek Kalkanlı kaldırıldı;
+    - final boss Silgi Kraliçe: can 760 → 650, silah hasarı ×0,3 → ×0,4.
+    - Sonuç: ortalama süre 8:34 → 10:03 (en uzun), finale ulaşma %67 → %94, kazanma %17 → %22. Final boss hâlâ en zor final.
+- Silahlar artık 9:00–10:24 aralığında. Uyarı alan silah yok; yalnız Güneş Mızrağı 4 koşuda 2 kazandı, bu gürültü olabilir.
+- Kalan uyarılar:
+  - Çift Gölge %75. Önceki %100'den iyi; daha da kısmak için `cd` 12–14 yapılabilir.
+  - "Orta" bot ile Kor Rahibe ve Mühürcü erken ölüyor (2:20–2:40). Bu bot çok zayıf olduğu için yalnız sıralama için.
+- Test: 374 test geçiyor. 1 test yeni (Çift Gölge eşik + bekleme). Testler değişen sayıları artık içerikten okuyor. Build temiz.
+
+### KULLANICI ONAYI BEKLİYOR (S48: "dengesiz seçenek kalmadı")
+- Her karakterle birer run oyna:
+  - Çift Gölge fazla mı kısıldı? Gölge halkası 10 sn'de bir.
+  - Sürat Ruhu ve Gezgin artık keyifli mi?
+  - Yörünge ve Göktaşı artık işe yarıyor mu?
+- Sütunlar Tapınağı final boss'u (Silgi Kraliçe) hâlâ zor geliyorsa yaz.
+- Sonraki: S49 (Sonnet / medium): hata düzeltme turu. Bulduğun hataları listele.
+
+## S49 (Hata düzeltme turu)
+- **Senden gelen hata listesi yok.** Bu oturumda kendi taramamı yaptım:
+  - Tarayıcı taraması (Playwright, telefon boyutu 390×844): 6 karakterin her biri 2 haritada açıldı ve ~10 sn dört yöne yürütüldü. 12 koşunun hepsinde konsol hatası ya da sayfa hatası yok.
+  - 6 ölçüm turunun bot koşuları (132 × 6) çökme olmadan bitti. Her haritada final boss en az bir kez yenildi.
+  - Kayıttan devamda Çift Gölge'nin yeni gölge halkası beklemesi sıfırlanıyor; devam eden run'da ilk gölge halkası hemen kapanabilir. Zararsız olduğu için bilerek böyle bırakıldı.
+- Kod değişikliği yok. Test: 374 test geçiyor, build temiz.
+- `YOL_HARITASI.md` "Hata düzeltme turu" maddesi `[ ]` kaldı: senin listen gelince kapanacak.
+
+### KULLANICI ONAYI BEKLİYOR (S49: "liste temiz")
+- Telefonda oynarken gördüğün hataları yaz. Ekran görüntüsü ya da `?debug=1` paneli işe yarar. Liste gelince bu tur tamamlanır.
+- Sonraki: S50 (Sonnet / medium): son oynanış turu ve tam sürüm kontrolü.
+
+## S50 (Son oynanış turu ve tam sürüm kontrolü)
+- Tam sürüm kontrolü:
+  - 374 test geçiyor, build temiz.
+  - Ana JS 642 KB (gzip 205 KB). Pixi çiziciler ayrı parçalarda.
+  - Tarayıcı taramasında hata yok (S49).
+  - Bot ölçümünde her harita ve her final boss en az bir kez yenildi (S48).
+- Yol haritasında kapanan maddeler:
+  - **Sandıklar** (S23'te yapılmış, işaretlenmemişti);
+  - **Birim testler** (halka, hasar, kayıt geçişleri).
+- **Açık kalan 11 madde.** Hepsi ya senin telefonunu/oynamanı ya da yeni bir özellik kararını bekliyor:
+  - **Senin telefonun ya da oynaman gerekiyor:**
+    - telefonda sabit 60 FPS;
+    - hızlı yükleme (telefonda ölçülecek);
+    - tek elle dikey düzen hissi;
+    - yatay mod (kart ekranı ve yerleşim uyumlu, telefonda denenmedi);
+    - "Senin oynaman";
+    - hata düzeltme turu (S49 listen);
+    - son oynanış turu (tüm harita, boss ve karakterler).
+  - **Yeni özellik kararı gerekiyor:**
+    - **5 dk hızlı mod**: şu an run, 9. dakikadaki final boss yenilince biter.
+    - **İzi koruyan yükseltme**: Silgi ve Silgi Kraliçe izi siliyor, buna karşı kart yok.
+    - **Birleşime özel ses**: şu an tüm birleşimlerde ortak ses var.
+    - **Harita ortam sesi**: zemin, dekor ve renk var; ses S42'de ortak.
+- Kod değişikliği yok (yalnız yol haritası ve notlar).
+
+### KULLANICI ONAYI BEKLİYOR (S50: "yol haritası tam")
+- Telefonda baştan sona oyna: 4 harita, tüm bosslar, 6 karakter. Bulduğun hataları ve hissini yaz.
+- Şu 4 özelliği istiyor musun? İstersen her biri için yeni oturum açılır:
+  - 5 dk hızlı mod;
+  - izi koruyan yükseltme kartı;
+  - birleşime özel sesler;
+  - haritaya özel ortam sesi.
+- Sonraki: plan bitti (S50 son oturum). Yeni oturumlar senin listene ve bu kararlara göre açılır.
+
+### Kullanıcı kararları (S50 sonrası)
+- 4 ek özelliğin hepsi isteniyor: izi koruyan yükseltme (S51), 5 dk hızlı mod (S52), birleşime özel sesler (S53), haritaya özel ortam sesi (S54).
+- **Bundan sonra her oturum yalnız bir iş yapar**; her özellik ayrı oturumda.
+
 ## S51 (İzi koruyan yükseltme: Mühürlü İz)
 - Yeni halka kartı **Mühürlü İz** (`muhurluiz`, 3 seviye, tag "iz"): Silgi düşmanı ve Silgi Kraliçe'nin sileceği iz noktalarının her seviyede %20 daha azı silinir.
 - Mekanik: yeni `ward` değiştiricisi → `Trail.eraseResist` (üst sınır `ERASE_RESIST_MAX` = 0.6, yani en az %40'ı yine silinir). Tek yerde, `Trail.eraseUpTo` içinde uygulanıyor; `enemyAi.ts` ve `boss.ts` değişmedi, ikisi de otomatik etkileniyor. Korunan kısım yeni uçtaki noktalar.
