@@ -3,33 +3,58 @@
  * Yanlış dokunmaya karşı kısa kilit: kartlar açıldıktan `cardLockMs` boyunca soluk ve basılamaz.
  * Dikey ekranda kartlar alt alta (büyük, başparmak bölgesinde), yatayda yan yana.
  */
+import { installTheme } from './theme';
 import type { Sim } from '../game/sim';
 
+/** Kartın evrim sinerjisi satırları: [metin, eş elde mi]. */
+function synergy(sim: Sim, a: { id: string; kind: string; weapon?: string; evolution?: string }): [string, boolean][] {
+  const ct = sim.cfg.content, out: [string, boolean][] = [];
+  const name = (id: string) => ct.abilities.find((x) => x.id === id)?.name ?? id;
+  for (const ev of ct.evolutions) {
+    if (a.kind === 'weapon' && ev.weapon === a.weapon) {
+      const pas = ct.abilities.find((x) => x.id === ev.passive)!;
+      const have = (sim.upLv.get(pas.id) ?? 0) > 0;
+      out.push([`Evrim: ${name(ev.passive)} son seviye → ${ev.name}`, have]);
+    } else if (a.kind === 'passive' && ev.passive === a.id) {
+      const have = sim.hasWeapon(ev.weapon);
+      out.push([`Evrim: ${ct.weapons.find((w) => w.id === ev.weapon)?.name} → ${ev.name}`, have]);
+    }
+  }
+  return out;
+}
+
 const CSS = `
-#cards{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
+#cards{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;justify-content:safe center;align-items:center;gap:12px;box-sizing:border-box;
   padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
-  background:rgba(8,6,20,.82);color:#f6f3ff;font-family:system-ui,sans-serif;touch-action:manipulation;overflow:auto}
+  background:rgba(8,6,20,.82);color:var(--text);font-family:var(--font);touch-action:manipulation;overflow:auto}
 #cards.open{display:flex}
+@media (orientation:portrait){#cards{justify-content:flex-end;padding-bottom:calc(24px + env(safe-area-inset-bottom))}#cards h2{margin-top:auto}}
+#cards>*{zoom:var(--uiz,1)}
+body.lefthand #cards .ban{right:auto;left:10px}
+body.lefthand #cards .card .tag{right:auto;left:14px;top:auto;bottom:12px}
 #cards h2{margin:0;font-size:22px;font-weight:800;letter-spacing:.04em}
-#cards .sub{font-size:13px;color:#b9b1d8;margin-top:-6px}
+#cards .sub{font-size:13px;color:var(--text-dim);margin-top:-6px}
 #cards .row{display:flex;flex-direction:column;gap:10px;width:min(440px,100%)}
 @media (orientation:landscape) and (max-height:520px){#cards .row{flex-direction:row;width:min(900px,100%)}#cards .card{flex:1}}
-#cards .card{position:relative;text-align:left;font:inherit;color:inherit;background:#1d1838;border:2px solid #4a4280;border-radius:16px;padding:14px 16px;min-height:88px;
+#cards .card{position:relative;text-align:left;font:inherit;color:inherit;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:14px 16px;min-height:88px;
   display:flex;flex-direction:column;gap:4px;transition:opacity .15s,transform .1s}
 #cards .card .name{font-size:20px;font-weight:800}
-#cards .card .lv{font-size:12px;font-weight:700;color:#5ad1ff;letter-spacing:.05em}
-#cards .card .lv.new{color:#ffd24a}
-#cards .card .desc{font-size:15px;color:#d8d2f2;line-height:1.3}
-#cards .card .tag{position:absolute;top:12px;right:14px;font-size:11px;color:#8a82b0;text-transform:uppercase;letter-spacing:.06em}
-#cards .card.weapon{border-color:#ff6b35}#cards .card.ring{border-color:#5ad1ff}#cards .card.passive{border-color:#9b8cff}
+#cards .card .lv{font-size:12px;font-weight:700;color:var(--info);letter-spacing:.05em}
+#cards .card .lv.new{color:var(--gold)}
+#cards .card .desc{font-size:15px;color:var(--text-soft);line-height:1.3}
+#cards .card .tag{position:absolute;top:12px;right:14px;font-size:11px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.06em}
+#cards .card.evolution{border-color:var(--gold);background:linear-gradient(160deg,#3a2c08,var(--surface) 70%);box-shadow:0 0 18px rgba(255,211,77,.35)}
+#cards .card .syn{font-size:12px;color:var(--text-mute);margin-top:4px}
+#cards .card .syn.on{color:var(--gold);font-weight:700}
+#cards .card.weapon{border-color:var(--ember)}#cards .card.ring{border-color:var(--info)}#cards .card.passive{border-color:var(--violet)}
 #cards .card:active:not(:disabled){transform:scale(.98)}
 #cards.locked .card{opacity:.45}
-#cards .ban{position:absolute;right:10px;bottom:10px;font:700 12px system-ui,sans-serif;color:#ffb3b3;background:#2a1626;border:1px solid #6b3a4a;border-radius:8px;padding:7px 10px;min-height:32px}
+#cards .ban{position:absolute;right:10px;bottom:10px;font:700 12px var(--font);color:#ffb3b3;background:#2a1626;border:1px solid #6b3a4a;border-radius:8px;padding:7px 10px;min-height:32px}
 #cards .tools{display:flex;gap:10px;width:min(440px,100%)}
-#cards .tools button{flex:1;font:700 15px system-ui,sans-serif;color:#f6f3ff;background:#2a2450;border:1px solid #4a4280;border-radius:12px;padding:14px 10px;min-height:48px}
+#cards .tools button{flex:1;font:700 15px var(--font);color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:14px 10px;min-height:48px}
 #cards button:disabled{opacity:.4}
-#cards .lock{height:3px;width:min(440px,100%);background:#2a2450;border-radius:2px;overflow:hidden}
-#cards .lock i{display:block;height:100%;background:#5ad1ff;width:0}
+#cards .lock{height:3px;width:min(440px,100%);background:var(--surface2);border-radius:2px;overflow:hidden}
+#cards .lock i{display:block;height:100%;background:var(--info);width:0}
 `;
 
 export class CardsUi {
@@ -46,6 +71,7 @@ export class CardsUi {
 
   constructor(private sim: Sim, private onChange: () => void = () => {}) {
     const st = document.createElement('style');
+    installTheme();
     st.textContent = CSS;
     document.head.appendChild(st);
     this.el = document.createElement('div');
@@ -92,7 +118,7 @@ export class CardsUi {
     if (!offer) return;
     this.shown = offer;
     const defs = sim.cfg.content.abilities;
-    this.title.textContent = `SEVİYE ${sim.level}`;
+    this.title.textContent = sim.startCards > 0 ? 'BAŞLANGIÇ' : sim.chestCards > 0 ? 'SANDIK' : `SEVİYE ${sim.level}`;
     this.sub.textContent = this.banishMode ? 'Havuzdan kaldırmak istediğin karta dokun' : sim.pendingLevelUps > 1 ? `Bir kart seç (${sim.pendingLevelUps} seçim bekliyor)` : 'Bir kart seç';
     this.row.textContent = '';
     for (const id of offer) {
@@ -103,9 +129,12 @@ export class CardsUi {
       b.innerHTML = '';
       const mk = (cls: string, text: string) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; b.appendChild(d); };
       mk('name', a.name);
-      mk('lv' + (lv === 0 ? ' new' : ''), lv === 0 ? 'YENİ' : `SEVİYE ${lv} → ${lv + 1}`);
+      if (a.kind === 'evolution') mk('lv new', 'EVRİM');
+      else mk('lv' + (lv === 0 ? ' new' : ''), lv === 0 ? 'YENİ' : `SEVİYE ${lv} → ${lv + 1}`);
       mk('desc', a.desc);
       if (a.tag) mk('tag', a.tag);
+      // Sinerji (S21): bu kartın evrim eşi; eş elde ise vurgulu
+      for (const [txt, on] of synergy(sim, a)) { mk('syn' + (on ? ' on' : ''), txt); }
       b.addEventListener('click', () => {
         if (this.locked()) return;
         if (this.banishMode) { sim.banishCard(id); this.banishMode = false; this.render(); return; }

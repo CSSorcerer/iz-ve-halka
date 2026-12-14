@@ -19,10 +19,10 @@ describe('denge botları', () => {
 describe('S14 denge ayarları', () => {
   it('oyuncu hasar gövdesi görünenden küçük; temas, halka şifası, can yenilenmesi içerikte', () => {
     const s = new Sim({ mortal: true, waves: false, enemies: 0, weapons: [] });
-    expect(s.hpMax).toBe(CONTENT.progression.playerHp);
+    expect(s.hpMax).toBe(CONTENT.progression.playerHp + (CONTENT.characters[0].add?.hp ?? 0)); // Gezgin +20 (S48)
     s.hp = 50;
     for (let k = 0; k < 60; k++) s.step(1 / 60, 0, 0);
-    expect(s.hp).toBeCloseTo(50 + CONTENT.progression.regen, 1);
+    expect(s.hp).toBeCloseTo(50 + CONTENT.progression.regen + (CONTENT.characters[0].add?.regen ?? 0), 1);
     expect(CONTENT.ring.healPerKill).toBeGreaterThan(0);
   });
   it('Dayanıklılık azami canı ve canı artırır; halka hasarı seviyeyle büyür', () => {

@@ -16,7 +16,7 @@
 import { Sim, PLAYER_R, PLAYER_HURT_R, type SimConfig } from '../game/sim';
 import { STEP } from '../core/loop';
 import { Rng } from '../core/rng';
-import { ZONE_NOVA, ZONE_SLAM } from '../game/boss';
+import { ZONE_ERASE, ZONE_MIRROR, ZONE_NOVA, ZONE_SLAM } from '../game/boss';
 import { CONTENT, type Content } from '../content';
 
 /** Ölümsüz ölçüm için içerik (can çok büyük): alınan hasarı ve final savaşını ölümden bağımsız ölçer. */
@@ -28,7 +28,7 @@ export type BotStyle = 'halkaci' | 'orta' | 'kacan';
 export const BOT_STYLES: readonly BotStyle[] = ['halkaci', 'orta', 'kacan'];
 
 /** Halka ustasının kart önceliği (önce gelen önce alınır; listede olmayan en sona). */
-const PRIORITY = ['halkagucu', 'kor', 'simsek', 'guc', 'halkasifa', 'can', 'avci', 'zincirguc', 'cevik', 'uzuniz', 'ayaz',
+const PRIORITY = ['halkagucu', 'ciftelement', 'kor', 'simsek', 'guc', 'yanki', 'simya', 'halkasifa', 'yayilim', 'can', 'avci', 'zincirguc', 'cevik', 'uzuniz', 'ayaz',
   'kivilcim', 'zincirsure', 'bosluk', 'cift', 'keskin', 'menzil', 'miknatis', 'agir', 'bilgelik', 'ayak', 'kenet'];
 
 /**
@@ -36,6 +36,9 @@ const PRIORITY = ['halkagucu', 'kor', 'simsek', 'guc', 'halkasifa', 'can', 'avci
  * ve payı (dikkatli oyuncu), bw/bm: boss savaşında (daireyi bozmamak için daha cesur), ang: tur çapasının kaçış
  * yönüne açısı (−90° = yanda; S14 ölçümünde en az vuruş alan seçenek).
  */
+/** Daire yarıçapı: iz bir turu taşıyabilsin (kısa izli karakterlerde küçülür). */
+function botR(sim: Sim): number { return Math.min(BOT_TUNE.r, (sim.trail.prm.life * 260 * sim.mods.move * 0.85) / (2 * Math.PI)); }
+
 export const BOT_TUNE = { r: 96, gap: 1.5, w: 3, m: 14, bw: 2, bm: 8, ang: -Math.PI / 2 };
 
 interface BotState {
@@ -61,7 +64,7 @@ function dodge(sim: Sim, react: number, at: (sec: number) => [number, number]): 
   const pl = sim.player;
   let ax = 0, ay = 0;
   for (const z of sim.boss.zones) {
-    if (!z.kind || z.fired || (z.kind !== ZONE_SLAM && z.kind !== ZONE_NOVA)) continue;
+    if (!z.kind || z.fired || (z.kind !== ZONE_SLAM && z.kind !== ZONE_NOVA && z.kind !== ZONE_ERASE && z.kind !== ZONE_MIRROR)) continue;
     if ((sim.tick - z.t0) < react * (z.t1 - z.t0)) continue;
     const dx = pl.x - z.x, dy = pl.y - z.y, d = Math.hypot(dx, dy), safe = z.r + PLAYER_R + 18;
     if (d > safe) continue;
@@ -69,6 +72,14 @@ function dodge(sim: Sim, react: number, at: (sec: number) => [number, number]): 
     if (Math.hypot(fx - z.x, fy - z.y) > safe + 10) continue;
     const w = 1 + (z.r - d) / z.r;
     if (d < 1) { ax += w; continue; }
+    ax += (dx / d) * w; ay += (dy / d) * w;
+  }
+  // Sonsuz Yılan gövdesi (S30): yakın parçalardan uzaklaş (sersemken zararsız)
+  const bd = sim.boss, br = bd.def?.body?.r ?? 0;
+  if (bd.stunT <= 0) for (let m = 0; m < bd.bodyN; m++) {
+    const dx = pl.x - bd.bodyX[m], dy = pl.y - bd.bodyY[m], d = Math.hypot(dx, dy), safe = br + PLAYER_R + 14;
+    if (d > safe || d < 1) continue;
+    const w = 1.5 * (1 + (safe - d) / safe);
     ax += (dx / d) * w; ay += (dy / d) * w;
   }
   return [ax, ay];
@@ -107,12 +118,12 @@ function circleDir(sim: Sim, st: BotState, R: number): [number, number] {
 function ringerDir(sim: Sim, st: BotState, t: number, kite: [number, number], g: [number, number]): [number, number] {
   const pl = sim.player, bi = sim.boss.index, c = sim.p.enemies.c;
   if (bi >= 0) {
-    const R = Math.min(100, c.r[bi] + 38), d = Math.hypot(c.x[bi] - pl.x, c.y[bi] - pl.y);
+    const er = sim.boss.eraseR, R = er > 0 ? Math.min(botR(sim), Math.max(c.r[bi] + 38, er + 26)) : Math.min(100, c.r[bi] + 38), d = Math.hypot(c.x[bi] - pl.x, c.y[bi] - pl.y);
     st.ax = c.x[bi]; st.ay = c.y[bi]; st.loop = 0;
     st.th = Math.atan2(pl.y - st.ay, pl.x - st.ax) + (d < R * 1.5 ? 0.35 * st.dir : 0); // biraz önden: daireye otur
     return circleDir(sim, st, R);
   }
-  const R = BOT_TUNE.r;
+  const R = botR(sim);
   if (st.loop <= 0) {
     if (t < st.nextLoop) return kite;
     st.dir = st.rng.chance(0.5) ? 1 : -1;
@@ -130,7 +141,7 @@ function ringerDir(sim: Sim, st: BotState, t: number, kite: [number, number], g:
 
 /** Ortalama oyuncu dairesi: kendi çevresinde sürekli döner, çapa kalabalıktan yavaşça uzaklaşır. */
 function orbitDir(sim: Sim, st: BotState, t: number, g: [number, number]): [number, number] {
-  const pl = sim.player, R = BOT_TUNE.r;
+  const pl = sim.player, R = botR(sim);
   if (Math.hypot(pl.x - st.ax, pl.y - st.ay) > 200 || t === 0) {
     st.ax = pl.x - g[0] * R; st.ay = pl.y - g[1] * R; st.th = Math.atan2(pl.y - st.ay, pl.x - st.ax);
   }
@@ -142,6 +153,7 @@ function orbitDir(sim: Sim, st: BotState, t: number, g: [number, number]): [numb
 
 const DIRS = 16;
 const nearBuf = new Int32Array(512);
+const tmpP = { x: 0, y: 0 };
 
 /**
  * İstenen yöne en yakın güvenli yön: 16 yön + istenen yön denenir; her biri için kısa ileriye bakışta (oyuncunun
@@ -156,14 +168,16 @@ function steer(sim: Sim, want: [number, number], look: readonly number[], margin
     const dx = c.x[i] - pl.x, dy = c.y[i] - pl.y;
     if (dx * dx + dy * dy < (R + c.r[i]) * (R + c.r[i])) nearBuf[m++] = i;
   }
-  if (m === 0) return want;
+  const sh = sim.p.shots, sc = sh.c, ter = sim.terrain, lava = ter.pools?.kind === 'lava';
+  if (m === 0 && sh.count === 0 && !ter.any && !lava) return want;
+  const po = ter.pools, acc = po?.kind === 'ice' && sim.onPool ? po.accel ?? 14 : 14; // buzda kayar
   let bx = want[0], by = want[1], best = -Infinity;
   for (let k = 0; k <= DIRS; k++) {
     const ux = k === DIRS ? want[0] : Math.cos((k / DIRS) * Math.PI * 2), uy = k === DIRS ? want[1] : Math.sin((k / DIRS) * Math.PI * 2);
     let danger = 0;
     for (const tau of look) {
       // Oyuncu hızı yumuşak döner (sim: hedef hıza exp(-14t) ile yaklaşır): mevcut hız + yeni yön
-      const a = (1 - Math.exp(-14 * tau)) / 14;
+      const a = (1 - Math.exp(-acc * tau)) / acc;
       const qx = pl.x + pl.vx * a + ux * sp * (tau - a), qy = pl.y + pl.vy * a + uy * sp * (tau - a);
       for (let q = 0; q < m; q++) {
         const j = nearBuf[q];
@@ -172,6 +186,15 @@ function steer(sim: Sim, want: [number, number], look: readonly number[], margin
         const v = c.stunT[j] > 0 ? 0 : c.speed[j] * (c.slowT[j] > 0 ? 1 - c.slow[j] : 1);
         const fx = ex + (dx / d) * v * tau, fy = ey + (dy / d) * v * tau;
         const L = c.r[j] + PLAYER_HURT_R + margin, dd = Math.hypot(qx - fx, qy - fy);
+        if (dd < L) danger += (L - dd) / L / tau;
+      }
+      // Sütunlar (S27): çarpacağı yönü cezalandır
+      if (ter.any && ter.pushOut(qx, qy, PLAYER_HURT_R + 10, tmpP)) danger += 0.6 / tau;
+      if (lava && ter.inPool(qx, qy)) danger += 0.5 / tau; // lavdan kaçın (S28)
+      // Düşman mermileri (S22): düz uçuş varsayımı
+      for (let q = 0; q < sh.count; q++) {
+        const fx = sc.x[q] + sc.vx[q] * tau, fy = sc.y[q] + sc.vy[q] * tau;
+        const L = sc.r[q] + PLAYER_HURT_R + margin, dd = Math.hypot(qx - fx, qy - fy);
         if (dd < L) danger += (L - dd) / L / tau;
       }
     }
@@ -198,7 +221,7 @@ export function input(sim: Sim, st: BotState, t: number): [number, number] {
   else if (st.style === 'orta' && st.mode === 0) { want = orbitDir(sim, st, t, g); circling = true; }
   else want = kite;
   const pl = sim.player, bi = sim.boss.index;
-  const R = st.style === 'halkaci' && bi >= 0 ? Math.min(100, sim.p.enemies.c.r[bi] + 38) : BOT_TUNE.r;
+  const R = st.style === 'halkaci' && bi >= 0 ? Math.min(100, sim.p.enemies.c.r[bi] + 38) : botR(sim);
   const at = (sec: number): [number, number] => (circling && st.style !== 'orta'
     ? onCircle(sim, st, R, sec)
     : [pl.x + want[0] * 260 * sec, pl.y + want[1] * 260 * sec]);
@@ -212,7 +235,7 @@ export function input(sim: Sim, st: BotState, t: number): [number, number] {
 export function pick(sim: Sim, st: BotState) {
   const offer = sim.offer!;
   if (st.style === 'halkaci') {
-    const rank = (id: string) => { const k = PRIORITY.indexOf(id); return k < 0 ? 99 : k; };
+    const rank = (id: string) => { if (id.startsWith('evo_')) return -1; const k = PRIORITY.indexOf(id); return k < 0 ? 99 : k; };
     sim.pickCard([...offer].sort((a, b) => rank(a) - rank(b))[0]);
   } else {
     sim.pickCard(offer[st.rng.int(0, offer.length - 1)]);
@@ -234,6 +257,8 @@ export interface BalanceRun {
   /** İlk seviye atlamaların zamanı (sn): 2., 5., 10., 15., 20. seviye. */
   levelT: Record<number, number>;
   boss: { spawnT: number; killT: number }[];
+  /** Run sonunda yaşayan boss'un can oranı (yoksa 0; S29: yenilemeyen final ne kadar yaklaştı). */
+  bossHpEnd: number;
   kills: number;
   rings: number;
   ringShare: number;
@@ -271,12 +296,13 @@ export function runBalance(style: BotStyle, seed: number | string, maxSec = 660,
   }
   const rep = sim.damageReport();
   const ring = rep.find((r) => r.name === 'Halka');
+  const fus = rep.find((r) => r.name === 'Birleşim');
   return {
     style, seed,
     result: sim.ended ?? 'timeout',
     endT: +sim.wave.t.toFixed(1),
-    levelAt, xpAt, hpAt, aliveAt, levelT, boss,
-    kills: sim.kills, rings: sim.rings, ringShare: +(ring?.frac ?? 0).toFixed(3),
+    levelAt, xpAt, hpAt, aliveAt, levelT, boss, bossHpEnd: +sim.boss.hpFrac.toFixed(2),
+    kills: sim.kills, rings: sim.rings, ringShare: +((ring?.frac ?? 0) + (fus?.frac ?? 0)).toFixed(3),
     dmgTaken: Math.round(sim.dmgTaken), healed: Math.round(sim.healed), hits: sim.hits, level: sim.level,
     picks: [...sim.upLv.entries()].map(([k, v]) => `${k}${v}`).concat(sim.weapons.map((w) => `${sim.cfg.content.weapons[w.idx].id}${w.level}`)),
   };

@@ -19,6 +19,36 @@ export interface EnemyDef {
   xp?: number;
   /** Oyuncuya temas hasarı (vuruş başına; 1 sn dokunulmazlık). 0/yok = zararsız. */
   touch?: number;
+  /** Davranış (S22). Yoksa düz kovalar. */
+  ai?: EnemyAiDef;
+  /** Ansiklopedi/kodeks için kısa açıklama (S24 metinleri). */
+  desc?: string;
+}
+
+/** Düşman davranış tanımı (S22). Birden çok alan birlikte kullanılabilir. */
+export interface EnemyAiDef {
+  /** Bu mesafede durur (menzilli/destekçi); yoksa oyuncuya dek yürür. */
+  keep?: number;
+  /** Mermi atar: `rate` sn'de bir, `range` içindeyse; `count` > 1 yelpaze (spread rad). homing: Büyücü küresi yavaşça yönelir. */
+  shoot?: { range: number; rate: number; speed: number; dmg: number; r: number; life: number; count?: number; spread?: number; homing?: boolean };
+  /** Ölünce bu türden n tane ayrılır. */
+  split?: { into: string; n: number };
+  /** Çevresindeki dostları iyileştirir (can/sn) ya da hızlandırır (hız çarpanı). Kendine işlemez. */
+  support?: { radius: number; heal?: number; haste?: number };
+  /** `every` sn'de bir oyuncuya doğru `dist` birim sıçrar (`speed` birim/sn). */
+  jump?: { every: number; dist: number; speed: number };
+  /** Halka kalkanı: ilk halka vuruşunu hasarsız emer, `regen` sn sonra yenilenir. */
+  shield?: { regen: number };
+  /** Silgi: oyuncunun izine yönelir, değdiği yerden eskisini siler. */
+  erase?: boolean;
+  /** S23 Gölge Kurt: oyuncuya bu açıyla (rad) yandan yaklaşır; yaklaştıkça açı sıfıra iner (sürü kuşatır). */
+  flank?: number;
+  /** S23 Taş Bekçi: oyuncu `wake` birime girene dek `sleepMult` hızla süzülür, uyanınca hız × `wakeMult` (kalıcı). */
+  dormant?: { wake: number; sleepMult: number; wakeMult: number };
+  /** S23 Magma Böceği: ölünce `delay` sn uyarıdan sonra `r` yarıçapta oyuncuya `dmg` hasarlı patlama. */
+  blast?: { r: number; dmg: number; delay: number };
+  /** S23 Buz Kayıcı: hız yönü saniyede bu oranla döner (küçük = kayar, savrulur). */
+  drift?: number;
 }
 
 /** Hasar tipleri. Sıra = sim içindeki sayı (0 fiziksel ... 4 boşluk). */
@@ -46,7 +76,13 @@ export interface StatusDef {
  * - `chain`: anlık zincir şimşek (chains sıçrama, jump sıçrama mesafesi)
  * - `loadtest`: yalnızca yük testi ateşi (SimConfig.bulletsPerSec)
  */
-export type WeaponBehavior = 'aim' | 'nova' | 'chain' | 'loadtest';
+/**
+ * Silah davranışları. aim: en yakına mermi; nova: çevreye anlık dalga; chain: düşmandan düşmana sıçrar;
+ * S19: orbit (oyuncunun çevresinde dönen bıçaklar), boomerang (gidip dönen, herkesi deler), beam (anlık ışın çizgisi),
+ * meteor (gecikmeli, uyarılı alan vuruşu), mine (yere bırakılır, düşman yaklaşınca patlar), aura (sürekli yakın hasar).
+ */
+export const WEAPON_BEHAVIORS = ['aim', 'nova', 'chain', 'loadtest', 'orbit', 'boomerang', 'beam', 'meteor', 'mine', 'aura'] as const;
+export type WeaponBehavior = (typeof WEAPON_BEHAVIORS)[number];
 
 export interface WeaponDef {
   id: string;
@@ -77,12 +113,18 @@ export interface WeaponDef {
   status?: StatusDef;
   /** Seviye başına hasar artışı (0,25 = +%25). */
   dmgPerLevel?: number;
+  /** Patlama yarıçapı (meteor, mine). */
+  aoe?: number;
+  /** Evrimleşmiş silahsa temel silahın id'si (S21; kartlarda ayrıca çıkmaz, evrim kartıyla gelir). */
+  evolvedFrom?: string;
+  /** Seviye başına ek mermi/bıçak/mayın (orbit, aim, mine): her N seviyede +1 (ör. 2 = 3. ve 5. seviyede). */
+  countEvery?: number;
 }
 
-export type AbilityKind = 'weapon' | 'ring' | 'passive';
+export type AbilityKind = 'weapon' | 'ring' | 'passive' | 'evolution';
 
 /** Yükseltmelerin değiştirdiği oyuncu çarpanları (Sim.mods). Çarpanlar 1'den, eklemeler 0'dan başlar. */
-export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count', 'hp', 'ringHeal', 'regen'] as const;
+export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count', 'hp', 'ringHeal', 'regen', 'dual', 'fusion', 'echo', 'spread', 'thorns', 'ward'] as const;
 export type ModKey = (typeof MOD_KEYS)[number];
 
 export interface AbilityDef {
@@ -92,6 +134,8 @@ export interface AbilityDef {
   maxLevel: number;
   /** Silah yeteneğiyse WeaponDef.id. */
   weapon?: string;
+  /** Evrim kartıysa EvolutionDef.id (S21). */
+  evolution?: string;
   /** Kartta gösterilen kısa açıklama (seviye başına etki; silahlarda ilk alınışta ne yaptığı). */
   desc: string;
   /** Sinerji etiketi (S21 evrimleri kullanacak). */
@@ -100,19 +144,59 @@ export interface AbilityDef {
   effect?: { stat: ModKey; add?: number; mul?: number };
 }
 
+/** Açılma koşulu (karakter ve harita): kayıt istatistiği (`stats`) en az `value`. */
+export interface UnlockDef { stat: 'runs' | 'kills' | 'bestTime' | 'wins'; value: number; text: string }
+
 export interface MapDef {
   id: string;
   name: string;
+  /** Seçim ekranında kısa açıklama. */
+  desc: string;
   background: number;
+  /** Zemin ızgara noktası rengi. */
+  grid: number;
+  /** Haritanın özel düşmanları (3–4, EnemyDef.id; kodeks ve dalga karışımı için). */
+  enemies?: readonly string[];
+  /** Dalga karışımına eklenen ağırlıklar (ilk evre hariç her evreye; EnemyDef.id → ağırlık). */
+  extraMix?: Readonly<Record<string, number>>;
+  terrain?: TerrainDef;
+  /** Bu haritanın boss takvimi (BossDef.id; S29). Yoksa `mapOnly` olmayan bosslar. */
+  bosses?: readonly string[];
+  unlock?: UnlockDef;
+}
+
+/**
+ * Arazi (S27): sonsuz dünyada hücre başına deterministik yerleşim.
+ * pillars: `cell` boyutlu her hücrede `chance` olasılıkla bir sütun (yarıçap rMin–rMax); oyuncu, düşman ve düşman
+ * mermisi geçemez; başlangıçta `clear` yarıçapı boş. İçinde sütun olan halka `ringBonus` × sütun (en çok 2) fazla vurur.
+ */
+export interface TerrainDef {
+  pillars?: { cell: number; chance: number; rMin: number; rMax: number; clear: number; ringBonus: number; color: number };
+  /**
+   * Zemin göletleri (S28): hücre başına olasılıkla bir ana daire + bir yan lob. Engel değildir, üstünde durulur.
+   * lava: oyuncu saniyede `dps` hasar alır (dokunulmazlık işlemez), burada bırakılan iz `trailMult` kat uzun yaşar,
+   *   düşmanlar saniyede `enemyDps` ateş hasarı alır. ice: oyuncu hızlanması `accel` (normal 14), hız × `speedMult`.
+   */
+  pools?: { kind: 'lava' | 'ice'; cell: number; chance: number; rMin: number; rMax: number; clear: number; color: number;
+    dps?: number; trailMult?: number; enemyDps?: number; accel?: number; speedMult?: number };
 }
 
 /** Halka elementi: içerideki düşmanlara hasar tipi + durum etkileri uygular. */
+export const ELEMENT_SHAPES = ['triangle', 'square', 'diamond', 'circle'] as const;
+export type ElementShape = typeof ELEMENT_SHAPES[number];
+
 export interface RingElementDef {
   id: string;
   /** Kısa ekran etiketi (büyük harf). */
   label: string;
   /** Halka/iz rengi 0xRRGGBB. */
   color: number;
+  /** Renk körlüğü modunda kullanılan renk (Okabe-Ito paleti, S17). */
+  cbColor: number;
+  /** Şekil kimliği (S17): renk körlüğü modunda iz/halka/gösterge üzerine çizilir; her element farklı. */
+  shape: ElementShape;
+  /** Metin sembolü (gösterge ve halka yazısında, her zaman). */
+  symbol: string;
   dmgType: DamageType;
   /** Halka hasarına çarpan (elementler arası denge). */
   dmgMult: number;
@@ -157,10 +241,60 @@ export interface RingDef {
   /** Halka şifası (S14): halkanın öldürdüğü her düşman için iyileşme ve halka başına üst sınır (can). */
   healPerKill: number;
   healMax: number;
+  /** Element birleşimleri (S18). */
+  fusions: readonly FusionDef[];
+  fusion: FusionRules;
+}
+
+/** Birleşim davranışları (S18). Anlık: steam, crystal, zero. Alan (süreli): plasma, blacksun, storm. */
+export const FUSION_KINDS = ['steam', 'plasma', 'blacksun', 'crystal', 'zero', 'storm'] as const;
+export type FusionKind = (typeof FUSION_KINDS)[number];
+
+/** İki elementin birleşimi: iki farklı elementli halka üst üste binince ya da Çift Element yükseltmesiyle tetiklenir. */
+export interface FusionDef {
+  id: string;
+  /** Ekran adı (büyük harf). */
+  label: string;
+  /** Birleşen iki element (RingElementDef.id, sırasız). */
+  a: string;
+  b: string;
+  kind: FusionKind;
+  color: number;
+  /** Renk körlüğü modu rengi ve sembol (S17 kuralı). */
+  cbColor: number;
+  symbol: string;
+  dmgType: DamageType;
+  /** Etki yarıçapı = birleşen halkaların yarıçapı × bu. */
+  radiusMult: number;
+  /** Hasar = tetikleyen halkanın hasarı × bu (alan türlerinde saniye başına toplam). */
+  dmgMult: number;
+  /** Alan türlerinde süre (sn); anlık türlerde 0. */
+  dur: number;
+  /** İçerideki düşmanlara uygulanan durumlar (anlıkta bir kez, alanda her vuruşta). */
+  statuses: readonly StatusDef[];
+  /** Türe özgü sayı: steam itme hızı, crystal parça hasar oranı, storm saniyedeki yıldırım, blacksun çekim hızı. */
+  power: number;
+}
+
+export interface FusionRules {
+  /** Üst üste binme: önceki halka en çok bu kadar eski olabilir (sn). */
+  overlapWindow: number;
+  /** Merkezler arası mesafe < (r1 + r2) × bu ise üst üste sayılır. */
+  overlapFactor: number;
+  /** Aynı anda en çok bu kadar süreli alan (eskisi düşer). */
+  maxFields: number;
+  /** Alan türlerinde hasar vuruş aralığı (sn). */
+  fieldTick: number;
+  /** Kristal parça patlaması yarıçapı ve tick başına en çok patlama. */
+  shardR: number;
+  shardPerTick: number;
 }
 
 /** Tecrübe ve taş ayarları. */
 export interface ProgressionDef {
+  /** Kart çekme ağırlıkları (S19; 1 = normal): sahip olunan silahın seviyesi, yeni silah, halka yükseltmesi.
+   *  12 silahla havuz şişince halka kartları seyrelmesin diye (halka oyunun merkezi). */
+  cardWeights?: { ownedWeapon: number; newWeapon: number; ring: number };
   /** Seviye L → L+1 için gereken: base + linear·(L−1) + quad·(L−1)². */
   xpBase: number;
   xpLinear: number;
@@ -187,8 +321,11 @@ export interface ProgressionDef {
   regen: number;
 }
 
-/** Formasyon türleri: cluster = tek küme, ring = oyuncuyu çevreleyen çember, wall = dik duvar, pincer = iki yandan kıskaç. */
-export const FORMATION_KINDS = ['cluster', 'ring', 'wall', 'pincer'] as const;
+/**
+ * Formasyon türleri: cluster = tek küme, ring = oyuncuyu çevreleyen çember, wall = dik duvar, pincer = iki yandan kıskaç,
+ * snake = oyuncuya uzanan tek sıra (S23 yılan sürüsü), escort = gerçek elit + çevresinde `guard` muhafızlar (S23).
+ */
+export const FORMATION_KINDS = ['cluster', 'ring', 'wall', 'pincer', 'snake', 'escort'] as const;
 export type FormationKind = (typeof FORMATION_KINDS)[number];
 
 /** Zamanlanmış formasyon: `from` sn'den sonra yaklaşık `every` sn'de bir `count` düşmanı birlikte çağırır. */
@@ -199,6 +336,8 @@ export interface FormationDef {
   count: number;
   every: number;
   from: number;
+  /** escort: muhafız türü (EnemyDef.id); yoksa `enemy`. */
+  guard?: string;
 }
 
 /** Dalga evresi: `from` sn'den itibaren geçerli. Hedef düşman sayısı ve karışım evreler arasında doğrusal geçer. */
@@ -241,20 +380,47 @@ export interface WaveDef {
   phases: readonly WavePhaseDef[];
   formations: readonly FormationDef[];
   merge: EliteMergeDef;
+  elite: EliteDef;
+}
+
+/**
+ * Gerçek elit (S23, `escort` formasyonu ve rastgele elit): büyük, auralı, sandık düşürür.
+ * Birleşme elitleri `mergeChest` olasılıkla sandık düşürür. Sandık açılınca bir kart seçimi kazanılır.
+ */
+export interface EliteDef {
+  hpMult: number;
+  radiusMult: number;
+  speedMult: number;
+  xpMult: number;
+  /** Tek tek çağrılan düşmanın gerçek elit olma olasılığı (`from` sn'den sonra). */
+  chance: number;
+  from: number;
+  /** Birleşme elitinin sandık düşürme olasılığı. */
+  mergeChest: number;
+  /** Sahada en çok sandık; toplama yarıçapı. */
+  maxChests: number;
+  chestR: number;
 }
 
 /** Boss saldırı türleri: slam = oyuncunun konumuna uyarılı çarpma (count adet), nova = boss çevresinde uyarılı halka dalgası, summon = yardımcı düşman çağırır. */
-export const BOSS_ATTACK_KINDS = ['slam', 'nova', 'summon'] as const;
+/**
+ * slam/nova: dairesel bölge. summon: düşman çağırır.
+ * erase (S29 Silgi Kraliçe): oyuncunun üstünde daire; vurunca içindeki izi siler (en yeni noktaya kadar) ve hasar verir.
+ * mirror (S29 Ayna): oyuncunun son kapattığı halkanın şekli oyuncunun üstüne kopyalanır; vuruşta içindeyse hasar.
+ */
+export const BOSS_ATTACK_KINDS = ['slam', 'nova', 'summon', 'erase', 'mirror'] as const;
 export type BossAttackKind = (typeof BOSS_ATTACK_KINDS)[number];
 
 export interface BossAttackDef {
   kind: BossAttackKind;
   /** Uyarı süresi (sn): bölge görünür, bu sürede kaçılabilir. Adil olması için en az 1 sn. */
   warn: number;
-  /** slam: bölge sayısı (ilki oyuncunun üstünde, kalanı çevresinde) / summon: çağrılan düşman sayısı. */
+  /** slam/mirror: bölge sayısı (ilki oyuncunun üstünde, kalanı çevresinde) / summon: çağrılan düşman sayısı. */
   count?: number;
-  /** Bölge yarıçapı (slam, nova). */
+  /** Bölge yarıçapı (slam, nova, erase; mirror: oyuncu henüz halka kapatmadıysa kullanılan daire). */
   radius?: number;
+  /** mirror: kopyalanan halkanın ölçeği (varsayılan 1). */
+  scale?: number;
   /** summon: EnemyDef.id. */
   enemy?: string;
   /** slam/nova: oyuncuya vuruş hasarı (varsayılan slam 25, nova 30). */
@@ -268,6 +434,8 @@ export interface BossPhaseDef {
   speedMult: number;
   /** Saldırılar arası bekleme (sn). */
   gap: number;
+  /** Silgi halesi (S29): boss merkezinden bu yarıçaptaki iz noktaları sürekli silinir (0/yok = kapalı). */
+  eraseR?: number;
   attacks: readonly BossAttackDef[];
 }
 
@@ -300,10 +468,94 @@ export interface BossDef {
   shieldDur: number;
   armor?: number;
   resist?: Partial<Record<DamageType, number>>;
+  /** Yalnız `MapDef.bosses` listesinde adı geçen haritada çıkar (S29: haritaya özel bosslar). */
+  mapOnly?: boolean;
+  /**
+   * Sersemleme (S30 Sonsuz Yılan): sersem değilken tüm hasar × `guard`; boss'u içine alan halka onu `dur` sn sersemletir
+   * (durur, saldırmaz, gövdesi zararsız) ve bu sürede tüm hasar × `mult`.
+   */
+  stun?: { dur: number; mult: number; guard: number };
+  /** Baş en çok bu hızla döner (rad/sn; evre hız çarpanıyla ölçeklenir). Yoksa doğrudan oyuncuya yönelir. */
+  turn?: number;
+  /** Gövde: başın yolunu `gap` arayla izleyen `n` halka (yarıçap `r`); değen oyuncu `dmg` hasar alır. */
+  body?: { n: number; gap: number; r: number; dmg: number };
   phases: readonly BossPhaseDef[];
 }
 
+/** Evrim (S21): silah son seviye + eşi pasif son seviye olunca evrim kartı çıkar; alınınca silah `into`ya dönüşür. */
+export interface EvolutionDef {
+  id: string;
+  name: string;
+  /** Temel silah (WeaponDef.id) ve gereken pasif (AbilityDef.id, son seviyede). */
+  weapon: string;
+  passive: string;
+  /** Dönüşülen silah (WeaponDef.id, `evolvedFrom` = weapon). */
+  into: string;
+  desc: string;
+}
+
+/** Karakter (S25). Bkz. content/characters.ts. */
+export interface CharacterDef {
+  id: string;
+  name: string;
+  /** Seçim ekranındaki kısa rol etiketi. */
+  title: string;
+  color: number;
+  desc: string;
+  startWeapon: string;
+  /** Başlangıçta seçili halka elementi (RingElementDef.id; otomatik döngü bu elementten başlar). */
+  startElem?: string;
+  passive: { name: string; desc: string };
+  mul?: Partial<Record<ModKey, number>>;
+  add?: Partial<Record<ModKey, number>>;
+  /** Ek yeniden çekme hakkı. */
+  rerolls?: number;
+  /** Kor Rahibe: izine değen düşman yanar (saniyede halka temel hasarı × dpsMult, `dur` sn). */
+  trailBurn?: { dpsMult: number; dur: number };
+  /** Mühürcü (S26): kapanan halkalar kalıcı tuzak olur (en çok `max`); `every` sn'de bir halka temeli × dmgMult hasar + `slow` yavaşlatma. */
+  seals?: { max: number; dmgMult: number; every: number; slow: number };
+  /** Çift Gölge (S26): ayna gölge; en az `split` ayrılıp `meetR` içinde buluşunca iki iz halka olur. Ayna ekseni oyuncuya `drift`/sn ile kayar.
+   *  `split` yoksa meetR × 1.6. `cd`: iki gölge halkası arasında en az bu kadar sn (S48). */
+  shadow?: { meetR: number; drift: number; split?: number; cd?: number };
+  /** Açılma koşulu: kayıt istatistiği (`stats`) en az `value`. Yoksa baştan açık. */
+  unlock?: UnlockDef;
+}
+
+/** Kodeks kayıt türleri (S24). */
+export const CODEX_KINDS = ['enemy', 'boss', 'weapon', 'evolution', 'element', 'fusion'] as const;
+export type CodexKind = (typeof CODEX_KINDS)[number];
+
+/** Kodeks kaydı: `id` ilgili tanımın id'si (evrimde EvolutionDef.id). */
+export interface CodexEntry {
+  kind: CodexKind;
+  id: string;
+  lore: string;
+  tip: string;
+}
+
+/**
+ * Başarım (S34): tek seferlik ruh ödülü. Koşul run sonunda denetlenir: `run.*` o run'ın değeri, `total.*` kayıttaki toplam.
+ * `map` verilirse yalnız o haritadaki run sayılır. `seal` için değer: kazanılan run'ın mühür seviyesi.
+ */
+export const ACH_STATS = ['run.time', 'run.kills', 'run.bestRing', 'run.bestCombo', 'run.level', 'run.evolutions', 'run.fusions',
+  'run.midBosses', 'run.finals', 'run.won', 'run.sealWon', 'run.daily', 'total.runs', 'total.kills', 'total.wins', 'total.codex', 'total.nodes'] as const;
+export type AchStat = (typeof ACH_STATS)[number];
+
+export interface AchievementDef {
+  id: string;
+  name: string;
+  desc: string;
+  /** Ödül ruhu (10–50). */
+  souls: number;
+  stat: AchStat;
+  value: number;
+  map?: string;
+}
+
 export interface Content {
+  characters: readonly CharacterDef[];
+  codex: readonly CodexEntry[];
+  evolutions: readonly EvolutionDef[];
   bosses: readonly BossDef[];
   ring: RingDef;
   waves: WaveDef;
@@ -312,4 +564,53 @@ export interface Content {
   weapons: readonly WeaponDef[];
   abilities: readonly AbilityDef[];
   maps: readonly MapDef[];
+  /** Ruh Ağacı (S31/S32). */
+  soulTree: readonly SoulNodeDef[];
+  /** Mühür seviyeleri 1–10 ve run kuralı kartları (S33). */
+  seals: readonly SealDef[];
+  runRules: readonly RunRuleDef[];
+  /** Başarımlar (S34). */
+  achievements: readonly AchievementDef[];
 }
+
+/**
+ * Ruh Ağacı düğümü (S31 tasarımı, S32 kodu). Dört dal, dört kademe. Etki: kalıcı küçük stat (`add`, yükseltmelerle aynı
+ * birim: `ring: 0.04` = halka hasarı +%4), bir ayrıcalık (`perk`) ya da içerik açma (`unlock`: silah ya da yetenek kimliği
+ * kart havuzuna girer). `req` içindeki düğümlerin hepsi alınmış olmalı.
+ */
+export const SOUL_BRANCHES = ['halka', 'beden', 'hasat', 'kesif'] as const;
+export type SoulBranch = (typeof SOUL_BRANCHES)[number];
+export const SOUL_PERKS = ['reroll', 'banish', 'choice', 'soul', 'revive', 'elemChoice', 'chestChoice', 'startPick', 'evoHint', 'guard'] as const;
+export type SoulPerk = (typeof SOUL_PERKS)[number];
+export interface SoulNodeDef {
+  id: string;
+  name: string;
+  branch: SoulBranch;
+  tier: 1 | 2 | 3 | 4;
+  cost: number;
+  req?: readonly string[];
+  desc: string;
+  add?: Partial<Record<ModKey, number>>;
+  perk?: { kind: SoulPerk; amount: number };
+  unlock?: string;
+}
+
+/**
+ * Run değiştiricileri (S33): Mühür seviyeleri ve run kuralı kartları aynı alanları kullanır. Çarpanlar birleşince
+ * çarpılır, `bossWarn` ve `soul` toplanır, bayraklar "ya da"lanır. `mul`: oyuncu çarpanları (ModKey; `dmg` = silah
+ * hasarı, `ring` = halka hasarı), `hpMult`: azami can. Düşman tarafı: can, hız, sayı, elit olasılığı; boss canı ve
+ * boss'a giden hasar; boss uyarısı (sn, en az 1 sn kalır). `heal`: tüm iyileşme, `assist`: kapatma yardımı yarıçapı,
+ * `gems`: taş değeri. `noRerolls`: run kart yenilemesiz başlar, `noElites`: elit ve sandık yok, `singleElem`: halka yalnız
+ * başlangıç elementinde kalır. `soul`: run sonu ruh bonusu (+0,1 = %10).
+ */
+export interface RunModDef {
+  mul?: Partial<Record<ModKey, number>>;
+  hpMult?: number;
+  enemyHp?: number; enemySpeed?: number; enemyCount?: number; eliteChance?: number;
+  bossHp?: number; bossDmg?: number; bossWarn?: number;
+  heal?: number; assist?: number; gems?: number;
+  noRerolls?: boolean; noElites?: boolean; singleElem?: boolean;
+  soul?: number;
+}
+export interface SealDef { level: number; rule: string; mods: RunModDef }
+export interface RunRuleDef { id: string; name: string; plus: string; minus: string; mods: RunModDef }

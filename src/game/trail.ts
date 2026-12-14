@@ -81,6 +81,12 @@ export class Trail {
   polyArea = 0;
   closeKind: CloseKind = CloseKind.None;
 
+  /** Yeni noktalara eklenen ek ömür (sn; S28 lav: iz uzar). */
+  lifeBonus = 0;
+
+  /** Silinmeye direnç 0..1 (S51 Mühürlü İz): silinecek noktaların bu oranı korunur. */
+  eraseResist = 0;
+
   /** İpucu: kapatmaya en uygun eski nokta (dizi indeksi) ya da -1. */
   hint = -1;
 
@@ -90,11 +96,21 @@ export class Trail {
 
   reset() { this.start = this.end = 0; this.hint = -1; }
 
+  /** `idx` dahil eski noktaları siler (S22 Silgi). Silinen nokta sayısını döndürür. */
+  eraseUpTo(idx: number): number {
+    if (idx < this.start || idx >= this.end) return 0;
+    const n = Math.floor((idx + 1 - this.start) * (1 - this.eraseResist));
+    if (n <= 0) return 0;
+    this.start += n;
+    this.hint = -1;
+    return n;
+  }
+
   private push(x: number, y: number, t: number) {
     if (this.end >= TRAIL_CAP) this.compact();
     if (this.end >= TRAIL_CAP) this.start++; // hâlâ dolu (aşırı uzun iz): en eskiyi at
     const i = this.end++;
-    this.x[i] = x; this.y[i] = y; this.t[i] = t;
+    this.x[i] = x; this.y[i] = y; this.t[i] = t + this.lifeBonus;
   }
 
   /** Canlı noktaları dizinin başına kaydırır (seyrek; amortize O(1)). */

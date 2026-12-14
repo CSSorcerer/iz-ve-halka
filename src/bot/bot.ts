@@ -1,5 +1,6 @@
 import { Sim, type SimConfig } from '../game/sim';
 import { STEP } from '../core/loop';
+import { WEAPONS } from '../content';
 
 /**
  * Basit bot: daire çizerek halka kapatır (yarıçap ~96), çok yakın düşmandan kaçar. Girdi [-1,1].
@@ -57,7 +58,7 @@ export interface BotReport {
 }
 
 export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEvery = 1): BotReport {
-  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, weapons: ['kivilcim', 'kor', 'ayaz', 'simsek', 'bosluk'], cards: true, ...cfg });
+  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, weapons: WEAPONS.filter((w) => w.behavior !== 'loadtest' && !w.evolvedFrom).map((w) => w.id), cards: true, ...cfg });
   const ticks = Math.round(seconds / STEP);
   const times: number[] = [];
   const errors: string[] = [];
@@ -88,7 +89,7 @@ export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEver
     ringsByElem: Object.fromEntries(sim.cfg.content.ring.elements.map((e, k) => [e.label, sim.ringsByElem[k]])),
     level: sim.level, picks: sim.picks, upgrades: Object.fromEntries(sim.upLv),
     gems: sim.gemsCollected, crits: sim.crits,
-    dmgBy: Object.fromEntries([...sim.cfg.content.weapons.map((w) => w.name), 'Halka'].map((n, k) => [n, Math.round(sim.dmgBy[k])]).filter(([, v]) => (v as number) > 0)),
+    dmgBy: Object.fromEntries([...sim.cfg.content.weapons.map((w) => w.name), 'Halka', 'Arazi'].map((n, k) => [n, Math.round(sim.dmgBy[k])]).filter(([, v]) => (v as number) > 0)),
     wave: sim.cfg.waves ? { t: +sim.wave.t.toFixed(1), phase: sim.wave.phase + 1, formations: sim.wave.formations, elites: sim.wave.elites } : null,
     boss: { spawned: sim.boss.spawned, killed: sim.boss.killed, finalKilled: sim.boss.finalKilled, fightSec: +sim.boss.fightT.toFixed(1), hits: sim.hits },
     peak: { enemies: p.enemies.peak, bullets: p.bullets.peak, particles: p.particles.peak },

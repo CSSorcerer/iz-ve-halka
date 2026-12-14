@@ -8,9 +8,9 @@ const mk = (cfg = {}) => new Sim({ seed: 11, waves: true, bulletsPerSec: 0, weap
 const run = (s: Sim, sec: number) => { for (let t = 0; t < sec * 60; t++) s.step(STEP, 0, 0); };
 
 describe('dalga yöneticisi', () => {
-  it('içerik geçerli, 4 düşman tipi var', () => {
+  it('içerik geçerli, 18 düşman tipi var', () => {
     expect(validateContent()).toEqual([]);
-    expect(CONTENT.enemies.length).toBe(4);
+    expect(CONTENT.enemies.length).toBe(18);
   });
   it('geçersiz dalga verisi yakalanır', () => {
     const bad: Content = { ...CONTENT, waves: { ...CONTENT.waves, phases: [{ from: 5, target: 1, mix: { yok: 1 } }] } };

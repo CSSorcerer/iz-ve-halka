@@ -20,14 +20,28 @@ export class WaveDirector {
   private readonly mixes: Float64Array[];
   private readonly mixBuf: Float64Array;
   private readonly buf = new Int32Array(48);
+  private readonly fGuard: Int32Array;
+  /** Sandıklar (S23): konum, çekilme durumu. Açılınca bir kart seçimi. */
+  readonly chestX: Float32Array;
+  readonly chestY: Float32Array;
+  readonly chestMag: Uint8Array;
+  chestN = 0;
+  chestsDropped = 0;
+  chestsOpened = 0;
+  /** Gerçek elit sayısı (formasyon ya da rastgele). */
+  trueElites = 0;
 
   constructor(private readonly sim: Sim) {
     const ct = sim.cfg.content, ids = ct.enemies.map((e) => e.id);
     this.fKind = Int32Array.from(ct.waves.formations, (f) => ids.indexOf(f.enemy));
-    this.mixes = ct.waves.phases.map((ph) => {
+    this.fGuard = Int32Array.from(ct.waves.formations, (f) => ids.indexOf(f.guard ?? f.enemy));
+    const mc = ct.waves.elite.maxChests;
+    this.chestX = new Float32Array(mc); this.chestY = new Float32Array(mc); this.chestMag = new Uint8Array(mc);
+    const extra = sim.map.extraMix ?? {};
+    this.mixes = ct.waves.phases.map((ph, pk) => {
       const w = new Float64Array(ids.length);
       let sum = 0;
-      ids.forEach((id, k) => { w[k] = ph.mix[id] ?? 0; sum += w[k]; });
+      ids.forEach((id, k) => { w[k] = (ph.mix[id] ?? 0) + (pk > 0 ? extra[id] ?? 0 : 0); sum += w[k]; }); // harita karışımı (S27)
       if (sum > 0) for (let k = 0; k < w.length; k++) w[k] /= sum;
       return w;
     });
@@ -76,25 +90,70 @@ export class WaveDirector {
       if (sim.boss.active >= 0) { this.nextForm[k] = this.t + 4; continue; } // boss savaşında formasyon yok
       const f = w.formations[k];
       if (e.count + f.count <= cap) {
-        this.spawnFormation(f, this.fKind[k], hm);
+        this.spawnFormation(f, this.fKind[k], hm, this.fGuard[k]);
         this.formations++;
         this.nextForm[k] = this.t + f.every * rng.range(0.8, 1.2);
       } else this.nextForm[k] = this.t + 3; // tavan dolu: biraz sonra yeniden dene
     }
     // Tek tek çağrı (hedefe kadar, saniyede en çok spawnPerSec)
     this.acc = Math.min(this.acc + w.spawnPerSec * dt, 4);
-    const goal = Math.min(Math.round(this.targetNow() * sim.boss.crowd()), cap);
+    const goal = Math.min(Math.round(this.targetNow() * sim.boss.crowd() * sim.run.enemyCount), cap);
     if (e.count < goal) {
       const mix = this.mixNow();
       while (this.acc >= 1 && e.count < goal) {
         this.acc -= 1;
         sim.ringPos(sim.tmp);
         if (!sim.spawnEnemy(rng.weighted(mix), sim.tmp.x, sim.tmp.y, hm)) break;
+        if (this.t >= w.elite.from && sim.boss.active < 0 && rng.chance(w.elite.chance * sim.run.eliteChance)) this.makeElite(e.count - 1);
       }
     }
   }
 
-  private spawnFormation(f: FormationDef, kind: number, hm: number) {
+  /** Düşmanı gerçek elite çevirir: can/tecrübe ×, büyük, biraz yavaş; ölünce kesin sandık. */
+  makeElite(i: number) {
+    const c = this.sim.p.enemies.c, el = this.sim.cfg.content.waves.elite;
+    if (i < 0 || c.boss[i] || this.sim.run.noElites) return;
+    c.hp[i] *= el.hpMult; c.hpMax[i] = c.hp[i];
+    c.r[i] = Math.min(28, c.r[i] * el.radiusMult);
+    c.speed[i] *= el.speedMult; c.xp[i] *= el.xpMult;
+    c.elite[i] = 2;
+    this.trueElites++;
+  }
+
+  /** Elit öldü (Sim.hurt): gerçek elit kesin, birleşme eliti olasılıkla sandık düşürür. */
+  onEliteDeath(j: number) {
+    const sim = this.sim, c = sim.p.enemies.c, el = sim.cfg.content.waves.elite;
+    if (sim.run.noElites) return; // Kalabalık Sofra (S33): sandık yok
+    if (c.elite[j] !== 2 && !sim.rng.chance(el.mergeChest)) return;
+    let q = this.chestN;
+    if (q >= el.maxChests) { for (let k = 1; k < this.chestN; k++) { this.chestX[k - 1] = this.chestX[k]; this.chestY[k - 1] = this.chestY[k]; this.chestMag[k - 1] = this.chestMag[k]; } q = this.chestN - 1; } // en eskisi gider
+    else this.chestN++;
+    this.chestX[q] = c.x[j]; this.chestY[q] = c.y[j]; this.chestMag[q] = 0;
+    this.chestsDropped++;
+    sim.burst(c.x[j], c.y[j], 14, 0xffd34d, 260, 0.6);
+  }
+
+  /** Sandıklar mıknatısa yakalanınca oyuncuya uçar; değince açılır (bir kart seçimi). */
+  updateChests(dt: number) {
+    const sim = this.sim, pl = sim.player, el = sim.cfg.content.waves.elite, pg = sim.cfg.content.progression;
+    const mr = pg.magnetR * sim.mods.magnet;
+    for (let k = 0; k < this.chestN; k++) {
+      const dx = pl.x - this.chestX[k], dy = pl.y - this.chestY[k], d = Math.hypot(dx, dy);
+      if (d < el.chestR) {
+        this.chestsOpened++;
+        sim.chestCards++; sim.pendingLevelUps++;
+        sim.burst(this.chestX[k], this.chestY[k], 24, 0xffd34d, 320, 0.7);
+        const l = --this.chestN;
+        this.chestX[k] = this.chestX[l]; this.chestY[k] = this.chestY[l]; this.chestMag[k] = this.chestMag[l];
+        k--;
+        continue;
+      }
+      if (d < mr) this.chestMag[k] = 1;
+      if (this.chestMag[k]) { const st = Math.min(d, 420 * dt) / d; this.chestX[k] += dx * st; this.chestY[k] += dy * st; }
+    }
+  }
+
+  private spawnFormation(f: FormationDef, kind: number, hm: number, guard = kind) {
     const sim = this.sim, rng = sim.rng, pl = sim.player, n = f.count;
     const r = sim.cfg.content.enemies[kind].radius, gap = 2 * r + 5;
     const at = (x: number, y: number) => sim.spawnEnemy(kind, x, y, hm);
@@ -113,6 +172,22 @@ export class WaveDirector {
       case 'wall':
         this.wall(rng.angle(), n, gap, kind, hm);
         break;
+      case 'snake': { // oyuncuya uzanan dalgalı tek sıra: sırayla gelir
+        const a = rng.angle(), ux = Math.cos(a), uy = Math.sin(a);
+        for (let k = 0; k < n; k++) {
+          const d = FORM_DIST + k * gap, o = Math.sin(k * 0.7) * 24;
+          at(pl.x + ux * d - uy * o, pl.y + uy * d + ux * o);
+        }
+        break;
+      }
+      case 'escort': { // gerçek elit + çevresinde muhafızlar
+        sim.ringPos(sim.tmp);
+        const cx = sim.tmp.x, cy = sim.tmp.y, e = sim.p.enemies;
+        if (at(cx, cy)) this.makeElite(e.count - 1);
+        const g = n - 1, gr = r * 1.5 + 30 + sim.cfg.content.enemies[guard].radius;
+        for (let k = 0; k < g; k++) { const a = (k / g) * Math.PI * 2; sim.spawnEnemy(guard, cx + Math.cos(a) * gr, cy + Math.sin(a) * gr, hm); }
+        break;
+      }
       case 'pincer': {
         const a = rng.angle(), h = Math.ceil(n / 2);
         this.wall(a, h, gap, kind, hm);
@@ -161,7 +236,7 @@ export class WaveDirector {
         c.hp[j] = 0; e.kill(j); taken++;
         sim.burst(c.x[j], c.y[j], 2, 0xfff3b0, 120, 0.3);
       }
-      c.hp[i] = hp * m.hpKeep; c.xp[i] = xp; c.elite[i] = 1;
+      c.hp[i] = c.hpMax[i] = hp * m.hpKeep; c.xp[i] = xp; c.elite[i] = 1;
       c.r[i] = Math.min(m.maxRadius, c.r[i] * m.radiusMult);
       c.speed[i] *= m.speedMult;
       c.hit[i] = 0.25;

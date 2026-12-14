@@ -15,6 +15,7 @@ export const PROGRESSION: ProgressionDef = {
   rerolls: 1,
   banishes: 1,
   cardLockMs: 600,
+  cardWeights: { ownedWeapon: 1.5, newWeapon: 0.8, ring: 1.25 },
   playerHp: 120,
   regen: 0.25,
 };
