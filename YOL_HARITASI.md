@@ -186,13 +186,13 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 
 ## AŞAMA 5: Arayüz
 
-- [ ] Ana menü: Oyna, Karakterler, Ruh Ağacı, Kodeks, Ayarlar
+- [x] Ana menü: Oyna, Karakterler, Ruh Ağacı, Kodeks, Ayarlar (S15: Oyna + Ayarlar çalışır, diğer üçü "yakında" pasif)
 - [ ] Tek elle oynanabilen dikey düzen, önemli butonlar başparmak bölgesinde
 - [ ] Yatay mod desteği
 - [x] Seviye atlama kartları: büyük, okunaklı, yanlış dokunmaya karşı kısa kilit (S11)
 - [ ] **İlk açılış eğitimi** (60 saniye)
-- [ ] Ayarlar: ses, müzik, titreşim, ekran sarsıntısı, hasar sayıları, efekt yoğunluğu, FPS (30/60), joystick tipi
-- [ ] Dil: **Türkçe** (metinler dosyadan okunur, İngilizce sonradan eklenebilir)
+- [x] Ayarlar: ses, müzik, titreşim, ekran sarsıntısı, hasar sayıları, efekt yoğunluğu, FPS (30/60), joystick tipi (S15; ses/müzik değeri kayıtlı, motor S41; hasar sayıları ayarı S43)
+- [x] Dil: **Türkçe** (metinler dosyadan okunur, İngilizce sonradan eklenebilir)
 - [ ] Erişilebilirlik: renk körlüğü modu (elementlerde şekil farkı), yazı boyutu, sol el modu
 
 ---

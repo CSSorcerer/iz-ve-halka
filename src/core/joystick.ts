@@ -14,11 +14,16 @@ export class Joystick {
   private id = -1;
   constructor(public cfg: JoystickConfig = DEFAULT_JOY) {}
 
+  /** Sabit tipte merkez bu noktadır (ekran px); null = yüzen. */
+  fixedAt: { x: number; y: number } | null = null;
+
   down(id: number, px: number, py: number) {
     if (this.active) return;
     this.active = true; this.id = id;
-    this.baseX = this.knobX = px; this.baseY = this.knobY = py;
+    const f = this.fixedAt;
+    this.baseX = this.knobX = f ? f.x : px; this.baseY = this.knobY = f ? f.y : py;
     this.x = this.y = 0;
+    if (f) this.move(id, px, py);
   }
   move(id: number, px: number, py: number) {
     if (!this.active || id !== this.id) return;

@@ -1,0 +1,68 @@
+/**
+ * Metin sistemi (S15): tüm arayüz metinleri burada, anahtarla okunur. Dil eklemek = yeni tablo + `setLang`.
+ * Parametreler `{ad}` ile yazılır: t('x', { ad: 5 }).
+ */
+export type Lang = 'tr';
+
+const TR = {
+  'game.title': 'İZ VE HALKA',
+  'game.tagline': 'Çiz, kapat, patlat.',
+  'menu.play': 'Oyna',
+  'menu.continue': 'Devam et',
+  'menu.characters': 'Karakterler',
+  'menu.souls': 'Ruh Ağacı',
+  'menu.codex': 'Kodeks',
+  'menu.settings': 'Ayarlar',
+  'menu.soon': 'Yakında',
+  'menu.stats': 'Run {runs} · Zafer {wins} · En iyi süre {best}',
+  'menu.back': 'Geri',
+  'pause.title': 'DURAKLADI',
+  'pause.resume': 'Devam',
+  'pause.save': 'Run\'ı kaydet',
+  'pause.saved': 'Kaydedildi. Sayfayı kapatsan da kaldığın yerden devam edersin.',
+  'pause.restart': 'Baştan başla',
+  'pause.restartAsk': 'Bu run silinsin ve baştan başlansın mı?',
+  'pause.menu': 'Ana menü',
+  'settings.title': 'AYARLAR',
+  'settings.sound': 'Ses',
+  'settings.music': 'Müzik',
+  'settings.audioNote': 'Ses motoru sonraki sürümlerde gelecek; ayar şimdiden kaydedilir.',
+  'settings.vibration': 'Titreşim',
+  'settings.shake': 'Ekran sarsıntısı',
+  'settings.fps': 'Kare hızı',
+  'settings.fps60': '60 FPS',
+  'settings.fps30': '30 FPS (pil dostu)',
+  'settings.joystick': 'Joystick',
+  'settings.joyFloating': 'Yüzen',
+  'settings.joyFixed': 'Sabit',
+  'settings.effects': 'Efekt yoğunluğu',
+  'settings.fxLow': 'Düşük',
+  'settings.fxMid': 'Orta',
+  'settings.fxHigh': 'Yüksek',
+  'settings.ringHint': 'Halka ipucu çizgisi',
+  'settings.simpleRing': 'Basit halka (geniş kapatma)',
+  'settings.on': 'Açık',
+  'settings.off': 'Kapalı',
+  'settings.reset': 'Kaydı sil',
+  'settings.resetAsk': 'Tüm kayıt (ayarlar, istatistik, yarım run) silinsin mi?',
+} as const;
+
+export type StringKey = keyof typeof TR;
+const TABLES: Record<Lang, Record<StringKey, string>> = { tr: TR };
+let lang: Lang = 'tr';
+
+export function setLang(l: Lang) { lang = l; }
+
+/** Metni getirir; `{ad}` yer tutucularını doldurur. Bilinmeyen anahtar anahtarın kendisini döndürür. */
+export function t(key: StringKey, params?: Record<string, string | number>): string {
+  const s = TABLES[lang][key] ?? key;
+  return params ? s.replace(/\{(\w+)\}/g, (_, k) => String(params[k] ?? `{${k}}`)) : s;
+}
+
+/** Tüm dillerde aynı anahtarlar var mı (test için). */
+export function missingKeys(): string[] {
+  const base = Object.keys(TR);
+  const out: string[] = [];
+  for (const [l, tab] of Object.entries(TABLES)) for (const k of base) if (!(k in tab)) out.push(`${l}:${k}`);
+  return out;
+}

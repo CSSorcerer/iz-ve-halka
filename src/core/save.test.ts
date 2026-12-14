@@ -30,6 +30,10 @@ describe('kayıt', () => {
     expect(d.settings.fps).toBe(60);
     expect(d.meta.souls).toBe(0);
   });
+  it('yeni ayarlar varsayılanla gelir, bozuk değerler düzelir', () => {
+    const d = upgrade({ version: 1, settings: { fps: 45, joystick: 'x', effects: 9, sound: 5, shake: 'evet' } })!;
+    expect(d.settings).toMatchObject({ fps: 60, joystick: 'floating', effects: 2, sound: 1, shake: true });
+  });
   it('gelecek sürüm kaydının üzerine yazılmaz', () => {
     expect(upgrade({ version: SAVE_VERSION + 1 })).toBeNull();
   });

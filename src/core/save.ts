@@ -16,6 +16,10 @@ export interface SaveData {
     ringHint: boolean;
     /** Basit halka modu (geniş kapatma yardımı). */
     simpleRing: boolean;
+    /** Joystick tipi: yüzen (dokunulan yer merkez) ya da ekranın altında sabit. */
+    joystick: 'floating' | 'fixed';
+    /** Efekt yoğunluğu (partikül çizim oranı): 0 düşük, 1 orta, 2 yüksek. */
+    effects: 0 | 1 | 2;
   };
   stats: { runs: number; kills: number; bestTime: number; wins: number };
   /** Kaydedilmiş yarım run (game/snapshot.ts RunSnapshot) ya da null. Eski kayıtta yoksa null. */
@@ -26,7 +30,7 @@ export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
     meta: { souls: 0, unlocked: [] },
-    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false },
+    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2 },
     stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
     run: null,
   };
@@ -59,9 +63,24 @@ export function upgrade(raw: unknown): SaveData | null {
   return {
     version: SAVE_VERSION,
     meta: { ...def.meta, ...(isObj(d.meta) ? d.meta : {}) },
-    settings: { ...def.settings, ...(isObj(d.settings) ? d.settings : {}) },
+    settings: sanitizeSettings({ ...def.settings, ...(isObj(d.settings) ? d.settings : {}) }),
     stats: { ...def.stats, ...(isObj(d.stats) ? d.stats : {}) },
     run: isObj(d.run) ? d.run : null,
+  };
+}
+
+/** Bozuk/yanlış tipli ayarları varsayılana çeker. */
+export function sanitizeSettings(s: SaveData['settings']): SaveData['settings'] {
+  const def = defaultSave().settings;
+  const vol = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
+  const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+  return {
+    sound: vol(s.sound, def.sound), music: vol(s.music, def.music),
+    vibration: bool(s.vibration, def.vibration), shake: bool(s.shake, def.shake),
+    fps: s.fps === 30 ? 30 : 60,
+    ringHint: bool(s.ringHint, def.ringHint), simpleRing: bool(s.simpleRing, def.simpleRing),
+    joystick: s.joystick === 'fixed' ? 'fixed' : 'floating',
+    effects: s.effects === 0 || s.effects === 1 || s.effects === 2 ? s.effects : def.effects,
   };
 }
 

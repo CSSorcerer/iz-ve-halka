@@ -54,6 +54,8 @@ function mix(a: number, b: number, t: number): number {
 }
 
 export class SimView {
+  /** Partikül çizim oranı 0–1 (efekt yoğunluğu ayarı; yalnız görünüm, sim etkilenmez). */
+  fxDensity = 1;
   readonly enemies: Layer;
   readonly bullets: Layer;
   readonly particles: Layer;
@@ -153,13 +155,13 @@ export class SimView {
     }
     // Partiküller
     {
-      const pool = sim.p.particles, c = pool.c, ps = this.particles.use(pool.count);
+      const pool = sim.p.particles, c = pool.c, ps = this.particles.use(pool.count), dens = this.fxDensity;
       for (let i = 0; i < pool.count; i++) {
         const p = ps[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
         p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
         const t = c.life[i] / c.max[i];
-        p.scaleX = p.scaleY = c.size[i] * (0.4 + 0.6 * t);
+        p.scaleX = p.scaleY = (i % 10) / 10 < dens ? c.size[i] * (0.4 + 0.6 * t) : 0;
         p.color = packColor(c.color[i], t);
       }
     }

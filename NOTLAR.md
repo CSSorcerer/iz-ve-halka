@@ -172,3 +172,14 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 - Zorluk: geç oyun yoğunluğu (`waves.ts` `phases[].target`, `hpPerMin`, `spawnPerSec`) ve yavaş Tank.
 - "Eğlenceli değil" çıkarsa önce bakılacak mekanik: halka kapanınca yakındaki düşmanları itme/sersemletme (halka çizerken korunma) ve iz çiti (izle temas eden düşman yavaşlar; S14'te denendi, botta etkisi küçüktü, eklenmedi).
 - Sonraki: S15 (Sonnet / medium): ana menü, ayarlar, Türkçe metin sistemi.
+
+## S15 (ana menü, ayarlar, Türkçe metin sistemi)
+- Yapıldı: `content/strings.ts` (anahtarlı Türkçe tablo, `t(key, {param})`, `missingKeys` testi). `ui/menu.ts`: ana menü (Oyna, Ayarlar; Karakterler/Ruh Ağacı/Kodeks pasif "yakında") + ayarlar paneli (ses, müzik, titreşim, sarsıntı, 30/60 FPS, joystick yüzen/sabit, efekt yoğunluğu, halka ipucu, basit halka, kaydı sil). Duraklatma menüsüne "Ayarlar" eklendi. Ayarlar `save.data.settings` içinde, `sanitizeSettings` bozuk değeri düzeltir (SAVE_VERSION artmadı, yeni alanlar varsayılanla gelir). 160 test geçiyor, build temiz, Playwright'ta menü → ayar → oyun akışı ve kayıt hatasız.
+- Menü açılışta Oyna'ya basılana kadar oyunu kurmaz; `?n=` (yük testi) ve `?menu=0` menüyü atlar. Kayıtlı run varsa Oyna'dan sonra eski "Devam et / Yeni run" sorusu gelir.
+- Ayar etkileri: sarsıntı/titreşim/ipucu/basit halka aynen; **30 FPS** yalnız çizimi seyreltir (mantık 60 Hz); **efekt yoğunluğu** partikül çizim oranı (%30/65/100, yalnız görünüm, determinizm etkilenmez); **sabit joystick** sol altta sabit merkez, ekranın her yerine dokunuş yönü belirler.
+- Eksik: ses/müzik değerleri henüz hiçbir şeye bağlı değil (S41); "hasar sayıları" ayarı yok (S43); yalnız Türkçe, eski metinler (kartlar, run sonu, debug, HUD) hâlâ koda gömülü, `t()` ile taşınması S43 cilasında; menüde sağ el/sol el yok (S17).
+- Dikkat: yeni metin = `strings.ts`'e anahtar; yeni ayar = `SaveData.settings` + `sanitizeSettings` + `menu.ts` satırı + main.ts `applySettings`.
+
+### KULLANICI ONAYI BEKLİYOR (S15: "tüm ayarlar çalışıyor")
+- Sabit joystick konumu (sol alt, kenardan 90 px, alttan 110 px) ve yoğunluk oranları telefonda denenmeli.
+- Sonraki: S16 (Sonnet / medium): 60 saniyelik ilk açılış eğitimi.

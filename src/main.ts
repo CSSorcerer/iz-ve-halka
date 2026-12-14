@@ -12,6 +12,8 @@ import { DebugPanel } from './ui/debug';
 import { CardsUi } from './ui/cards';
 import { SaveManager } from './core/save';
 import { RunUi } from './ui/runui';
+import { MenuUi } from './ui/menu';
+import { sanitizeSettings } from './core/save';
 import { takeSnapshot, restoreSnapshot } from './game/snapshot';
 import { validateContent } from './content';
 
@@ -72,6 +74,19 @@ async function boot() {
   player.addChild(playerRing, playerCore, hpGfx);
   let shownColor = -1;
   const origin = new Graphics().circle(0, 0, 180).stroke({ width: 4, color: 0xff6b35, alpha: 0.5 });
+  // Ana menü: Oyna'ya basılana kadar oyun kurulmaz. Ayarlar kalıcıdır, değişince `applySettings` çalışır.
+  let applySettings = () => {};
+  let menuPlay: () => void = () => {};
+  const menu = new MenuUi(() => save.data, {
+    onPlay: () => menuPlay(),
+    onSettingsChanged: () => { save.save(); applySettings(); },
+    onResetSave: () => { save.reset(); save.save(); applySettings(); },
+  });
+  const skipMenu = new URLSearchParams(location.search).has('n') || new URLSearchParams(location.search).get('menu') === '0';
+  if (!skipMenu) {
+    menu.openMain();
+    await new Promise<void>((res) => { menuPlay = res; });
+  }
   const simCfg = { ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing, cards: new URLSearchParams(location.search).get('cards') !== '0' };
   // Koşu arayüzü (duraklatma, kayıtlı run sorusu, run sonu)
   const restart = () => {
@@ -85,6 +100,7 @@ async function boot() {
     onResume: () => joyRelease(),
     onSave: () => { if (simRef && !simRef.ended) { save.data.run = takeSnapshot(simRef); save.save(); } },
     onRestart: restart,
+    onSettings: () => menu.openSettings(() => {}),
   });
   let resumed: Sim | null = null;
   if (simCfg.mortal && save.data.run) {
@@ -183,7 +199,26 @@ async function boot() {
 
   const camera = new Camera();
   camera.snap(sim.player.x, sim.player.y);
-  camera.shakeEnabled = save.data.settings.shake;
+  const FX_DENSITY = [0.3, 0.65, 1];
+  let minFrameMs = 0;
+  applySettings = () => {
+    save.data.settings = sanitizeSettings(save.data.settings);
+    const st = save.data.settings;
+    camera.shakeEnabled = st.shake;
+    rings.showHint = st.ringHint;
+    sim.setSimpleRing(st.simpleRing);
+    view.fxDensity = FX_DENSITY[st.effects];
+    minFrameMs = st.fps === 30 ? 30 : 0; // 30 FPS: ~33 ms'den sık çizme
+    applyJoystick();
+  };
+  const applyJoystick = () => {
+    if (save.data.settings.joystick === 'fixed') {
+      const { width: w, height: h } = app.screen;
+      joy.fixedAt = { x: insets.left + 90, y: h - insets.bottom - 110 };
+      void w;
+    } else joy.fixedAt = null;
+  };
+  window.addEventListener('resize', applyJoystick);
 
   const time = new TimeScale();
   const debug = new DebugPanel(sim, time, {
@@ -195,6 +230,7 @@ async function boot() {
       set simple(v: boolean) { sim.setSimpleRing(v); save.data.settings.simpleRing = v; save.save(); },
     },
   });
+  applySettings();
   const cardsUi = new CardsUi(sim, () => joy.release());
   fps.eventMode = 'static';
   fps.hitArea = { contains: (x: number, y: number) => x > -12 && x < 260 && y > -12 && y < 60 };
@@ -235,6 +271,7 @@ async function boot() {
     setTimeout(() => runUi.showEnd(sim, restart), sim.ended === 'dead' ? 900 : 1400);
   };
 
+  let lastRenderMs = 0;
   const meter = new FpsMeter();
   let simMs = 0, drawMs = 0, frame = 0;
   startLoop({
@@ -246,9 +283,9 @@ async function boot() {
         const kl = Math.hypot(kx, ky) || 1;
         ix = kx / kl; iy = ky / kl;
       }
-      if (sim.offer || runUi.blocking) joy.release();
+      if (sim.offer || runUi.blocking || menu.isOpen) joy.release();
       const t0 = performance.now();
-      const n = runUi.blocking ? 0 : time.steps(); // debug: duraklatma / hız
+      const n = runUi.blocking || menu.isOpen ? 0 : time.steps(); // debug: duraklatma / hız
       for (let k = 0; k < n; k++) sim.step(dt, ix, iy);
       if (sim.ended && !endHandled) onEnded();
       simMs = simMs * 0.95 + (performance.now() - t0) * 0.05;
@@ -256,6 +293,9 @@ async function boot() {
       camera.update(dt, pl.x + pl.vx * 0.15, pl.y + pl.vy * 0.15); // hareket yönüne hafif öne bak
     },
     render(alpha) {
+      const nowMs = performance.now();
+      if (minFrameMs && nowMs - lastRenderMs < minFrameMs) return;
+      lastRenderMs = nowMs;
       const { width: w, height: h } = app.screen;
       const pl = sim.player;
       const rx = pl.px + (pl.x - pl.px) * alpha, ry = pl.py + (pl.y - pl.py) * alpha;
@@ -319,6 +359,10 @@ async function boot() {
         lvText.scale.set(1 + lvFlash * 0.5);
       }
       joyGfx.clear();
+      if (joy.fixedAt && !joy.active) {
+        joyGfx.circle(joy.fixedAt.x, joy.fixedAt.y, joy.cfg.radius).stroke({ width: 3, color: 0xb9b1d8, alpha: 0.2 });
+        joyGfx.circle(joy.fixedAt.x, joy.fixedAt.y, 28).fill({ color: 0xf6f3ff, alpha: 0.18 });
+      }
       if (joy.active) {
         joyGfx.circle(joy.baseX, joy.baseY, joy.cfg.radius).stroke({ width: 3, color: 0xb9b1d8, alpha: 0.35 });
         joyGfx.circle(joy.knobX, joy.knobY, 28).fill({ color: 0xf6f3ff, alpha: 0.45 });

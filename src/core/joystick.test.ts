@@ -27,4 +27,11 @@ describe('joystick release', () => {
     expect(j.active).toBe(false);
     expect(j.x).toBe(0);
   });
+  it('sabit tipte merkez sabit kalır, dokunuş yönü belirler', () => {
+    const j = new Joystick();
+    j.fixedAt = { x: 100, y: 500 };
+    j.down(1, 170, 500);
+    expect(j.baseX).toBe(100);
+    expect(j.x).toBeGreaterThan(0.9);
+  });
 });

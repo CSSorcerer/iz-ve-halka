@@ -3,6 +3,7 @@
  * Tüm paneller joystick'e dokunuş geçirmez. Dikey ekranda büyük, başparmak bölgesinde düğmeler.
  */
 import type { Sim } from '../game/sim';
+import { t } from '../content/strings';
 
 const CSS = `
 .rn{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
@@ -30,6 +31,7 @@ export interface RunUiHooks {
   onResume(): void;
   onSave(): void;
   onRestart(): void;
+  onSettings?(): void;
 }
 
 const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -63,15 +65,16 @@ export class RunUi {
       return b;
     };
     this.pause = panel();
-    this.pause.innerHTML = '<h2>DURAKLADI</h2>';
+    this.pause.innerHTML = `<h2>${t('pause.title')}</h2>`;
     this.note = document.createElement('div');
     this.note.className = 'sub';
     this.pause.appendChild(this.note);
     const pb = document.createElement('div');
     pb.className = 'btns';
-    btn(pb, 'Devam', () => { this.closePause(); hooks.onResume(); }, true);
-    btn(pb, 'Run\'ı kaydet', () => { hooks.onSave(); this.note.textContent = 'Kaydedildi. Sayfayı kapatsan da kaldığın yerden devam edersin.'; });
-    btn(pb, 'Baştan başla', () => { if (confirm('Bu run silinsin ve baştan başlansın mı?')) hooks.onRestart(); });
+    btn(pb, t('pause.resume'), () => { this.closePause(); hooks.onResume(); }, true);
+    btn(pb, t('pause.save'), () => { hooks.onSave(); this.note.textContent = t('pause.saved'); });
+    if (hooks.onSettings) btn(pb, t('menu.settings'), () => hooks.onSettings!());
+    btn(pb, t('pause.restart'), () => { if (confirm(t('pause.restartAsk'))) hooks.onRestart(); });
     this.pause.appendChild(pb);
 
     this.start = panel();
