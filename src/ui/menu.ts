@@ -6,6 +6,8 @@ import { t, type StringKey } from '../content/strings';
 import type { SaveData } from '../core/save';
 import { CONTENT } from '../content';
 import { isCharacterUnlocked, selectedCharacter, unlockProgress, isMapUnlocked, selectedMap, progressOf } from '../game/unlocks';
+import { buyNode, nodeState, perkOf, resetTree, spentSouls } from '../game/soulTree';
+import { SOUL_BRANCHES } from '../content';
 
 const CSS = `
 .mn{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
@@ -38,6 +40,18 @@ const CSS = `
 .mn .ch.sel{border-color:#ff9a6b;background:#3a2a50}
 .mn .ch.lock{opacity:.55}
 .mn .ch.lock .dot{filter:grayscale(1)}
+.mn .souls{font-size:22px;font-weight:900;color:#ffd27a}
+.mn .br{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#b9b1d8;margin:10px 0 2px;font-weight:800}
+.mn .nd{display:flex;flex-direction:column;gap:2px;text-align:left;font-weight:400;font-size:13px;padding:10px 12px;border-radius:12px;min-height:0}
+.mn .nd .hd{display:flex;justify-content:space-between;gap:8px;font-size:16px}
+.mn .nd .hd span{font-weight:800;color:#ffd27a;white-space:nowrap}
+.mn .nd .rq{color:#b9b1d8;font-size:12px}
+.mn .nd.owned{background:#203a32;border-color:#5ee6a8}
+.mn .nd.owned .hd span{color:#7dff8a}
+.mn .nd.open{border-color:#ffd27a}
+.mn .nd.poor{opacity:.7}
+.mn .nd.locked{opacity:.4}
+.mn .tier{display:inline-block;min-width:18px;font-size:11px;color:#b9b1d8;margin-right:4px}
 `;
 
 type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing' | 'colorBlind' | 'leftHand';
@@ -55,6 +69,7 @@ export class MenuUi {
   private readonly settings: HTMLDivElement;
   private readonly chars: HTMLDivElement;
   private readonly maps: HTMLDivElement;
+  private readonly tree: HTMLDivElement;
   private charLine!: HTMLDivElement;
   private readonly setBody: HTMLDivElement;
   private back: () => void = () => {};
@@ -75,6 +90,7 @@ export class MenuUi {
     this.settings = panel();
     this.chars = panel();
     this.maps = panel();
+    this.tree = panel();
     this.setBody = document.createElement('div');
     this.buildMain();
     this.buildSettings();
@@ -99,11 +115,10 @@ export class MenuUi {
     bs.appendChild(this.charLine);
     this.btn(bs, 'menu.characters', () => this.openChars());
     this.btn(bs, 'menu.maps', () => this.openMaps());
-    for (const k of ['menu.souls', 'menu.codex'] as const) {
-      const b = this.btn(bs, k, () => {});
-      b.disabled = true;
-      b.title = t('menu.soon');
-    }
+    this.btn(bs, 'menu.souls', () => this.openTree());
+    const cb = this.btn(bs, 'menu.codex', () => {});
+    cb.disabled = true;
+    cb.title = t('menu.soon');
     this.btn(bs, 'menu.settings', () => this.openSettings(() => this.openMain()));
     this.main.appendChild(bs);
     this.statLine = document.createElement('div');
@@ -128,10 +143,74 @@ export class MenuUi {
     this.settings.classList.remove('open');
     this.chars.classList.remove('open');
     this.maps.classList.remove('open');
+    this.tree.classList.remove('open');
     this.main.classList.add('open');
   }
 
-  get isOpen() { return [this.main, this.settings, this.chars, this.maps].some((p) => p.classList.contains('open')); }
+  get isOpen() { return [this.main, this.settings, this.chars, this.maps, this.tree].some((p) => p.classList.contains('open')); }
+
+  /** Ruh Ağacı (S32): dallara göre düğümler; dokununca alınır, sıfırlama tam iade. */
+  openTree() {
+    this.main.classList.remove('open');
+    this.renderTree();
+    this.tree.classList.add('open');
+  }
+
+  private renderTree() {
+    const d = this.data(), p = this.tree, keep = p.scrollTop;
+    p.innerHTML = `<h2>${t('souls.title')}</h2>`;
+    p.style.justifyContent = 'flex-start';
+    const line = (cls: string, text: string, parent: HTMLElement = p) => { const e = document.createElement('div'); e.className = cls; e.textContent = text; parent.appendChild(e); return e; };
+    line('souls', t('souls.have', { n: d.meta.souls }));
+    line('sub', t('souls.sub'));
+    const list = document.createElement('div');
+    list.className = 'chars';
+    // Element Ustası: başlangıç elementi seçimi
+    if (perkOf(CONTENT, d, 'elemChoice') > 0) {
+      const r = document.createElement('div');
+      r.className = 'row';
+      const l = document.createElement('span'); l.textContent = t('souls.elem');
+      const g = document.createElement('div'); g.className = 'seg'; g.style.flexWrap = 'wrap';
+      for (const [id, label] of [['', t('souls.elemChar')], ...CONTENT.ring.elements.map((e) => [e.id, e.label] as const)]) {
+        const b = document.createElement('button');
+        b.textContent = label;
+        if (d.meta.elem === id) b.className = 'on';
+        b.addEventListener('click', () => { d.meta.elem = id; this.hooks.onSettingsChanged(); this.renderTree(); });
+        g.appendChild(b);
+      }
+      r.append(l, g);
+      list.appendChild(r);
+    }
+    for (const br of SOUL_BRANCHES) {
+      line('br', t(`souls.br.${br}` as StringKey), list);
+      for (const n of CONTENT.soulTree.filter((x) => x.branch === br).sort((a, b) => a.tier - b.tier)) {
+        const st = nodeState(n, d), b = document.createElement('button');
+        b.className = `nd ${st}`;
+        const hd = document.createElement('div'); hd.className = 'hd';
+        const nm = document.createElement('b');
+        const tier = document.createElement('i'); tier.className = 'tier'; tier.textContent = 'I II III IV'.split(' ')[n.tier - 1];
+        nm.append(tier, n.name);
+        const cost = document.createElement('span'); cost.textContent = st === 'owned' ? t('souls.owned') : t('souls.cost', { n: n.cost });
+        hd.append(nm, cost);
+        b.append(hd);
+        line('', n.desc, b);
+        if (st === 'locked') line('rq', t('souls.need', { list: (n.req ?? []).map((r) => CONTENT.soulTree.find((x) => x.id === r)?.name ?? r).join(', ') }), b);
+        b.addEventListener('click', () => { if (buyNode(CONTENT, d, n.id)) { this.hooks.onSettingsChanged(); this.renderTree(); } });
+        list.appendChild(b);
+      }
+    }
+    p.appendChild(list);
+    const bs = document.createElement('div');
+    bs.className = 'btns';
+    const spent = spentSouls(CONTENT, d);
+    const rb = this.btn(bs, 'souls.reset', () => {
+      if (confirm(t('souls.resetAsk', { n: spent }))) { resetTree(CONTENT, d); this.hooks.onSettingsChanged(); this.renderTree(); }
+    }, 'danger');
+    rb.disabled = spent <= 0;
+    this.btn(bs, 'menu.back', () => this.openMain(), 'main');
+    p.appendChild(bs);
+    p.scrollTop = keep;
+  }
 
   /** Harita seçimi (S27). */
   openMaps() {

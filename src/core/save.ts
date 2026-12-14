@@ -8,8 +8,8 @@ export const SAVE_KEY = 'iz-ve-halka:kayit';
 
 export interface SaveData {
   version: number;
-  /** Kalıcı kaynaklar (Ruh Ağacı vb., S32). */
-  meta: { souls: number; unlocked: string[] };
+  /** Kalıcı kaynaklar (S32): ruh, açılanlar (`char:`/`map:`), alınmış Ruh Ağacı düğümleri, Element Ustası seçimi, toplam kazanılan ruh. */
+  meta: { souls: number; unlocked: string[]; tree: string[]; elem: string; soulsEarned: number };
   settings: {
     sound: number; music: number; vibration: boolean; shake: boolean; fps: 30 | 60;
     /** Halka kapatma ipucu çizgisi. */
@@ -41,7 +41,7 @@ export interface SaveData {
 export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
-    meta: { souls: 0, unlocked: [] },
+    meta: { souls: 0, unlocked: [], tree: [], elem: '', soulsEarned: 0 },
     settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0 },
     stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
     run: null,
@@ -77,7 +77,7 @@ export function upgrade(raw: unknown): SaveData | null {
   const def = defaultSave();
   return {
     version: SAVE_VERSION,
-    meta: { ...def.meta, ...(isObj(d.meta) ? d.meta : {}) },
+    meta: sanitizeMeta({ ...def.meta, ...(isObj(d.meta) ? d.meta : {}) }),
     settings: sanitizeSettings({ ...def.settings, ...(isObj(d.settings) ? d.settings : {}) }),
     stats: { ...def.stats, ...(isObj(d.stats) ? d.stats : {}) },
     run: isObj(d.run) ? d.run : null,
@@ -85,6 +85,13 @@ export function upgrade(raw: unknown): SaveData | null {
     character: typeof d.character === 'string' && d.character ? d.character : def.character,
     map: typeof d.map === 'string' && d.map ? d.map : def.map,
   };
+}
+
+/** Bozuk meta alanlarını düzeltir (S32: eski kayıtta `tree` yok → boş). */
+export function sanitizeMeta(m: SaveData['meta']): SaveData['meta'] {
+  const strs = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string'))] : []);
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+  return { souls: n(m.souls), unlocked: strs(m.unlocked), tree: strs(m.tree), elem: typeof m.elem === 'string' ? m.elem : '', soulsEarned: n(m.soulsEarned) };
 }
 
 /** Bozuk/yanlış tipli ayarları varsayılana çeker. */

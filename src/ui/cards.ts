@@ -115,7 +115,7 @@ export class CardsUi {
     if (!offer) return;
     this.shown = offer;
     const defs = sim.cfg.content.abilities;
-    this.title.textContent = sim.chestCards > 0 ? 'SANDIK' : `SEVİYE ${sim.level}`;
+    this.title.textContent = sim.startCards > 0 ? 'BAŞLANGIÇ' : sim.chestCards > 0 ? 'SANDIK' : `SEVİYE ${sim.level}`;
     this.sub.textContent = this.banishMode ? 'Havuzdan kaldırmak istediğin karta dokun' : sim.pendingLevelUps > 1 ? `Bir kart seç (${sim.pendingLevelUps} seçim bekliyor)` : 'Bir kart seç';
     this.row.textContent = '';
     for (const id of offer) {

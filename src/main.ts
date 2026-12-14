@@ -21,6 +21,7 @@ import { shapeMark } from './game/shapes';
 import { takeSnapshot, restoreSnapshot } from './game/snapshot';
 import { validateContent, CONTENT } from './content';
 import { selectedCharacter, recordUnlocks, selectedMap, recordMapUnlocks } from './game/unlocks';
+import { treeConfig, awardSouls } from './game/soulTree';
 import { t } from './content/strings';
 import { Tutorial } from './game/tutorial';
 import { TutorialUi } from './ui/tutorial';
@@ -97,10 +98,14 @@ async function boot() {
   }
   const charParam = new URLSearchParams(location.search).get('char');
   const simCfg = { ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing, cards: new URLSearchParams(location.search).get('cards') !== '0',
+    ...(new URLSearchParams(location.search).get('tree') === 'all' // debug: tüm ağaç
+      ? { tree: CONTENT.soulTree.map((n) => n.id), locked: [] }
+      : treeConfig(CONTENT, save.data)),
     character: charParam ?? selectedCharacter(CONTENT.characters, save.data).id,
     map: new URLSearchParams(location.search).get('map') ?? selectedMap(CONTENT.maps, save.data).id };
   // Koşu arayüzü (duraklatma, kayıtlı run sorusu, run sonu)
   const restart = () => {
+    if (simRef && !simRef.ended && simRef.cfg.mortal && simRef.tick > 0) awardSouls(simRef, save.data); // bırakılan run da ruh verir (S32)
     save.data.run = null; save.save();
     const u = new URL(location.href); u.searchParams.delete('seed');
     location.assign(u.toString());
@@ -162,7 +167,7 @@ async function boot() {
   evoText.anchor.set(0.5);
   evoText.visible = false;
   ui.addChild(evoText);
-  let shownEvo = sim.evolvedTick;
+  let shownEvo = sim.evolvedTick, shownRevive = sim.reviveTick;
 
   const joyGfx = new Graphics();
   const fps = new Text({ text: 'FPS', style: { fill: '#b9b1d8', fontSize: 14, fontFamily: 'system-ui, sans-serif' } });
@@ -325,9 +330,11 @@ async function boot() {
     st.bestTime = Math.max(st.bestTime, sim.time);
     const fresh = recordUnlocks(CONTENT.characters, save.data);
     const freshMaps = recordMapUnlocks(CONTENT.maps, save.data);
+    const souls = sim.cfg.mortal ? awardSouls(sim, save.data) : 0; // Ruh (S32); ölümsüz denemede yok
     save.data.run = null; save.save();
     if (save.data.settings.vibration) try { navigator.vibrate?.(sim.ended === 'won' ? [40, 40, 40, 40, 120] : [200]); } catch { /* destek yok */ }
-    const notes = [...fresh.map((ch) => t('chars.newUnlock', { name: ch.name })), ...freshMaps.map((m) => t('maps.newUnlock', { name: m.name }))];
+    const notes = [...(souls > 0 ? [t('souls.gained', { n: souls, total: save.data.meta.souls })] : []),
+      ...fresh.map((ch) => t('chars.newUnlock', { name: ch.name })), ...freshMaps.map((m) => t('maps.newUnlock', { name: m.name }))];
     setTimeout(() => runUi.showEnd(sim, restart, notes), sim.ended === 'dead' ? 900 : 1400);
   };
 
@@ -414,8 +421,9 @@ async function boot() {
       }
       // Evrim duyurusu
       if (sim.evolvedTick !== shownEvo) { shownEvo = sim.evolvedTick; evoText.text = `EVRİM\n${sim.evolvedName.toLocaleUpperCase('tr')}`; }
+      if (sim.reviveTick !== shownRevive) { shownRevive = sim.reviveTick; shownEvo = sim.reviveTick; evoText.text = t('souls.revived'); } // Diriliş (S32) aynı duyuruyu kullanır
       {
-        const age = (sim.tick - sim.evolvedTick) / 60;
+        const age = (sim.tick - Math.max(sim.evolvedTick, sim.reviveTick)) / 60;
         evoText.visible = age >= 0 && age < 2.2;
         if (evoText.visible) {
           evoText.position.set(w / 2, h * 0.32);

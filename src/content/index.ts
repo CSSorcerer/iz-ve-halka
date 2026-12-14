@@ -7,6 +7,7 @@ import { CODEX } from './codex';
 import { CHARACTERS } from './characters';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
+import { SOUL_TREE, validateSoulTree } from './soulTree';
 
 /** Boss gövdesinin en çok parça sayısı (S30; game/boss.ts tamponu). */
 export const BODY_MAX = 24;
@@ -15,9 +16,10 @@ import { RING, RING_ELEMENTS, FUSIONS } from './ring';
 import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, FUSION_KINDS, WEAPON_BEHAVIORS, CODEX_KINDS, type Content, type CodexKind } from './types';
 
 export * from './types';
+export { SOUL_TREE, LOCKED_AT_START, SOUL_CAPS, soulsForRun, soulTotals, validateSoulTree } from './soulTree';
 export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION, EVOLUTIONS, CODEX, CHARACTERS };
 
-export const CONTENT: Content = { characters: CHARACTERS, codex: CODEX, evolutions: EVOLUTIONS, bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
+export const CONTENT: Content = { characters: CHARACTERS, codex: CODEX, evolutions: EVOLUTIONS, bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS, soulTree: SOUL_TREE };
 
 /** Tanımları denetler; hata metinlerini döndürür (boş = geçerli). Test ve açılışta kullanılır. */
 export function validateContent(c: Content = CONTENT): string[] {
@@ -180,6 +182,7 @@ export function validateContent(c: Content = CONTENT): string[] {
   }
   ids('boss', c.bosses);
   errs.push(...validateCodex(c));
+  errs.push(...validateSoulTree(c, c.soulTree));
   ids('karakter', c.characters);
   if (!c.characters.length || c.characters[0].unlock) errs.push('karakter: ilki baştan açık olmalı');
   for (const ch of c.characters) {

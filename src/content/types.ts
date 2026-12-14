@@ -544,6 +544,8 @@ export interface Content {
   weapons: readonly WeaponDef[];
   abilities: readonly AbilityDef[];
   maps: readonly MapDef[];
+  /** Ruh Ağacı (S31/S32). */
+  soulTree: readonly SoulNodeDef[];
 }
 
 /**

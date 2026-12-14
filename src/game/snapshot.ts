@@ -19,6 +19,8 @@ export interface RunSnapshot {
   map?: string;
   /** S23 bekleyen sandık kartları. */
   chests?: number;
+  /** S32 Ruh Ağacı: run başındaki düğümler, kilitli içerik, başlangıç elementi, kalan diriliş, bekleyen başlangıç kartı. */
+  tree?: string[]; locked?: string[]; elem?: string; revives?: number; startCards?: number;
   rng: RngState;
   tick: number;
   x: number; y: number;
@@ -48,6 +50,7 @@ export function takeSnapshot(sim: Sim): RunSnapshot {
     v: RUN_SNAP_VERSION,
     seed: sim.cfg.seed,
     character: sim.char.id, map: sim.map.id, chests: sim.chestCards,
+    tree: [...(sim.cfg.tree ?? [])], locked: [...(sim.cfg.locked ?? [])], elem: sim.cfg.elem, revives: sim.revivesLeft, startCards: sim.startCards,
     rng: sim.rng.getState(),
     tick: sim.tick,
     x: sim.player.x, y: sim.player.y,
@@ -77,7 +80,9 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
     const s = raw as RunSnapshot;
     if (!s || typeof s !== 'object' || s.v !== RUN_SNAP_VERSION || !Array.isArray(s.rng) || s.rng.length !== 4) return null;
     const sim = new Sim({ ...cfg, seed: s.seed, weapons: [], character: typeof s.character === 'string' ? s.character : 'gezgin',
-      map: typeof s.map === 'string' ? s.map : 'gece-bozkiri' });
+      map: typeof s.map === 'string' ? s.map : 'gece-bozkiri',
+      tree: Array.isArray(s.tree) ? s.tree : cfg.tree, locked: Array.isArray(s.locked) ? s.locked : cfg.locked,
+      elem: typeof s.elem === 'string' ? s.elem : cfg.elem });
     const ct = sim.cfg.content;
     sim.rng.setState(s.rng);
     sim.tick = Math.max(0, num(s.tick));
@@ -87,6 +92,8 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
     sim.level = Math.max(1, num(s.level, 1)); sim.xp = Math.max(0, num(s.xp)); sim.xpNeed = sim.xpFor(sim.level);
     sim.pendingLevelUps = Math.max(0, num(s.pending));
     sim.chestCards = Math.min(sim.pendingLevelUps, Math.max(0, num(s.chests)));
+    sim.startCards = Math.min(sim.pendingLevelUps, Math.max(0, num(s.startCards)));
+    sim.revivesLeft = Math.max(0, num(s.revives, sim.revivesLeft));
     for (const w of s.weapons ?? []) {
       sim.addWeapon(w.id);
       const slot = sim.weapons.find((q) => ct.weapons[q.idx].id === w.id);

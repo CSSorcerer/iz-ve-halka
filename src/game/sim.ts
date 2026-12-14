@@ -5,7 +5,7 @@
 import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
-import { CONTENT, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef, type CharacterDef, type MapDef } from '../content';
+import { CONTENT, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef, type CharacterDef, type MapDef, type SoulPerk, SOUL_PERKS } from '../content';
 import { WaveDirector } from './waves';
 import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
@@ -59,6 +59,8 @@ const GEM_ACCEL = 1800;
 const BOSS_STATUS = 0.35;
 /** Oyuncu vurulunca kısa dokunulmazlık (sn). */
 export const PLAYER_IFRAMES = 1;
+/** Diriliş (S32): dönülen can oranı ve dokunulmazlık (sn). */
+export const REVIVE_HP = 0.4, REVIVE_IFRAMES = 2;
 /** Boss gibi büyük hedeflerde halka: merkez ve merkezden yarıçapın bu oranı kadar uzak 4 nokta sınanır. */
 const BOSS_RING_PROBE = 0.6;
 
@@ -125,6 +127,12 @@ export interface SimConfig {
   cards: boolean;
   /** Ölümlü kip (S13): temas/boss hasarı canı düşürür, can bitince ya da final boss yenilince run biter (`ended`). Kapalıyken hasar yalnız `hits` sayar. */
   mortal: boolean;
+  /** Alınmış Ruh Ağacı düğümleri (S32, SoulNodeDef.id). Yoksa boş. */
+  tree?: readonly string[];
+  /** Kart havuzunda olmayan silah/yetenek kimlikleri (S32; karakterin başlangıç silahı hariç). Yoksa hepsi açık (testler, bot). */
+  locked?: readonly string[];
+  /** Başlangıç halka elementi (S32 Element Ustası; RingElementDef.id). Yoksa karakterinki. */
+  elem?: string;
 }
 
 export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, character: 'gezgin', map: 'gece-bozkiri', waves: false, cards: false, mortal: false };
@@ -156,6 +164,14 @@ export class Sim {
   offer: string[] | null = null;
   rerollsLeft = 0;
   banishesLeft = 0;
+  /** Ruh Ağacı ayrıcalık toplamları (S32) ve kalan diriliş, bekleyen başlangıç kartı. */
+  readonly perks: Record<SoulPerk, number> = Object.fromEntries(SOUL_PERKS.map((k) => [k, 0])) as Record<SoulPerk, number>;
+  revivesLeft = 0;
+  revived = 0;
+  reviveTick = -1e9;
+  startCards = 0;
+  private readonly lockedSet: Set<string>;
+  private readonly treeAdd: Partial<Record<ModKey, number>> = {};
   /** Bu run'da kaldırılan (bir daha çıkmayacak) yetenekler. */
   readonly banished = new Set<string>();
   /** Alınan kart sayısı. */
@@ -326,10 +342,21 @@ export class Sim {
     this.ringSrc = ct.weapons.length;
     this.xpNeed = this.xpFor(1);
     this.char = ct.characters.find((c) => c.id === this.cfg.character) ?? ct.characters[0];
-    this.rerollsLeft = this.cfg.content.progression.rerolls + (this.char.rerolls ?? 0);
-    this.banishesLeft = this.cfg.content.progression.banishes;
+    // Ruh Ağacı (S32): stat eklemeleri, ayrıcalıklar, kilitli içerik
+    const owned = new Set(this.cfg.tree ?? []);
+    for (const n of ct.soulTree) {
+      if (!owned.has(n.id)) continue;
+      for (const [k, v] of Object.entries(n.add ?? {})) this.treeAdd[k as ModKey] = (this.treeAdd[k as ModKey] ?? 0) + v!;
+      if (n.perk) this.perks[n.perk.kind] += n.perk.amount;
+    }
+    this.lockedSet = new Set((this.cfg.locked ?? []).filter((id) => id !== this.char.startWeapon));
+    this.rerollsLeft = this.cfg.content.progression.rerolls + (this.char.rerolls ?? 0) + this.perks.reroll;
+    this.banishesLeft = this.cfg.content.progression.banishes + this.perks.banish;
+    this.revivesLeft = this.perks.revive;
+    if (this.perks.startPick > 0 && this.cfg.cards) { this.startCards = 1; this.pendingLevelUps++; }
     for (const id of this.cfg.weapons ?? [this.char.startWeapon]) this.addWeapon(id);
-    if (this.char.startElem) this.ringElem = Math.max(0, ct.ring.elements.findIndex((e) => e.id === this.char.startElem));
+    const elem = this.cfg.elem ?? this.char.startElem;
+    if (elem) this.ringElem = Math.max(0, ct.ring.elements.findIndex((e) => e.id === elem));
     if (this.char.trailBurn) this.trailBurn = { kind: 'burn', chance: 1, dur: this.char.trailBurn.dur, power: 0 };
     const r = this.cfg.content.ring;
     this.trail = new Trail({
@@ -500,6 +527,7 @@ export class Sim {
     const ch = this.char;
     for (const [k, v] of Object.entries(ch.mul ?? {})) m[k as ModKey] *= v!;
     for (const [k, v] of Object.entries(ch.add ?? {})) m[k as ModKey] += v!;
+    for (const [k, v] of Object.entries(this.treeAdd)) m[k as ModKey] += v!; // Ruh Ağacı (S32)
     for (const a of this.cfg.content.abilities) {
       const lv = this.upLv.get(a.id) ?? 0;
       const ef = a.effect;
@@ -557,6 +585,8 @@ export class Sim {
     for (const a of this.cfg.content.abilities) {
       if (a.kind === 'evolution') { if (this.evolutionReady(a.evolution!)) out.push(a.id); continue; } // kaldırılamaz
       if (this.banished.has(a.id) || this.abilityLevel(a.id) >= a.maxLevel) continue;
+      if (this.lockedSet.has(a.id) || (a.kind === 'weapon' && this.lockedSet.has(a.weapon!) && this.abilityLevel(a.id) === 0)) continue; // Ruh Ağacı kilidi
+      if (this.startCards > 0 && (a.kind === 'weapon' || this.abilityLevel(a.id) > 0)) continue; // başlangıç seçimi: yalnız yeni pasif/halka
       if (a.kind === 'weapon' && this.isEvolved(a.weapon!)) continue; // evrimleşmiş silahın temel kartı çıkmaz
       out.push(a.id);
     }
@@ -588,11 +618,16 @@ export class Sim {
   openCards(): boolean {
     if (this.offer) return true;
     while (this.pendingLevelUps > 0) {
-      const cards = this.drawCards(this.cfg.content.progression.cardCount, []);
+      const cards = this.drawCards(this.cardCount, []);
       if (cards.length) { this.offer = cards; return true; }
       this.pendingLevelUps--;
     }
     return false;
+  }
+
+  /** Sunulan kart sayısı: içerik + Dördüncü Kart; sandıkta + Sandık Avcısı (S32). */
+  get cardCount(): number {
+    return this.cfg.content.progression.cardCount + this.perks.choice + (this.chestCards > 0 ? this.perks.chestChoice : 0);
   }
 
   /** `step` durmalı mı (kart seçimi bekleniyor)? */
@@ -607,7 +642,8 @@ export class Sim {
     else { this.upLv.set(id, Math.min(a.maxLevel, (this.upLv.get(id) ?? 0) + 1)); this.recomputeMods(); }
     this.offer = null;
     this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1);
-    if (this.chestCards > 0) this.chestCards--;
+    if (this.startCards > 0) this.startCards--;
+    else if (this.chestCards > 0) this.chestCards--;
     this.picks++;
     return true;
   }
@@ -615,7 +651,7 @@ export class Sim {
   /** Açık üç kartı yeniden çeker (run başına sınırlı). Eski kartlar mümkünse tekrar gelmez. */
   rerollCards(): boolean {
     if (!this.offer || this.rerollsLeft <= 0) return false;
-    const n = this.cfg.content.progression.cardCount;
+    const n = this.cardCount;
     let next = this.drawCards(n, this.offer);
     if (next.length < n) next = [...next, ...this.drawCards(n - next.length, next)]; // yeterli yeni kart yoksa eskilerden doldur
     if (!next.length) return false;
@@ -741,11 +777,11 @@ export class Sim {
     if (this.ended || this.iframes > 0 || this.god) return false;
     this.hits++;
     this.hitTick = this.tick;
-    this.iframes = PLAYER_IFRAMES;
+    this.iframes = PLAYER_IFRAMES + this.perks.guard;
     if (this.cfg.mortal) {
       this.dmgTaken += Math.min(dmg, this.hp);
       this.hp = Math.max(0, this.hp - dmg);
-      if (this.hp <= 0) this.finish('dead');
+      if (this.hp <= 0) this.die();
     }
     return true;
   }
@@ -758,6 +794,15 @@ export class Sim {
     this.hp += add;
     this.healed += add;
     return add;
+  }
+
+  /** Can bitti: Diriliş varsa (S32) bir kez %40 canla, 2 sn dokunulmaz döner; yoksa run biter. */
+  private die() {
+    if (this.revivesLeft > 0) {
+      this.revivesLeft--; this.revived++; this.reviveTick = this.tick;
+      this.hp = this.hpMax * REVIVE_HP; this.iframes = REVIVE_IFRAMES;
+      this.burst(this.player.x, this.player.y, 40, 0xfff3b0, 420, 0.9);
+    } else this.finish('dead');
   }
 
   /** Run'ı bitirir (sim durur). */
@@ -819,7 +864,7 @@ export class Sim {
       if (this.cfg.mortal && !this.god && !this.ended) {
         const d = Math.min(this.hp, (po.dps ?? 0) * dt);
         this.hp -= d; this.dmgTaken += d; this.lavaDmg += d;
-        if (this.hp <= 0) { this.hp = 0; this.finish('dead'); }
+        if (this.hp <= 0) { this.hp = 0; this.die(); }
       }
       if (this.tick % 5 === 0) this.burst(this.player.x, this.player.y, 1, 0xff7a2a, 120, 0.4);
     }

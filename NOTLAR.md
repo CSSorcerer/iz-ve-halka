@@ -359,9 +359,21 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ## S31 (Meta ilerleme tasarımı)
 - Yapıldı: **META_TASARIM.md** — ilkeler (seçenek önce, güç tavanlı, güç halkadan, her run bir şey verir, ücretsiz sıfırlama), ruh formülü, Ruh Ağacı (4 dal × 10 düğüm: Halka / Beden / Hasat / Keşif; 4 kademe; toplam 3005 ruh ≈ 29 iyi run), Keşif dalıyla kilitli başlangıç (5 silah + 4 yetenek), ayrıcalıkların kod karşılıkları, tüm açılma koşulları tek tabloda, Mühür seviyeleri 1–10 kuralları, run kuralı kartları, S32 kabul ölçütleri.
 - Veri: `src/content/soulTree.ts` (`SOUL_TREE`, `SOUL_CAPS`, `LOCKED_AT_START`, `soulsForRun`, `soulTotals`, `validateSoulTree`), tipler `SoulNodeDef/SOUL_BRANCHES/SOUL_PERKS`. Henüz koşuya bağlı değil (S32).
-- Test: 273 test geçiyor (+6 `soulTree.test.ts`: geçerlilik, 40 düğüm, tavanlar, seçenek ağırlığı, maliyet eğrisi, kilitli başlangıç, bozuk ağaç), build temiz.
+- Test: 272 test geçiyor (+6 `soulTree.test.ts`: geçerlilik, 40 düğüm, tavanlar, seçenek ağırlığı, maliyet eğrisi, kilitli başlangıç, bozuk ağaç), build temiz.
 - Karar bekleyen: kilitli başlangıç (yeni oyuncu 7 silahla başlar) ve Diriliş düğümü (güçlü; S32 ölçümünde tavanı aşarsa çıkarılır ya da %25 cana iner).
 
 ### KULLANICI ONAYI BEKLİYOR (S31: "denge belgesi onaylandı")
 - META_TASARIM.md'yi oku. Özellikle: ruh formülü, ağaç maliyeti (~29 iyi run), Keşif dalıyla silah kilidi, Mühür kuralları ve run kuralı kartları listesi. Değiştirmek istediğin yer olursa NOTLAR'a yaz; S32 bu belgeye göre kodlar.
 - Sonraki: S32 (Sonnet / medium): Ruh Ağacı arayüzü ve kodu, kaynaklar, kayıt.
+
+## S32 (Ruh Ağacı arayüzü ve kodu)
+- Yapıldı: menüde **Ruh Ağacı** açık (Kodeks hâlâ "yakında"). Dallara göre 40 düğüm; dokununca alınır (alındı / alınabilir / ruh yetmiyor / önkoşul eksik), "Ağacı sıfırla" tam iade. Element Ustası alınınca panelde başlangıç elementi seçimi. Run sonunda (ölüm, zafer ya da bırakma; yalnız ölümlü kipte) ruh kazanılır, sonuç ekranında "+N ruh (toplam M)".
+- Kod: `content/soulTree.ts` artık `Content.soulTree` (doğrulama `validateContent` içinde). `game/soulTree.ts`: `nodeState`, `buyNode`, `resetTree`, `spentSouls`, `perkOf`, `treeConfig` (alınmış düğümler, hâlâ kilitli içerik, element), `runSouls`, `awardSouls`. `SimConfig.tree/locked/elem`: stat eklemeleri `recomputeMods`ta karakterden sonra, ayrıcalıklar `sim.perks` (yenileme, yasak, `cardCount` = 3 + Dördüncü Kart (+ Sandık Avcısı sandıkta), dokunulmazlık +0,15, **Diriliş** `die()` — lav ölümü dahil, %40 can + 2 sn, "DİRİLİŞ" duyurusu), **Gezginin Seçimi** run başında "BAŞLANGIÇ" kart ekranı (yalnız yeni pasif/halka). Kilitli içerik kart havuzundan çıkar; karakterin başlangıç silahı her zaman açık. Kayıt `meta.tree/elem/soulsEarned` (sürüm artmadı, `sanitizeMeta`), anlık görüntüde ağaç/kilit/element/diriliş/başlangıç kartı.
+- Varsayılan `SimConfig` ağaçsız ve kilitsiz: bot ve eski testler değişmedi (`BALANCE=1` aynı). Oyunda kilit `treeConfig` ile gelir. Debug: `?tree=all` tüm ağaç açık.
+- Ölçüm (halkacı bot, Bozkır, 4 tohum, sn): ağaçsız 591/436/582/443 → dolu ağaç 609/419/**zafer 576**/405. Ortalama yaşama değişmedi, bir zafer geldi: kalıcı güç tavan içinde (S31 kabul ölçütü: ≤ %25–30).
+- Test: 283 test geçiyor (+11 `soulTree32.test.ts`: satın alma/önkoşul/iade, eski kayıt yükseltme, koşu yapılandırması, stat birimleri, ayrıcalıklar, Diriliş, kilit, başlangıç seçimi, element, anlık görüntü, ruh), build temiz, Playwright'ta panel ve satın alma kaydı hatasız.
+- Eksik: ağaç için görsel dal çizimi (şimdilik liste; S43 cilası), ruh kazanımında ses (S42).
+
+### KULLANICI ONAYI BEKLİYOR (S32: "düğüm açılıyor, kayıt kalıyor")
+- Menü → Ruh Ağacı. Birkaç run oyna, ruhla düğüm al, sayfayı yenile: düğüm kalmalı. Yeni kayıtta 5 silah ve 4 yetenek kilitli (Keşif dalı açar) — ilk run'larda havuz küçük; bu hoşuna gidiyor mu?
+- Sonraki: S33 (Sonnet / medium): Mühür seviyeleri (zorluk 1–10) ve run kuralı kartları.
