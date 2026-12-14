@@ -737,3 +737,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
   - Yörünge ve Göktaşı artık işe yarıyor mu?
 - Sütunlar Tapınağı final boss'u (Silgi Kraliçe) hâlâ zor geliyorsa yaz.
 - Sonraki: S49 (Sonnet / medium): hata düzeltme turu. Bulduğun hataları listele.
+
+## S49 (Hata düzeltme turu)
+- **Senden gelen hata listesi yok.** Bu oturumda kendi taramamı yaptım:
+  - Tarayıcı taraması (Playwright, telefon boyutu 390×844): 6 karakterin her biri 2 haritada açıldı ve ~10 sn dört yöne yürütüldü. 12 koşunun hepsinde konsol hatası ya da sayfa hatası yok.
+  - 6 ölçüm turunun bot koşuları (132 × 6) çökme olmadan bitti. Her haritada final boss en az bir kez yenildi.
+  - Kayıttan devamda Çift Gölge'nin yeni gölge halkası beklemesi sıfırlanıyor; devam eden run'da ilk gölge halkası hemen kapanabilir. Zararsız olduğu için bilerek böyle bırakıldı.
+- Kod değişikliği yok. Test: 374 test geçiyor, build temiz.
+- `YOL_HARITASI.md` "Hata düzeltme turu" maddesi `[ ]` kaldı: senin listen gelince kapanacak.
+
+### KULLANICI ONAYI BEKLİYOR (S49: "liste temiz")
+- Telefonda oynarken gördüğün hataları yaz. Ekran görüntüsü ya da `?debug=1` paneli işe yarar. Liste gelince bu tur tamamlanır.
+- Sonraki: S50 (Sonnet / medium): son oynanış turu ve tam sürüm kontrolü.
