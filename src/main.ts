@@ -9,6 +9,7 @@ import { CharView } from './game/charView';
 import { GhostView } from './game/ghostView';
 import { PlayerView } from './game/playerView';
 import { MapView } from './game/mapArt';
+import { FxView } from './game/fxView';
 import { ghostFromRun, ghostLife } from './game/ghost';
 import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
@@ -176,13 +177,16 @@ async function boot() {
   const ghostView = new GhostView();
   const terrainView = new TerrainView();
   const mapView = new MapView(app.renderer, sim.map); // S39 harita dekoru
-  world.addChild(grid, mapView.under, origin, terrainView.g, mapView.ambient, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
+  const fxView = new FxView(); // S40 ışıma, donma, bükülme
+  const flashGfx = new Graphics();
+  view.particles.pc.blendMode = 'add'; // kıvılcımlar toplamalı (parlak)
+  world.addChild(grid, mapView.under, origin, terrainView.g, mapView.ambient, fxView.under, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, fusionView.under, bossView.under, ...view.containers, fxView.over, bossView.over, player, rings.over, fusionView.over);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
   const xpBar = new Graphics();
   const lvText = new Text({ text: 'Sv 1', style: { fill: '#f6f3ff', fontSize: 15, fontWeight: '800', fontFamily: 'system-ui, sans-serif', stroke: { color: '#0e0c1a', width: 4 } } });
   lvText.anchor.set(0.5, 0);
-  ui.addChild(xpBar, lvText, bossView.hud);
+  ui.addChild(flashGfx, xpBar, lvText, bossView.hud);
   let shownLevel = 1, lvFlash = 0, shownHit = sim.hitTick;
 
   // Element göstergesi (üst orta): sıradaki halkanın elementi + zincir sayacı. Dokunmak seçimi değiştirir.
@@ -437,6 +441,13 @@ async function boot() {
       fusionView.sync(sim, alpha);
       charView.sync(sim, alpha);
       ghostView.sync(sim, alpha);
+      fxView.density = view.fxDensity;
+      fxView.sync(sim, alpha);
+      { // büyük halka flaşı (efekt yoğunluğu düşükse ya da sarsıntı kapalıysa yok)
+        const fa = save.data.settings.effects > 0 && save.data.settings.shake ? fxView.flash(sim, alpha) : 0;
+        flashGfx.clear();
+        if (fa > 0) flashGfx.rect(0, 0, w, h).fill({ color: 0xffffff, alpha: fa });
+      }
       if (sim.hitTick !== shownHit) { // oyuncu boss saldırısına yakalandı: titreşim, sarsıntı, kırmızı flaş
         shownHit = sim.hitTick;
         if (save.data.settings.vibration) try { navigator.vibrate?.([30, 30, 60]); } catch { /* destek yok */ }

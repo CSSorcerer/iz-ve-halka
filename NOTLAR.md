@@ -476,3 +476,18 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S39: "4 harita yeni görünümde")
 - Her haritada biraz dolaş (`?map=sutunlar-tapinagi` vb.). Dekor dikkat dağıtıyor mu, yeterince görünüyor mu?
 - Sonraki: S40 (Sonnet / high): partikül sistemi ve shader efektleri (halka parlaması, donma, boşluk bükülmesi).
+
+## S40 (Partikül ve "shader" efektleri)
+- Yapıldı (`game/fxView.ts`, tam ekran filtre yok, telefon dostu toplamalı çizim):
+  - **Halka parlaması**: kapanan halkanın çevresinde genişleyen sıcak hale + beyaz iç parıltı; büyük halkada (≥ 10 düşman) hale daha geniş.
+  - **Ekran flaşı**: büyük halkada 120 ms, en çok %30 beyaz (sanat yönü §9 sınırı). Efekt yoğunluğu "düşük" ya da ekran sarsıntısı kapalıysa yok.
+  - **İz ışıması**: izin altında geniş, soluk element rengi.
+  - **Donma**: güçlü yavaşlamış (≥ %50) düşmanların üstünde buz kristali ve soluk halka; donma çözülürken kristal küçülür. Yoğunlukla sınırlı (en çok 80).
+  - **Boşluk bükülmesi**: boşluk halkasında ve boşluklu birleşim alanlarında (Kara Güneş, Mutlak Sıfır, Fırtına Gözü) koyu çekirdek, içe kıvrılan 3 spiral kol, merkeze büzülen halkalar.
+  - Kıvılcım parçacıkları toplamalı karışıma geçti (daha parlak).
+- Performans: önceki sürümle aynı yük testinde (400–500 düşman, saniyede 400 mermi) headless tarayıcıda 60 FPS ↔ 59–60 FPS; anlamlı düşüş yok. Gerçek telefon ölçümü S44'te.
+- Test: 333 test geçiyor (+3 `fxView.test.ts`: flaş eşiği/süresi, donma yoğunluk sınırı, bükülme yalnız boşlukta), build temiz, Playwright'ta hatasız.
+
+### KULLANICI ONAYI BEKLİYOR (S40: "efektler okunaklı, FPS düşmüyor")
+- Büyük bir halka kapat (flaş), Buz elementi (donma kristalleri), Boşluk elementi (bükülme). Efektler fazla mı? Ayarlar → Efekt yoğunluğu "düşük" hepsini azaltır.
+- Sonraki: S41 (Sonnet / medium): ses motoru ve ses efektleri.

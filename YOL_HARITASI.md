@@ -204,8 +204,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Renk dili: düşman tehlikeleri parlak ve konturlu, oyuncu efektleri yarı saydam (S36: rol paleti, görsel hiyerarşi, kontrast testleri; çizimlere uygulanması S37–S40)
 - [x] Karakter ve düşman çizimleri (tek texture atlas) (S37: 6 karakter `game/charArt.ts`; S38: 18 düşman + 8 boss siluet atlası `game/enemyArt.ts`, tek draw call)
 - [x] Animasyonlar: yürüme, vurulma, ölüm, boss fazları (S37: oyuncu; S38: düşman yöne dönme, boss evresinde renk ısınması, mühür parçası/dönüş artışı, yılan pulları)
-- [ ] Partikül sistemi (toplam partikül sınırlı)
-- [ ] Shader efektleri: halka parlaması, donma, boşluk bükülmesi, ekran flaşı
+- [x] Partikül sistemi (toplam partikül sınırlı) (S40: kıvılcımlar toplamalı karışım, ortam parçacıkları S39, yoğunluk ayarı)
+- [x] Shader efektleri: halka parlaması, donma, boşluk bükülmesi, ekran flaşı (S40: tam ekran filtre yerine toplamalı çizim, `game/fxView.ts`; FPS değişmedi)
 - [x] UI tasarım sistemi: renkler, yazı tipleri, buton ve kart bileşenleri (S36: `ui/theme.ts`, `?rehber=1`; kalan arayüzlerin bileşenlere geçişi S43)
 
 ### Ses
