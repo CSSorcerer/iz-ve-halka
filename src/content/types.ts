@@ -170,6 +170,13 @@ export interface MapDef {
  */
 export interface TerrainDef {
   pillars?: { cell: number; chance: number; rMin: number; rMax: number; clear: number; ringBonus: number; color: number };
+  /**
+   * Zemin göletleri (S28): hücre başına olasılıkla bir ana daire + bir yan lob. Engel değildir, üstünde durulur.
+   * lava: oyuncu saniyede `dps` hasar alır (dokunulmazlık işlemez), burada bırakılan iz `trailMult` kat uzun yaşar,
+   *   düşmanlar saniyede `enemyDps` ateş hasarı alır. ice: oyuncu hızlanması `accel` (normal 14), hız × `speedMult`.
+   */
+  pools?: { kind: 'lava' | 'ice'; cell: number; chance: number; rMin: number; rMax: number; clear: number; color: number;
+    dps?: number; trailMult?: number; enemyDps?: number; accel?: number; speedMult?: number };
 }
 
 /** Halka elementi: içerideki düşmanlara hasar tipi + durum etkileri uygular. */

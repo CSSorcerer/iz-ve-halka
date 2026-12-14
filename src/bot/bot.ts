@@ -89,7 +89,7 @@ export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEver
     ringsByElem: Object.fromEntries(sim.cfg.content.ring.elements.map((e, k) => [e.label, sim.ringsByElem[k]])),
     level: sim.level, picks: sim.picks, upgrades: Object.fromEntries(sim.upLv),
     gems: sim.gemsCollected, crits: sim.crits,
-    dmgBy: Object.fromEntries([...sim.cfg.content.weapons.map((w) => w.name), 'Halka'].map((n, k) => [n, Math.round(sim.dmgBy[k])]).filter(([, v]) => (v as number) > 0)),
+    dmgBy: Object.fromEntries([...sim.cfg.content.weapons.map((w) => w.name), 'Halka', 'Arazi'].map((n, k) => [n, Math.round(sim.dmgBy[k])]).filter(([, v]) => (v as number) > 0)),
     wave: sim.cfg.waves ? { t: +sim.wave.t.toFixed(1), phase: sim.wave.phase + 1, formations: sim.wave.formations, elites: sim.wave.elites } : null,
     boss: { spawned: sim.boss.spawned, killed: sim.boss.killed, finalKilled: sim.boss.finalKilled, fightSec: +sim.boss.fightT.toFixed(1), hits: sim.hits },
     peak: { enemies: p.enemies.peak, bullets: p.bullets.peak, particles: p.particles.peak },

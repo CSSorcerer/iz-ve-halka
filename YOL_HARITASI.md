@@ -164,9 +164,9 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ### Haritalar (4 adet, arazi mekaniğe etki eder)
 - [x] **Gece Bozkırı**: açık alan, öğretici harita (S27)
 - [x] **Sütunlar Tapınağı**: etrafında dönmesi kolay sütunlar (S27)
-- [ ] **Lav Ovası**: lavda iz iki kat uzar ama hasar alırsın
-- [ ] **Buz Gölü**: kaygan zemin, kayarken büyük halkalar
-- [ ] Her harita: zemin, dekor, ortam sesi, renk paleti
+- [x] **Lav Ovası**: lavda iz iki kat uzar ama hasar alırsın (S28)
+- [x] **Buz Gölü**: kaygan zemin, kayarken büyük halkalar (S28)
+- [ ] Her harita: zemin, dekor, ortam sesi, renk paleti (S27/S28: zemin rengi + arazi çizimi; dekor S39, ses S42)
 
 ---
 

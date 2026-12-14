@@ -13,7 +13,7 @@ const mk = (map: string, o: Partial<ConstructorParameters<typeof Sim>[0]> = {}) 
 describe('S27 haritalar: Gece Bozkırı, Sütunlar Tapınağı', () => {
   it('iki harita, içerik geçerli, ilki açık, 3–4 özel düşman', () => {
     expect(validateContent()).toEqual([]);
-    expect(MAPS.map((m) => m.id)).toEqual(['gece-bozkiri', 'sutunlar-tapinagi']);
+    expect(MAPS.map((m) => m.id).slice(0, 2)).toEqual(['gece-bozkiri', 'sutunlar-tapinagi']);
     expect(MAPS[0].unlock).toBeUndefined();
     expect(MAPS[0].terrain).toBeUndefined();
   });
@@ -106,7 +106,7 @@ describe('S27 haritalar: Gece Bozkırı, Sütunlar Tapınağı', () => {
     expect(selectedMap(MAPS, d).id).toBe('gece-bozkiri');
     d.stats.runs = 2;
     expect(isMapUnlocked(MAPS[1], d)).toBe(true);
-    expect(recordMapUnlocks(MAPS, d).map((m) => m.id)).toEqual(['sutunlar-tapinagi']);
+    expect(recordMapUnlocks(MAPS, d).map((m) => m.id)).toEqual(['sutunlar-tapinagi']); // diğerleri başka koşulla
     expect(selectedMap(MAPS, d).id).toBe('sutunlar-tapinagi');
     const s = mk('sutunlar-tapinagi', { mortal: true });
     for (let t = 0; t < 30; t++) s.step(STEP, 1, 0);

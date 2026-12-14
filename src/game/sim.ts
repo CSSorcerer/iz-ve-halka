@@ -50,6 +50,8 @@ export const ECHO_DELAY = 48;
 export const ECHO_SLOTS = 4;
 /** Dikenli iz: vuruş aralığı (tick), iz noktasından yakalama yarıçapı, kaç noktada bir sınanır. */
 const THORN_TICKS = 15, THORN_R = 16, THORN_EVERY = 3;
+/** Lavda düşman sınama aralığı (tick). */
+const LAVA_EVERY = 10;
 /** Mayın kurulma süresi (sn). */
 const MINE_ARM = 0.4;
 const GEM_ACCEL = 1800;
@@ -175,6 +177,13 @@ export class Sim {
   readonly terrain: Terrain;
   /** Sütunlu halka sayısı (istatistik). */
   pillarRings = 0;
+  /** Oyuncu bu tick bir göletin (lav/buz) üstünde mi (S28). */
+  onPool = false;
+  /** Lavda geçen süre ve lavdan alınan hasar. */
+  lavaTime = 0;
+  lavaDmg = 0;
+  /** Arazinin düşmana verdiği hasarın kaynağı (dmgBy sırası; raporda "Arazi"). */
+  readonly envSrc: number;
   private readonly pilX = new Float32Array(32);
   private readonly pilY = new Float32Array(32);
   private readonly pilR = new Float32Array(32);
@@ -310,7 +319,8 @@ export class Sim {
     this.ringElems = ct.ring.elements.map(() => true);
     this.ringsByElem = new Int32Array(ct.ring.elements.length);
     this.loadTestIdx = ct.weapons.findIndex((w) => w.behavior === 'loadtest');
-    this.dmgBy = new Float64Array(ct.weapons.length + 1);
+    this.dmgBy = new Float64Array(ct.weapons.length + 2);
+    this.envSrc = ct.weapons.length + 1;
     this.hp = this.hpMax = ct.progression.playerHp;
     this.touch = Float32Array.from(defs, (d) => ('touch' in d ? d.touch : 0) ?? 0);
     this.ringSrc = ct.weapons.length;
@@ -409,6 +419,7 @@ export class Sim {
     if (rg > 0 && this.cfg.mortal && this.hp < this.hpMax) this.heal(rg * dt);
     this.savePrev();
     this.movePlayer(dt, ix, iy);
+    if (this.terrain.pools) this.updateLava(dt);
     this.updateTrail();
     if (this.comboT > 0) { this.comboT -= dt; if (this.comboT <= 0) this.combo = 0; }
     this.spawnEnemies();
@@ -690,8 +701,11 @@ export class Sim {
 
   private movePlayer(dt: number, ix: number, iy: number) {
     const pl = this.player;
-    const k = 1 - Math.exp(-14 * dt); // hızlanma: hedef hıza yumuşak yaklaş
-    const sp = PLAYER_SPEED * this.mods.move;
+    const po = this.terrain.pools;
+    this.onPool = po ? this.terrain.inPool(pl.x, pl.y) : false;
+    const ice = this.onPool && po!.kind === 'ice';
+    const k = 1 - Math.exp(-(ice ? po!.accel ?? 14 : 14) * dt); // hızlanma: hedef hıza yumuşak yaklaş (buzda kayar)
+    const sp = PLAYER_SPEED * this.mods.move * (ice ? po!.speedMult ?? 1 : 1);
     pl.vx += (ix * sp - pl.vx) * k;
     pl.vy += (iy * sp - pl.vy) * k;
     pl.x += pl.vx * dt; pl.y += pl.vy * dt;
@@ -755,7 +769,7 @@ export class Sim {
   /** Run sonu hasar dağılımı: kaynak adı, toplam hasar ve pay; çoktan aza, sıfırlar çıkar. */
   damageReport(): { name: string; dmg: number; frac: number }[] {
     // Birleşim hasarı halka kaynağında sayılır (boss çarpanı için); raporda ayrı satır
-    const names = [...this.cfg.content.weapons.map((w) => w.name), 'Halka', 'Birleşim'];
+    const names = [...this.cfg.content.weapons.map((w) => w.name), 'Halka', 'Arazi', 'Birleşim'];
     const vals = [...this.dmgBy, this.fusion.dmg];
     vals[this.ringSrc] = Math.max(0, vals[this.ringSrc] - this.fusion.dmg);
     let sum = 0;
@@ -794,6 +808,30 @@ export class Sim {
   ringBusy(): boolean { return this.ringPending; }
   /** `trail.polyX/polyY/polyN`e yazılmış halkayı bu tick çözer (Çift Gölge). */
   queueRing() { this.ringPending = true; }
+
+  /** Lav (S28): oyuncuya sürekli hasar (dokunulmazlık işlemez), izi uzatır; düşmanları yakar. */
+  private updateLava(dt: number) {
+    const po = this.terrain.pools!, lava = po.kind === 'lava';
+    this.trail.lifeBonus = lava && this.onPool ? this.trail.prm.life * ((po.trailMult ?? 1) - 1) : 0;
+    if (!lava) return;
+    if (this.onPool) {
+      this.lavaTime += dt;
+      if (this.cfg.mortal && !this.god && !this.ended) {
+        const d = Math.min(this.hp, (po.dps ?? 0) * dt);
+        this.hp -= d; this.dmgTaken += d; this.lavaDmg += d;
+        if (this.hp <= 0) { this.hp = 0; this.finish('dead'); }
+      }
+      if (this.tick % 5 === 0) this.burst(this.player.x, this.player.y, 1, 0xff7a2a, 120, 0.4);
+    }
+    const ed = po.enemyDps ?? 0;
+    if (ed <= 0) return;
+    const e = this.p.enemies, c = e.c, fire = DAMAGE_TYPES.indexOf('fire');
+    for (let i = this.tick % LAVA_EVERY; i < e.count; i += LAVA_EVERY) { // her düşman 10 tick'te bir sınanır
+      if (c.hp[i] <= 0 || c.boss[i] || !this.terrain.inPool(c.x[i], c.y[i])) continue;
+      this.hurt(i, ed * LAVA_EVERY / 60, fire, this.envSrc, 0, 1, false);
+      if ((i + this.tick) % 3 === 0) this.burst(c.x[i], c.y[i], 1, 0xff7a2a, 90, 0.35);
+    }
+  }
 
   private updateTrail() {
     const pl = this.player, tr = this.trail;

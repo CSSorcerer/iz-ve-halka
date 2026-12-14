@@ -81,6 +81,9 @@ export class Trail {
   polyArea = 0;
   closeKind: CloseKind = CloseKind.None;
 
+  /** Yeni noktalara eklenen ek ömür (sn; S28 lav: iz uzar). */
+  lifeBonus = 0;
+
   /** İpucu: kapatmaya en uygun eski nokta (dizi indeksi) ya da -1. */
   hint = -1;
 
@@ -103,7 +106,7 @@ export class Trail {
     if (this.end >= TRAIL_CAP) this.compact();
     if (this.end >= TRAIL_CAP) this.start++; // hâlâ dolu (aşırı uzun iz): en eskiyi at
     const i = this.end++;
-    this.x[i] = x; this.y[i] = y; this.t[i] = t;
+    this.x[i] = x; this.y[i] = y; this.t[i] = t + this.lifeBonus;
   }
 
   /** Canlı noktaları dizinin başına kaydırır (seyrek; amortize O(1)). */

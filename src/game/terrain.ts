@@ -21,16 +21,63 @@ function seedNum(seed: number | string): number {
 
 export class Terrain {
   readonly pillars: TerrainDef['pillars'] | undefined;
+  readonly pools: TerrainDef['pools'] | undefined;
+  /** Son `poolIn` sonucu: ana daire ve yan lob. */
+  ox = 0; oy = 0; or = 0; lx = 0; ly = 0; lr = 0;
   private readonly s: number;
   /** Son `pillarIn` çağrısının sonucu (bellek ayırmasın diye alanlarda). */
   px = 0; py = 0; pr = 0;
 
   constructor(def: TerrainDef | undefined, seed: number | string) {
     this.pillars = def?.pillars;
+    this.pools = def?.pools;
     this.s = seedNum(seed) ^ 0x5bd1e995;
   }
 
+  /** Engel (sütun) var mı. */
   get any() { return !!this.pillars; }
+
+  /** Hücrede gölet varsa ana daire `ox/oy/or`, yan lob `lx/ly/lr`. */
+  poolIn(cx: number, cy: number): boolean {
+    const p = this.pools;
+    if (!p) return false;
+    if (hash3(cx, cy, this.s + 11) >= p.chance) return false;
+    const m = p.rMax + 8, span = p.cell - 2 * m;
+    this.ox = cx * p.cell + m + hash3(cx, cy, this.s + 12) * span;
+    this.oy = cy * p.cell + m + hash3(cx, cy, this.s + 13) * span;
+    this.or = p.rMin + hash3(cx, cy, this.s + 14) * (p.rMax - p.rMin);
+    const a = hash3(cx, cy, this.s + 15) * Math.PI * 2;
+    this.lr = this.or * (0.45 + 0.3 * hash3(cx, cy, this.s + 16));
+    this.lx = this.ox + Math.cos(a) * this.or * 0.75; this.ly = this.oy + Math.sin(a) * this.or * 0.75;
+    const near = Math.hypot(this.ox, this.oy) - this.or * 1.6;
+    return near >= p.clear;
+  }
+
+  /** Nokta bir göletin üstünde mi? */
+  inPool(x: number, y: number): boolean {
+    const p = this.pools;
+    if (!p) return false;
+    const c = p.cell, cx0 = Math.floor(x / c), cy0 = Math.floor(y / c);
+    for (let cx = cx0 - 1; cx <= cx0 + 1; cx++) for (let cy = cy0 - 1; cy <= cy0 + 1; cy++) {
+      if (!this.poolIn(cx, cy)) continue;
+      if ((x - this.ox) ** 2 + (y - this.oy) ** 2 < this.or * this.or || (x - this.lx) ** 2 + (y - this.ly) ** 2 < this.lr * this.lr) return true;
+    }
+    return false;
+  }
+
+  /** Dikdörtgendeki göletler: her biri 6 sayı (ox, oy, or, lx, ly, lr) `out`a; sayıyı döndürür. */
+  poolsInRect(x0: number, y0: number, x1: number, y1: number, out: Float32Array): number {
+    const p = this.pools;
+    if (!p) return 0;
+    const c = p.cell;
+    let n = 0;
+    for (let cx = Math.floor(x0 / c) - 1; cx <= Math.floor(x1 / c) + 1; cx++) for (let cy = Math.floor(y0 / c) - 1; cy <= Math.floor(y1 / c) + 1; cy++) {
+      if ((n + 1) * 6 > out.length) return n;
+      if (!this.poolIn(cx, cy)) continue;
+      out.set([this.ox, this.oy, this.or, this.lx, this.ly, this.lr], n * 6); n++;
+    }
+    return n;
+  }
 
   /** Hücrede sütun varsa `px/py/pr`ye yazar. */
   pillarIn(cx: number, cy: number): boolean {

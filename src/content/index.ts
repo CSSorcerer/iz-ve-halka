@@ -5,7 +5,6 @@ import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
 import { CODEX } from './codex';
 import { CHARACTERS } from './characters';
-export { PLANNED_MAP_ENEMIES } from './maps';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
 import { EVOLUTIONS } from './evolutions';
@@ -165,6 +164,10 @@ export function validateContent(c: Content = CONTENT): string[] {
     for (const id of mp.enemies ?? []) if (!eIds.has(id)) errs.push(`harita ${mp.id}: bilinmeyen düşman "${id}"`);
     if (mp.enemies && !(mp.enemies.length >= 3 && mp.enemies.length <= 4)) errs.push(`harita ${mp.id}: 3–4 özel düşman olmalı`);
     for (const [id, v] of Object.entries(mp.extraMix ?? {})) if (!eIds.has(id) || !(v! >= 0)) errs.push(`harita ${mp.id}: karışım "${id}" geçersiz`);
+    const po = mp.terrain?.pools;
+    if (po && !(po.cell >= 200 && po.chance > 0 && po.chance <= 1 && po.rMin > 0 && po.rMax >= po.rMin && 2 * (po.rMax + 8) < po.cell && po.clear >= 0)) errs.push(`harita ${mp.id}: gölet değerleri geçersiz`);
+    if (po?.kind === 'lava' && !((po.dps ?? 0) >= 0 && (po.trailMult ?? 1) >= 1 && (po.enemyDps ?? 0) >= 0)) errs.push(`harita ${mp.id}: lav değerleri geçersiz`);
+    if (po?.kind === 'ice' && !((po.accel ?? 14) > 0 && (po.speedMult ?? 1) > 0)) errs.push(`harita ${mp.id}: buz değerleri geçersiz`);
     const p = mp.terrain?.pillars;
     if (p && !(p.cell >= 120 && p.chance > 0 && p.chance <= 1 && p.rMin > 0 && p.rMax >= p.rMin && 2 * (p.rMax + 8) < p.cell && p.clear >= 0 && p.ringBonus >= 0)) errs.push(`harita ${mp.id}: sütun değerleri geçersiz`);
     if (mp.unlock && !(mp.unlock.value > 0 && mp.unlock.text)) errs.push(`harita ${mp.id}: açılma koşulu geçersiz`);

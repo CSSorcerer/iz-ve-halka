@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { Sim } from './sim';
 import { STEP } from '../core/loop';
-import { CONTENT, validateContent, PLANNED_MAP_ENEMIES } from '../content';
+import { CONTENT, validateContent } from '../content';
 
 const K = (id: string) => CONTENT.enemies.findIndex((e) => e.id === id);
 const mk = (o: Partial<ConstructorParameters<typeof Sim>[0]> = {}) => new Sim({ seed: 9, enemies: 0, bulletsPerSec: 0, weapons: [], ...o });
@@ -13,7 +13,7 @@ describe('S23 harita düşmanları ve elitler', () => {
   it('16 adlı düşman (Parça hariç), her harita 3–4 özel düşman, içerik geçerli', () => {
     expect(validateContent()).toEqual([]);
     expect(CONTENT.enemies.filter((e) => e.id !== 'parca').length).toBe(16);
-    const pools = [...CONTENT.maps.map((m) => m.enemies!), ...Object.values(PLANNED_MAP_ENEMIES)];
+    const pools = CONTENT.maps.map((m) => m.enemies!);
     expect(pools.length).toBe(4);
     const ids = new Set(CONTENT.enemies.map((e) => e.id));
     for (const p of pools) {

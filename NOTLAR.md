@@ -318,3 +318,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S27: "iki harita ve harita seçimi")
 - Menü → Haritalar. Sütun yoğunluğu ve bonus (`maps.ts` `terrain.pillars`) uygun mu?
 - Sonraki: S28 (Sonnet / high): Lav Ovası ve Buz Gölü (arazi mekanikleri).
+
+## S28 (Harita 3 ve 4: Lav Ovası, Buz Gölü)
+- Yapıldı: `TerrainDef.pools` (hücre başına ana daire + yan lob; engel değil). **Lav Ovası** (420'lik hücrede %50 lav göleti, r 60–110; oyuncu lavda saniyede 7 hasar alır — dokunulmazlık işlemez; **lavda bırakılan iz 2 kat uzun yaşar** (`Trail.lifeBonus`); lavdaki düşman saniyede 6 ateş hasarı alır (rapor satırı **Arazi**, `sim.envSrc`); karışım Magma 0,5 + Bölünen 0,1; açılma: bir run'da 7. dakika), **Buz Gölü** (520'lik hücrede %70 buz tabakası, r 130–220; buzda hızlanma 14 → 2,6 (kayma), hız ×1,2; karışım Kayıcı 0,5 + Koşucu 0,2; açılma: toplam 3000 öldürme). Dört harita tamam; `PLANNED_MAP_ENEMIES` kaldırıldı.
+- Sim: `onPool`, `lavaTime`, `lavaDmg`, `updateLava` (düşmanlar 10 tick'te bir sınanır), `dmgBy` bir kaynak uzadı (Arazi). Bot: lavdan kaçınıyor, buzdaki kaymayı ileri bakışta hesaba katıyor.
+- Görünüm: `terrainView` göletleri çiziyor (lav: koyu kırmızı + parlak çekirdek; buz: soluk mavi + çatlak çizgisi).
+- Ölçüm (halkacı, 4 tohum, sn): Lav 636/389/604/587, Buz 590/384/594/478 (Bozkır 591/436/582/443). `BALANCE=1` geçiyor.
+- Test: 244 test geçiyor (+5 `maps28.test.ts`), build temiz, Playwright'ta iki harita hatasız.
+- Eksik: lav/buz sesleri (S42), harita dekorları (S39), haritaya özel bosslar (S29/S30).
+
+### KULLANICI ONAYI BEKLİYOR (S28: "dört harita tamam")
+- `?map=lav-ovasi`, `?map=buz-golu`. Lav hasarı (7/sn) ve buz kayması (`accel 2,6`) uygun mu? Değerler `src/content/maps.ts`.
+- Sonraki: S29 (Sonnet / high): Bosslar Silgi Kraliçe, Ayna.
