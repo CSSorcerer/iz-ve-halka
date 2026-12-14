@@ -12,7 +12,7 @@ type Hurt = { hurt: (j: number, b: number, t: number, src: number, a: number, b2
 describe('oyuncu canı ve ölüm', () => {
   it('can içerikten gelir, başta dolu ve run sürüyor', () => {
     const s = mk();
-    expect(s.hp).toBe(s.cfg.content.progression.playerHp);
+    expect(s.hp).toBe(s.cfg.content.progression.playerHp + (s.char.add?.hp ?? 0)); // Gezgin +20 (S48)
     expect(s.hpMax).toBe(s.hp);
     expect(s.ended).toBeNull();
   });

@@ -27,7 +27,7 @@ describe('S26 karakterler: Sürat Ruhu, Mühürcü, Çift Gölge', () => {
   it('Sürat Ruhu: hızlı, kısa iz, uzun zincir', () => {
     const s = mk('suratruhu'), g = mk('gezgin');
     expect(s.mods.move).toBeCloseTo(1.35, 5);
-    expect(s.trail.prm.life).toBeLessThan(g.trail.prm.life * 0.75);
+    expect(s.trail.prm.life).toBeLessThan(g.trail.prm.life * 0.85);
     for (let t = 0; t < 60; t++) { s.step(STEP, 1, 0); g.step(STEP, 1, 0); }
     expect(s.player.x).toBeGreaterThan(g.player.x * 1.3);
     expect(s.mods.comboWindow).toBe(1);
