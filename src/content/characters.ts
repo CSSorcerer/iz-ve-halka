@@ -28,4 +28,28 @@ export const CHARACTERS: readonly CharacterDef[] = [
     add: { assist: 10 },
     unlock: { stat: 'bestTime', value: 300, text: 'Bir run\'da 5. dakikaya ulaş.' },
   },
+  {
+    id: 'suratruhu', name: 'Sürat Ruhu', title: 'Çok hızlı', color: 0xf0e442, startWeapon: 'yorunge', startElem: 'simsek',
+    desc: 'Rüzgâr gibi koşar; izi kısa, halkaları küçük ama çok sık.',
+    passive: { name: 'Rüzgâr', desc: 'Hareket +%35, iz −%30, zincir süresi +1 sn, zincir gücü +%3.' },
+    mul: { move: 1.35, trail: 0.7 },
+    add: { comboWindow: 1, comboStep: 0.03 },
+    unlock: { stat: 'runs', value: 8, text: '8 run oyna.' },
+  },
+  {
+    id: 'muhurcu', name: 'Mühürcü', title: 'Halkası tuzak olur', color: 0xcc79a7, startWeapon: 'mayin', startElem: 'bosluk',
+    desc: 'Kapattığı halkalar yerde mühür olarak kalır; içine giren düşmanlar yanar ve yavaşlar.',
+    passive: { name: 'Kalıcı Mühür', desc: 'Son 2 halka tuzağa dönüşür: saniyede 2 kez halka temelinin %25\'i + yavaşlatma. Halka −%15.' },
+    mul: { ring: 0.85 },
+    seals: { max: 2, dmgMult: 0.25, every: 0.5, slow: 0.35 },
+    unlock: { stat: 'wins', value: 1, text: 'Bir run kazan.' },
+  },
+  {
+    id: 'ciftgolge', name: 'Çift Gölge', title: 'İki iz', color: 0x9d7bff, startWeapon: 'hilal', startElem: 'bosluk',
+    desc: 'Yanında aynadaki gibi yürüyen bir gölge var. Ayrılıp yeniden buluşunca iki iz tek halka olur.',
+    passive: { name: 'Ayna', desc: 'Gölgeden uzaklaş ve geri dön: iki iz birleşip halka kapanır. İz −%15.' },
+    mul: { trail: 0.85 },
+    shadow: { meetR: 22, drift: 0.12 },
+    unlock: { stat: 'bestTime', value: 480, text: 'Bir run\'da 8. dakikaya ulaş.' },
+  },
 ];

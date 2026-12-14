@@ -294,3 +294,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S25: "3 karakter oynanabilir")
 - Menü → Karakterler. Açılma eşikleri (`characters.ts` `unlock`) uygun mu? Denemek için `?char=buzcizeri`.
 - Sonraki: S26 (Sonnet / high): Sürat Ruhu, Mühürcü, Çift Gölge.
+
+## S26 (Karakterler 2: Sürat Ruhu, Mühürcü, Çift Gölge)
+- Yapıldı: üç karakter daha (toplam 6). **Sürat Ruhu** (Yörünge Bıçakları, Şimşek; hareket ×1,35, iz ×0,7, zincir süresi +1 sn, zincir gücü +%3; açılma: 8 run), **Mühürcü** (Yıldırım Mayını, Boşluk; son 2 halka kalıcı **mühür** olur: saniyede 2 kez halka temelinin %25'i hasar + %35 yavaşlatma, halka ×0,85; açılma: bir zafer), **Çift Gölge** (Gölge Hilali, Boşluk; dikey eksene göre aynadaki **gölge** yürür, oyuncu gölgeden ayrılıp yeniden buluşunca oyuncu yolu + gölge yolu tek halka olur; ayna ekseni oyuncuya 0,12/sn kayar; iz ×0,85; açılma: bir run'da 8. dakika).
+- Kod: `game/charMech.ts` (`sim.mech`: `seals`, `sealHits`, gölge `ax/shadowX/shadowY`, yollar, `shadowRings`). Gölge halkası `trail.polyX/Y`e yazılıp `sim.queueRing()` ile normal halka çözümüne girer (element, zincir, birleşim, yankı hepsi işler). `CharacterDef.seals/shadow`. Görünüm `game/charView.ts` (mühür dolgusu + dönen işaretler, gölge + izi + ayna ekseni çizgisi). Kayıttan devamda ayna ekseni oyuncuya sıfırlanır, mühürler kaybolur.
+- Bot: halkacı daire yarıçapı artık izin taşıyabileceği turla sınırlı (`botR`; Gezgin vb. için değişmedi). İlk Sürat Ruhu değeri (iz ×0,55) ile 96'lık daire kapanamıyordu → iz ×0,7.
+- Ölçüm (halkacı bot, 4 tohum, sn): Sürat Ruhu 609/591/362/603, Mühürcü 631/592/619/600, Çift Gölge 567/568/570/549 (bot gölge halkasını bilinçli kullanmıyor; daire çizerken kendiliğinden kapanıyor, halka sayısı ~2×). `BALANCE=1` geçiyor.
+- Test: 233 test geçiyor (+5 `characters26.test.ts`), build temiz, Playwright'ta gölge ve mühür çizimi hatasız.
+- Eksik: Çift Gölge'nin gölgesi için öğretici ipucu (S43 cilası), karakter çizimleri S37. Mühürcü ve Rahibe biraz güçlü görünüyor (S47/S48).
+
+### KULLANICI ONAYI BEKLİYOR (S26: "6 karakter oynanabilir")
+- `?char=suratruhu`, `?char=muhurcu`, `?char=ciftgolge` ile dene. Çift Gölge'nin "ayrıl, geri dön" hissi anlaşılır mı?
+- Sonraki: S27 (Sonnet / medium): Harita 1 ve 2 (Gece Bozkırı, Sütunlar Tapınağı) ve harita seçimi.

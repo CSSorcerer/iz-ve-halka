@@ -79,6 +79,7 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
     sim.rng.setState(s.rng);
     sim.tick = Math.max(0, num(s.tick));
     sim.player.x = sim.player.px = num(s.x); sim.player.y = sim.player.py = num(s.y);
+    sim.mech.reset(sim.player.x);
     sim.hpMax = Math.max(1, num(s.hpMax, sim.hpMax)); sim.hp = Math.min(sim.hpMax, Math.max(1, num(s.hp, sim.hpMax)));
     sim.level = Math.max(1, num(s.level, 1)); sim.xp = Math.max(0, num(s.xp)); sim.xpNeed = sim.xpFor(sim.level);
     sim.pendingLevelUps = Math.max(0, num(s.pending));

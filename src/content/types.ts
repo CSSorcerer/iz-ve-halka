@@ -463,6 +463,10 @@ export interface CharacterDef {
   rerolls?: number;
   /** Kor Rahibe: izine değen düşman yanar (saniyede halka temel hasarı × dpsMult, `dur` sn). */
   trailBurn?: { dpsMult: number; dur: number };
+  /** Mühürcü (S26): kapanan halkalar kalıcı tuzak olur (en çok `max`); `every` sn'de bir halka temeli × dmgMult hasar + `slow` yavaşlatma. */
+  seals?: { max: number; dmgMult: number; every: number; slow: number };
+  /** Çift Gölge (S26): ayna gölge; ayrılıp `meetR` içinde buluşunca iki iz halka olur. Ayna ekseni oyuncuya `drift`/sn ile kayar. */
+  shadow?: { meetR: number; drift: number };
   /** Açılma koşulu: kayıt istatistiği (`stats`) en az `value`. Yoksa baştan açık. */
   unlock?: { stat: 'runs' | 'kills' | 'bestTime' | 'wins'; value: number; text: string };
 }

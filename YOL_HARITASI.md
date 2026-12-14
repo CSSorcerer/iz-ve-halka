@@ -134,10 +134,10 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] **Gezgin**: dengeli, başlangıç karakteri (S25)
 - [x] **Kor Rahibe**: izi yerde yanar, halka gücü düşük (S25)
 - [x] **Buz Çizeri**: izi uzun kalır, yavaş hareket eder (S25)
-- [ ] **Sürat Ruhu**: çok hızlı, izi kısa, küçük ve sık halkalar
-- [ ] **Mühürcü**: halkaları kalıcı tuzağa dönüşür (en fazla 2)
-- [ ] **Çift Gölge**: ikinci gölge izi, iki iz birbirine bağlanınca halka
-- [ ] Her karakter için: başlangıç silahı, pasif yetenek, açılma koşulu (S25: ilk üçü tamam; S26 diğer üçü)
+- [x] **Sürat Ruhu**: çok hızlı, izi kısa, küçük ve sık halkalar (S26)
+- [x] **Mühürcü**: halkaları kalıcı tuzağa dönüşür (en fazla 2) (S26)
+- [x] **Çift Gölge**: ikinci gölge izi, iki iz birbirine bağlanınca halka (S26)
+- [x] Her karakter için: başlangıç silahı, pasif yetenek, açılma koşulu (S25/S26)
 
 ### Yetenekler
 - [x] 12 aktif silah (her biri 5 seviye) (S19)

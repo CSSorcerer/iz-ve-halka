@@ -175,6 +175,8 @@ export function validateContent(c: Content = CONTENT): string[] {
     for (const [k, v] of Object.entries(ch.mul ?? {})) if (!(v! > 0)) errs.push(`karakter ${ch.id}: çarpan ${k} > 0 olmalı`);
     if (ch.trailBurn && !(ch.trailBurn.dpsMult > 0 && ch.trailBurn.dur > 0)) errs.push(`karakter ${ch.id}: yanan iz değerleri > 0 olmalı`);
     if (ch.unlock && !(ch.unlock.value > 0 && ch.unlock.text)) errs.push(`karakter ${ch.id}: açılma koşulu geçersiz`);
+    if (ch.seals && !(ch.seals.max >= 1 && ch.seals.max <= 4 && ch.seals.dmgMult > 0 && ch.seals.every > 0 && ch.seals.slow >= 0 && ch.seals.slow < 1)) errs.push(`karakter ${ch.id}: mühür değerleri geçersiz`);
+    if (ch.shadow && !(ch.shadow.meetR > 0 && ch.shadow.drift >= 0)) errs.push(`karakter ${ch.id}: gölge değerleri geçersiz`);
   }
   for (const b of c.bosses) {
     if (!(b.hp > 0 && b.radius >= 16 && b.radius <= 80 && b.speed > 0 && b.at >= 0 && b.warnLead >= 0 && b.xp >= 0)) errs.push(`boss ${b.id}: sayısal alanlar geçersiz (yarıçap 16–80)`);

@@ -11,6 +11,7 @@ import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
 import { FusionSystem } from './fusion';
 import { EnemyAi } from './enemyAi';
+import { CharMech } from './charMech';
 
 export const PLAYER_SPEED = 260; // birim/sn
 
@@ -166,6 +167,8 @@ export class Sim {
   readonly fusion: FusionSystem;
   /** Seçili karakter (S25). */
   readonly char: CharacterDef;
+  /** Karaktere özgü halka mekanikleri (S26: Mühürcü mühürleri, Çift Gölge). */
+  readonly mech: CharMech;
   /** Kor Rahibe yanan izi: durum tanımı (güç her darbede halka temeline göre yazılır). */
   private trailBurn: StatusDef | null = null;
   /** Yanan izin tutuşturduğu düşman sayısı. */
@@ -310,6 +313,7 @@ export class Sim {
       assistMinCompact: r.assistMinCompact, minLoopPoints: r.minLoopPoints, hintR: r.hintR,
     });
     this.recomputeMods();
+    this.mech = new CharMech(this);
     for (let k = 0; k < ECHO_SLOTS; k++) this.echoes.push({ due: -1, fired: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), elem: 0, dmg: 0, color: 0 });
     for (let k = 0; k < RING_FX_SLOTS; k++) {
       this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind, elem: 0, color: 0, combo: 0, comboMult: 1, r: 0, fused: false });
@@ -396,6 +400,7 @@ export class Sim {
     const e = this.p.enemies;
     this.grid.build(e.c.x, e.c.y, e.count);
     if (this.cfg.waves) this.wave.merge(dt);
+    this.mech.update(dt);
     if (this.ringPending) this.resolveRing();
     this.updateEchoes();
     if ((this.mods.thorns > 0 || this.trailBurn) && this.tick % THORN_TICKS === 0) this.thornPulse();
@@ -769,6 +774,11 @@ export class Sim {
     }
   }
 
+  /** Bu tick kapanmayı bekleyen halka var mı (gölge halkası çakışmasın). */
+  ringBusy(): boolean { return this.ringPending; }
+  /** `trail.polyX/polyY/polyN`e yazılmış halkayı bu tick çözer (Çift Gölge). */
+  queueRing() { this.ringPending = true; }
+
   private updateTrail() {
     const pl = this.player, tr = this.trail;
     if (tr.update(pl.x, pl.y, this.time)) this.ringPending = true;
@@ -848,6 +858,7 @@ export class Sim {
     this.fusion.onRing(ev, this.ringFx);
     if (this.mods.echo > 0) this.queueEcho(ev, dmg * this.mods.echo, ei, ecol);
     if (this.mods.spread > 0) this.spreadWave(ev, dmg * 0.4, ei, ecol);
+    this.mech.onRing(xs, ys, n, ev.cx, ev.cy, ev.r, ei, ecol, dmg);
     if (this.ringAuto) this.ringElem = this.nextElem(ei);
   }
 

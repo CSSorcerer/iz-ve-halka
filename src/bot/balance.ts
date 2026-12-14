@@ -36,6 +36,9 @@ const PRIORITY = ['halkagucu', 'ciftelement', 'kor', 'simsek', 'guc', 'yanki', '
  * ve payı (dikkatli oyuncu), bw/bm: boss savaşında (daireyi bozmamak için daha cesur), ang: tur çapasının kaçış
  * yönüne açısı (−90° = yanda; S14 ölçümünde en az vuruş alan seçenek).
  */
+/** Daire yarıçapı: iz bir turu taşıyabilsin (kısa izli karakterlerde küçülür). */
+function botR(sim: Sim): number { return Math.min(BOT_TUNE.r, (sim.trail.prm.life * 260 * sim.mods.move * 0.85) / (2 * Math.PI)); }
+
 export const BOT_TUNE = { r: 96, gap: 1.5, w: 3, m: 14, bw: 2, bm: 8, ang: -Math.PI / 2 };
 
 interface BotState {
@@ -112,7 +115,7 @@ function ringerDir(sim: Sim, st: BotState, t: number, kite: [number, number], g:
     st.th = Math.atan2(pl.y - st.ay, pl.x - st.ax) + (d < R * 1.5 ? 0.35 * st.dir : 0); // biraz önden: daireye otur
     return circleDir(sim, st, R);
   }
-  const R = BOT_TUNE.r;
+  const R = botR(sim);
   if (st.loop <= 0) {
     if (t < st.nextLoop) return kite;
     st.dir = st.rng.chance(0.5) ? 1 : -1;
@@ -130,7 +133,7 @@ function ringerDir(sim: Sim, st: BotState, t: number, kite: [number, number], g:
 
 /** Ortalama oyuncu dairesi: kendi çevresinde sürekli döner, çapa kalabalıktan yavaşça uzaklaşır. */
 function orbitDir(sim: Sim, st: BotState, t: number, g: [number, number]): [number, number] {
-  const pl = sim.player, R = BOT_TUNE.r;
+  const pl = sim.player, R = botR(sim);
   if (Math.hypot(pl.x - st.ax, pl.y - st.ay) > 200 || t === 0) {
     st.ax = pl.x - g[0] * R; st.ay = pl.y - g[1] * R; st.th = Math.atan2(pl.y - st.ay, pl.x - st.ax);
   }
@@ -205,7 +208,7 @@ export function input(sim: Sim, st: BotState, t: number): [number, number] {
   else if (st.style === 'orta' && st.mode === 0) { want = orbitDir(sim, st, t, g); circling = true; }
   else want = kite;
   const pl = sim.player, bi = sim.boss.index;
-  const R = st.style === 'halkaci' && bi >= 0 ? Math.min(100, sim.p.enemies.c.r[bi] + 38) : BOT_TUNE.r;
+  const R = st.style === 'halkaci' && bi >= 0 ? Math.min(100, sim.p.enemies.c.r[bi] + 38) : botR(sim);
   const at = (sec: number): [number, number] => (circling && st.style !== 'orta'
     ? onCircle(sim, st, R, sec)
     : [pl.x + want[0] * 260 * sec, pl.y + want[1] * 260 * sec]);
