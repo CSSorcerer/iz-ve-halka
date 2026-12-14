@@ -491,3 +491,16 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S40: "efektler okunaklı, FPS düşmüyor")
 - Büyük bir halka kapat (flaş), Buz elementi (donma kristalleri), Boşluk elementi (bükülme). Efektler fazla mı? Ayarlar → Efekt yoğunluğu "düşük" hepsini azaltır.
 - Sonraki: S41 (Sonnet / medium): ses motoru ve ses efektleri.
+
+## S41 (Ses motoru ve ses efektleri)
+- Yapıldı: tüm sesler Web Audio ile **anında üretiliyor** (dosya yok, indirme yok). İlk dokunuşta açılır (tarayıcı kuralı). Ayarlar → Ses kaydırıcısı ana ses düzeyi.
+  - **Halka kapanma**: elemente göre tını (Ateş çatırtılı, Buz cam gibi, Şimşek cızırtılı, Boşluk derin, Rüzgâr hışırtılı); büyük halka daha dolgun.
+  - **Kombo**: zincir arttıkça perde majör gamda yükselir (1. halka kök, 8. halka bir oktav yukarı).
+  - Birleşim, vuruş, kritik, öldürme, tecrübe toplama (hafif tıkırtı), seviye atlama, kart seçimi, evrim, diriliş, vurulma, boss uyarısı / faz / yenilgi, zafer ve ölüm.
+- **Karışım**: aynı anda en çok 12 ses; her türün en kısa tekrar aralığı var (ör. tecrübe 40 ms); doluyken önemsiz ses düşer, önemli ses (boss, ölüm, seviye) en önemsizin yerini alır; ortalık kalabalıkken vuruş/tecrübe sesleri susar ve diğerleri kısılır; çıkışta sıkıştırıcı patlamayı önler.
+- Sim'e dokunmaz: `game/sfxWatch.ts` her karede sim sayaçlarındaki farklardan ses olayları çıkarır; `core/audio.ts` (`Mixer`, `AudioEngine`) çalar.
+- Test: 340 test geçiyor (+7 `sfx41.test.ts`: olay çıkarma, kombo perdesi, karışım aralığı/sınırı/önceliği/kısma), build temiz, Playwright'ta hatasız.
+
+### KULLANICI ONAYI BEKLİYOR (S41: "ses dengeli ve tatmin edici")
+- Sesi açıp bir oyun oyna: halka zinciri yükselişi hissediliyor mu, kalabalıkta ses boğuluyor mu? Hangi ses rahatsız ediyorsa adını yaz.
+- Sonraki: S42 (Sonnet / medium): müzik entegrasyonu ve dinamik müzik.

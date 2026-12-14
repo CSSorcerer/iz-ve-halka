@@ -209,10 +209,10 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] UI tasarım sistemi: renkler, yazı tipleri, buton ve kart bileşenleri (S36: `ui/theme.ts`, `?rehber=1`; kalan arayüzlerin bileşenlere geçişi S43)
 
 ### Ses
-- [ ] Ses efektleri: halka kapanma (kombo arttıkça perde yükselir), her element, vuruş, seviye atlama, boss
+- [x] Ses efektleri: halka kapanma (kombo arttıkça perde yükselir), her element, vuruş, seviye atlama, boss (S41: prosedürel sentez, harici dosya yok)
 - [ ] Müzik: menü, her harita, boss, zafer, yenilgi (ücretsiz lisanslı paketlerden)
 - [ ] Dinamik müzik: sürü yoğunluğuna göre katman
-- [ ] Ses karışımı: çok ses çalınca öncelik ve kısma
+- [x] Ses karışımı: çok ses çalınca öncelik ve kısma (S41: en çok 12 ses, öncelik, aralık ve kısma)
 
 ---
 

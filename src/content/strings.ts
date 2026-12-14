@@ -99,7 +99,7 @@ const TR = {
   'settings.title': 'AYARLAR',
   'settings.sound': 'Ses',
   'settings.music': 'Müzik',
-  'settings.audioNote': 'Ses motoru sonraki sürümlerde gelecek; ayar şimdiden kaydedilir.',
+  'settings.audioNote': 'Sesler ilk dokunuşta açılır. Müzik sonraki sürümde gelecek; ayar şimdiden kaydedilir.',
   'settings.vibration': 'Titreşim',
   'settings.shake': 'Ekran sarsıntısı',
   'settings.fps': 'Kare hızı',

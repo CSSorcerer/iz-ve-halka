@@ -22,6 +22,8 @@ import { SaveManager } from './core/save';
 import { RunUi } from './ui/runui';
 import { MenuUi } from './ui/menu';
 import { installTheme } from './ui/theme';
+import { AudioEngine } from './core/audio';
+import { SfxWatch } from './game/sfxWatch';
 import { sanitizeSettings, TEXT_SCALES } from './core/save';
 import { shapeMark } from './game/shapes';
 import { takeSnapshot, restoreSnapshot } from './game/snapshot';
@@ -64,6 +66,11 @@ async function boot() {
     return;
   }
   installTheme();
+  // Ses (S41): tarayıcı kuralı gereği ilk dokunuş/tuşta açılır
+  const audio = new AudioEngine();
+  const unlockAudio = () => audio.unlock();
+  window.addEventListener('pointerdown', unlockAudio, { capture: true });
+  window.addEventListener('keydown', unlockAudio, { capture: true });
   const problems = validateContent();
   if (problems.length) console.error('İçerik hataları:\n' + problems.join('\n'));
   const save = new SaveManager();
@@ -282,6 +289,8 @@ async function boot() {
     else if ((e.key.toLowerCase() === 'p' || e.key === 'Escape') && !sim.ended) runUi.togglePause();
   });
 
+  const sfx = new SfxWatch();
+  sfx.reset(sim);
   const camera = new Camera();
   camera.snap(sim.player.x, sim.player.y);
   const FX_DENSITY = [0.3, 0.65, 1];
@@ -290,6 +299,7 @@ async function boot() {
     save.data.settings = sanitizeSettings(save.data.settings);
     const st = save.data.settings;
     camera.shakeEnabled = st.shake;
+    audio.setVolume(st.sound);
     rings.showHint = st.ringHint;
     sim.setSimpleRing(st.simpleRing);
     view.fxDensity = FX_DENSITY[st.effects];
@@ -419,6 +429,7 @@ async function boot() {
       const n = runUi.blocking || menu.isOpen ? 0 : time.steps(); // debug: duraklatma / hız
       for (let k = 0; k < n; k++) { sim.step(dt, ix, iy); tutorial?.update(sim, dt); }
       if (tutorial?.finished) endTutorial();
+      if (n > 0 || sim.ended) for (const e of sfx.poll(sim)) audio.play(e); // ses olayları (S41)
       if (sim.ended && !endHandled) onEnded();
       simMs = simMs * 0.95 + (performance.now() - t0) * 0.05;
       const pl = sim.player;
