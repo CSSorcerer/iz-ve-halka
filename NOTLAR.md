@@ -846,12 +846,33 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 
 **Sonraki:** Faz H bitti. Kullanıcının telefonda testi ve hata listesi bekleniyor.
 
-## S55 (Yatay mod desteği)
+## S55b (Yatay mod desteği)
 - Sorun: yatay telefonda menü/panel/kart ekranları flex `center` yüzünden üstten kesiliyordu. `menu.ts`, `runui.ts`, `cards.ts`: `justify-content:safe center` (taşınca kaydırılabilir, üst kesilmez).
 - Ana menü yatay ve kısa ekranda 2 sütun düğme (Oyna tam genişlik), başlık küçük.
 - `core/viewport.ts`: `fixedJoyPos` (sabit joystick konumu, çentik payı, ekran içinde kalır), `worldScale`, `isLandscape`. `main.ts`: her `layout()` sonunda joystick yeniden konumlanır (önceden yalnız pencere `resize`'ında, eski `insets` ile); `orientationchange`'de joystick bırakılır (basılı parmak yönü bozmasın). Oyun durumu (sim) ekran boyutundan bağımsız, döndürmede dokunulmadı.
 - Dünya ölçeği zaten kısa kenara göre; oyun ekranı ve HUD iki yönde Playwright ile (390×844, 844×390, çalışırken 390→844 döndürme) doğrulandı, konsol hatası yok.
 - Test: `core/viewport.test.ts` (5 test). 393 test geçiyor, build temiz.
 
-### KULLANICI ONAYI BEKLİYOR (S55: "yatay mod")
+### KULLANICI ONAYI BEKLİYOR (S55b: "yatay mod")
 - Gerçek telefonda yatay: menüler, kart seçimi, duraklatma, sabit joystick ve çentik/kenar boşlukları denenmeli; run ortasında döndürme de.
+
+## Hızlı yükleme, küçük dosya boyutu
+- **Önce** (`npm run build`): `dist` 956 KB. Ana paket `index` 648,7 KB / 207,3 KB gzip. Pixi'nin tembel parçaları: WebGL 21, RenderTarget 15, browserAll 11, webworkerAll 5, getTexel 3 KB gzip; WebGPU 17,6 KB gzip; stil rehberi 2,7 KB.
+- **Bulgu**: ana paketin yarısından fazlası Pixi çekirdeği; oyun içeriği ~100 KB gzip. Bot/denge kodu ppakete girmiyor, kullanılmayan varlık yok (`public` yalnız simge + manifest, ses ve görsel kodla üretiliyor). Pixi'nin renderer parçaları ve stil rehberi zaten tembel.
+- **Yapılan**:
+  - `Application.init` → `preference: 'webgl'`. WebGPU'lu telefonlarda 62 KB (17,6 KB gzip) renderer parçası artık indirilmiyor ve daha az açılış işi var; daha olgun yol. (Masaüstü headless Chromium'da WebGPU yok, orada fark görünmez.)
+  - `vite.config.ts`: `legalComments: 'none'`, `drop: ['debugger']` (çok küçük kazanç).
+- **Denenip bırakılan**: Pixi'yi `manualChunks` ile ayrı parça yapmak. Tembel renderer parçalarını da içine kattığı için ilk açılış gzip'i ~263 → 281 KB'a çıktı; yalnız önbellek kazancı var. Bırakıldı.
+- **Sonra**: `dist` 937 KB; `index` 648,6 KB / 207,2 KB gzip. Açılışta inen JS (WebGL yolu) ≈ 263 KB gzip (Playwright'ta 7 istek). Gerçek açılış kazancı telefon WebGPU'suna bağlı; paket küçülmesi mütevazı çünkü Pixi çekirdeği kaçınılmaz.
+- Sıkıştırma ve önbellek başlıkları (gzip/brotli, `immutable` + hash'li dosya adı) barındırma sunucusuna ait; dosya adları zaten içerik hash'li.
+- Test: 388 test geçiyor, build temiz. Playwright (`?menu=0&mortal=0&cards=0&seed=1`): canvas ~1,2 sn'de geliyor, konsol hatası yok.
+
+## S55 (Tek elle dikey düzen, başparmak bölgesi)
+- İnceleme: oyunda aktif yetenek düğmesi yok (otomatik ateş). Taşınacak şeyler: duraklat düğmesi, duraklatma/kayıt/kural panelleri, kart seçimi.
+- **Duraklat düğmesi** sağ üstten alt köşeye (52 px) taşındı; joystick'in karşı köşesinde (sağ elde sol alt, sol elde sağ alt) — sürüklerken yanlışlıkla basılmaz. Çentik boşluğuna uyar. Yerleşim kuralı `src/ui/thumb.ts`.
+- **Dikey ekranda** duraklatma, "kayıtlı run" ve kural seçimi panelleri ile kart seçimi alta yaslanır (Devam / kart düğmeleri başparmak erişiminde). Yatayda eski ortalı düzen.
+- Tam ekran düğmesi üstte kaldı (nadir kullanılıyor). Oynanışa dokunulmadı.
+- Test: `ui/thumb.test.ts` (4 test). 392 test geçiyor, build temiz. Playwright (iPhone 13): düğme (16, 584) alt kısımda, pause paneli altta, hata yok.
+
+### KULLANICI ONAYI BEKLİYOR (S55)
+- Gerçek telefonda tek elle: duraklat düğmesine rahat ulaşılıyor mu, joystick ile çakışıyor mu? Kartlar alta yaslı hali rahat mı? Sol el modunu da dene.

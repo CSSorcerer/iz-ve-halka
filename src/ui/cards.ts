@@ -28,6 +28,7 @@ const CSS = `
   padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
   background:rgba(8,6,20,.82);color:var(--text);font-family:var(--font);touch-action:manipulation;overflow:auto}
 #cards.open{display:flex}
+@media (orientation:portrait){#cards{justify-content:flex-end;padding-bottom:calc(24px + env(safe-area-inset-bottom))}#cards h2{margin-top:auto}}
 #cards>*{zoom:var(--uiz,1)}
 body.lefthand #cards .ban{right:auto;left:10px}
 body.lefthand #cards .card .tag{right:auto;left:14px;top:auto;bottom:12px}

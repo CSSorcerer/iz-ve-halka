@@ -187,8 +187,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ## AŞAMA 5: Arayüz
 
 - [x] Ana menü: Oyna, Karakterler, Ruh Ağacı, Kodeks, Ayarlar (S15: Oyna + Ayarlar çalışır, diğer üçü "yakında" pasif)
-- [ ] Tek elle oynanabilen dikey düzen, önemli butonlar başparmak bölgesinde
-- [x] Yatay mod desteği (S55: menü/panel taşması, joystick yeniden konum, döndürmede bırakma)
+- [x] Tek elle oynanabilen dikey düzen, önemli butonlar başparmak bölgesinde (S55)
+- [x] Yatay mod desteği (S55b: menü/panel taşması, joystick yeniden konum, döndürmede bırakma)
 - [x] Seviye atlama kartları: büyük, okunaklı, yanlış dokunmaya karşı kısa kilit (S11)
 - [x] **İlk açılış eğitimi** (60 saniye) (S16: 4 adım, atlanabilir, yalnız ilk run)
 - [x] Ayarlar: ses, müzik, titreşim, ekran sarsıntısı, hasar sayıları, efekt yoğunluğu, FPS (30/60), joystick tipi (S15; ses/müzik değeri kayıtlı, motor S41; hasar sayıları ayarı S43)
@@ -223,7 +223,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Sprite batching, draw call ölçümü (S44: oyunda kare başına 8–14 draw call; düşman/mermi/partikül/ortam tek ParticleContainer çağrısı)
 - [x] Oyun sırasında sıfır bellek ayırma (S44: oyun kodu ayırmayı neredeyse sıfıra indirdi; kalan ~30 KB/sn Pixi içi, birkaç dakikada bir küçük GC)
 - [x] Isınma ve pil: 30 FPS modu, otomatik kalite düşürme (S45: `core/quality.ts`; çözünürlük → efekt → 30 FPS basamakları, düşük pilde 30 FPS, 90/120 Hz ekranda 60 üstü çizim yok)
-- [ ] Hızlı yükleme, küçük dosya boyutu
+- [x] Hızlı yükleme, küçük dosya boyutu (S55: ölçüldü; WebGL tercihi ile WebGPU parçası inmiyor, gerisi zaten bölünmüş; bkz. NOTLAR)
 - [x] Telefonda FPS ölçüm göstergesi (S44: `?debug=1` yazısında FPS, %95 kare süresi, takılma sayısı ve en pahalı iki aşama)
 
 ---
