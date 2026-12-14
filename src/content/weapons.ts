@@ -34,6 +34,23 @@ export const WEAPONS: readonly WeaponDef[] = [
     aoe: 90, count: 4, countEvery: 2, status: { kind: 'stun', chance: 1, dur: 0.9, power: 1 }, dmgPerLevel: 0.25 },
   { id: 'sis', name: 'Sis Halesi', behavior: 'aura', dmgType: 'void', rate: 0.5, speed: 0, life: 0.5, dmg: 1.2, radius: 85, maxLevel: 5,
     status: { kind: 'weaken', chance: 1, dur: 1, power: 0.15 }, dmgPerLevel: 0.3 },
+  // S21 evrimler (yalnız evrim kartıyla gelir; tek seviye)
+  { id: 'yildizkivilcim', name: 'Yıldız Kıvılcımı', evolvedFrom: 'kivilcim', behavior: 'aim', dmgType: 'physical', rate: 0.4, speed: 660, life: 1, dmg: 8, radius: 6, maxLevel: 1,
+    range: 500, count: 3, spread: 0.3, pierce: 2, critChance: 0.3, critMult: 2.5 },
+  { id: 'cehennem', name: 'Cehennem Topu', evolvedFrom: 'kor', behavior: 'aim', dmgType: 'fire', rate: 1, speed: 400, life: 1.6, dmg: 7, radius: 15, maxLevel: 1,
+    range: 440, count: 1, pierce: 4, status: { kind: 'burn', chance: 1, dur: 3, power: 7 } },
+  { id: 'kutup', name: 'Kutup Fırtınası', evolvedFrom: 'ayaz', behavior: 'nova', dmgType: 'ice', rate: 1.6, speed: 0, life: 0.3, dmg: 5, radius: 200, maxLevel: 1,
+    status: { kind: 'freeze', chance: 1, dur: 2.2, power: 0.85 } },
+  { id: 'gokgurultusu', name: 'Gök Gürültüsü', evolvedFrom: 'simsek', behavior: 'chain', dmgType: 'lightning', rate: 1, speed: 0, life: 0.2, dmg: 9, radius: 0, maxLevel: 1,
+    range: 420, chains: 10, jump: 180, critChance: 0.2, critMult: 2, status: { kind: 'stun', chance: 1, dur: 0.7, power: 1 } },
+  { id: 'karadelik', name: 'Kara Delik', evolvedFrom: 'bosluk', behavior: 'aim', dmgType: 'void', rate: 2.4, speed: 140, life: 3.5, dmg: 4, radius: 26, maxLevel: 1,
+    range: 420, count: 1, pierce: 99, status: { kind: 'pull', chance: 1, dur: 0.3, power: 260 } },
+  { id: 'kasirga', name: 'Kılıç Kasırgası', evolvedFrom: 'yorunge', behavior: 'orbit', dmgType: 'physical', rate: 3, speed: 4.5, life: 3, dmg: 6, radius: 12, maxLevel: 1,
+    range: 100, count: 6, critChance: 0.12, critMult: 2 },
+  { id: 'tutulma', name: 'Ay Tutulması', evolvedFrom: 'hilal', behavior: 'boomerang', dmgType: 'void', rate: 2, speed: 760, life: 2.8, dmg: 6, radius: 17, maxLevel: 1,
+    range: 400, count: 3, status: { kind: 'weaken', chance: 1, dur: 3, power: 0.3 } },
+  { id: 'meteoryagmuru', name: 'Meteor Yağmuru', evolvedFrom: 'goktasi', behavior: 'meteor', dmgType: 'physical', rate: 2, speed: 0, life: 0.8, dmg: 13, radius: 10, maxLevel: 1,
+    range: 520, aoe: 100, count: 5, status: { kind: 'stun', chance: 1, dur: 0.8, power: 1 } },
 ];
 
 /** Başlangıç silahları (karakter seçimi S25'te; kartlar S11'de yenisini ekler). */

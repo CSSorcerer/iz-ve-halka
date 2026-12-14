@@ -147,6 +147,10 @@ export class Sim {
   readonly banished = new Set<string>();
   /** Alınan kart sayısı. */
   picks = 0;
+  /** Evrim sayısı, son evrimin tick'i ve adı (S21, duyuru). */
+  evolutions = 0;
+  evolvedTick = -1e9;
+  evolvedName = '';
   private readonly cardRng: Rng;
   /** Toplanan taş (birleşmiş taş tek sayılır) ve kritik vuruş sayısı. */
   gemsCollected = 0;
@@ -451,10 +455,39 @@ export class Sim {
     if (this.trail) this.applyTrailMods();
   }
 
+  /** Temel silahı evrimleşmiş mi (evrim silahı elde)? */
+  isEvolved(baseWeaponId: string): boolean {
+    const W = this.cfg.content.weapons;
+    return this.weapons.some((s) => W[s.idx].evolvedFrom === baseWeaponId);
+  }
+
+  /** Evrim koşulu tuttu mu: temel silah son seviyede, eş pasif son seviyede, henüz evrimleşmedi. */
+  evolutionReady(evoId: string): boolean {
+    const ct = this.cfg.content, ev = ct.evolutions.find((e) => e.id === evoId);
+    if (!ev || this.isEvolved(ev.weapon)) return false;
+    const slot = this.weapons.find((s) => ct.weapons[s.idx].id === ev.weapon);
+    const pas = ct.abilities.find((a) => a.id === ev.passive);
+    return !!slot && slot.level >= ct.weapons[slot.idx].maxLevel && !!pas && (this.upLv.get(pas.id) ?? 0) >= pas.maxLevel;
+  }
+
+  /** Evrimi uygular: temel silah yuvası evrim silahına döner (görsel duyuru `evolvedTick/evolvedName`). */
+  evolve(evoId: string): boolean {
+    if (!this.evolutionReady(evoId)) return false;
+    const ct = this.cfg.content, ev = ct.evolutions.find((e) => e.id === evoId)!;
+    const slot = this.weapons.find((s) => ct.weapons[s.idx].id === ev.weapon)!;
+    slot.idx = ct.weapons.findIndex((w) => w.id === ev.into);
+    slot.level = 1; slot.cd = 0.3;
+    this.evolutions++;
+    this.evolvedTick = this.tick; this.evolvedName = ev.name;
+    this.burst(this.player.x, this.player.y, 40, 0xffd34d, 420, 0.9);
+    return true;
+  }
+
   /** Bir yeteneğin mevcut seviyesi (silah ya da yükseltme; yoksa 0). */
   abilityLevel(id: string): number {
     const a = this.cfg.content.abilities.find((x) => x.id === id);
     if (!a) return 0;
+    if (a.kind === 'evolution') { const ev = this.cfg.content.evolutions.find((e) => e.id === a.evolution); return ev && this.isEvolved(ev.weapon) ? 1 : 0; }
     if (a.kind === 'weapon') return this.weapons.find((s) => this.cfg.content.weapons[s.idx].id === a.weapon)?.level ?? 0;
     return this.upLv.get(id) ?? 0;
   }
@@ -463,7 +496,9 @@ export class Sim {
   eligibleCards(): string[] {
     const out: string[] = [];
     for (const a of this.cfg.content.abilities) {
+      if (a.kind === 'evolution') { if (this.evolutionReady(a.evolution!)) out.push(a.id); continue; } // kaldırılamaz
       if (this.banished.has(a.id) || this.abilityLevel(a.id) >= a.maxLevel) continue;
+      if (a.kind === 'weapon' && this.isEvolved(a.weapon!)) continue; // evrimleşmiş silahın temel kartı çıkmaz
       out.push(a.id);
     }
     return out;
@@ -474,6 +509,9 @@ export class Sim {
     const pool = this.eligibleCards().filter((id) => !exclude.includes(id));
     const abs = this.cfg.content.abilities;
     const out: string[] = [];
+    // Hazır evrim varsa ilk kart garanti evrimdir (S21)
+    const evo = pool.findIndex((id) => abs.find((x) => x.id === id)?.kind === 'evolution');
+    if (evo >= 0 && n > 0) { out.push(pool[evo]); pool.splice(evo, 1); }
     while (out.length < n && pool.length) {
       const cw = this.cfg.content.progression.cardWeights ?? { ownedWeapon: 1.5, newWeapon: 1, ring: 1 };
       const w = pool.map((id) => {
@@ -506,6 +544,7 @@ export class Sim {
     if (!this.offer || !this.offer.includes(id)) return false;
     const a = this.cfg.content.abilities.find((x) => x.id === id)!;
     if (a.kind === 'weapon') this.addWeapon(a.weapon!);
+    else if (a.kind === 'evolution') this.evolve(a.evolution!);
     else { this.upLv.set(id, Math.min(a.maxLevel, (this.upLv.get(id) ?? 0) + 1)); this.recomputeMods(); }
     this.offer = null;
     this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1);
@@ -528,6 +567,7 @@ export class Sim {
   /** Açık kartlardan birini bu run boyunca havuzdan kaldırır; yerine yeni kart gelir (yoksa kart eksilir). */
   banishCard(id: string): boolean {
     if (!this.offer || !this.offer.includes(id) || this.banishesLeft <= 0) return false;
+    if (this.cfg.content.abilities.find((x) => x.id === id)?.kind === 'evolution') return false; // evrim kaldırılamaz
     this.banishesLeft--;
     this.banished.add(id);
     const rest = this.offer.filter((x) => x !== id);

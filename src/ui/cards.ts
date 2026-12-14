@@ -5,6 +5,23 @@
  */
 import type { Sim } from '../game/sim';
 
+/** Kartın evrim sinerjisi satırları: [metin, eş elde mi]. */
+function synergy(sim: Sim, a: { id: string; kind: string; weapon?: string; evolution?: string }): [string, boolean][] {
+  const ct = sim.cfg.content, out: [string, boolean][] = [];
+  const name = (id: string) => ct.abilities.find((x) => x.id === id)?.name ?? id;
+  for (const ev of ct.evolutions) {
+    if (a.kind === 'weapon' && ev.weapon === a.weapon) {
+      const pas = ct.abilities.find((x) => x.id === ev.passive)!;
+      const have = (sim.upLv.get(pas.id) ?? 0) > 0;
+      out.push([`Evrim: ${name(ev.passive)} son seviye → ${ev.name}`, have]);
+    } else if (a.kind === 'passive' && ev.passive === a.id) {
+      const have = sim.hasWeapon(ev.weapon);
+      out.push([`Evrim: ${ct.weapons.find((w) => w.id === ev.weapon)?.name} → ${ev.name}`, have]);
+    }
+  }
+  return out;
+}
+
 const CSS = `
 #cards{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
   padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
@@ -24,6 +41,9 @@ body.lefthand #cards .card .tag{right:auto;left:14px;top:auto;bottom:12px}
 #cards .card .lv.new{color:#ffd24a}
 #cards .card .desc{font-size:15px;color:#d8d2f2;line-height:1.3}
 #cards .card .tag{position:absolute;top:12px;right:14px;font-size:11px;color:#8a82b0;text-transform:uppercase;letter-spacing:.06em}
+#cards .card.evolution{border-color:#ffd34d;background:linear-gradient(160deg,#3a2c08,#1d1838 70%);box-shadow:0 0 18px rgba(255,211,77,.35)}
+#cards .card .syn{font-size:12px;color:#8a82b0;margin-top:4px}
+#cards .card .syn.on{color:#ffd34d;font-weight:700}
 #cards .card.weapon{border-color:#ff6b35}#cards .card.ring{border-color:#5ad1ff}#cards .card.passive{border-color:#9b8cff}
 #cards .card:active:not(:disabled){transform:scale(.98)}
 #cards.locked .card{opacity:.45}
@@ -106,9 +126,12 @@ export class CardsUi {
       b.innerHTML = '';
       const mk = (cls: string, text: string) => { const d = document.createElement('div'); d.className = cls; d.textContent = text; b.appendChild(d); };
       mk('name', a.name);
-      mk('lv' + (lv === 0 ? ' new' : ''), lv === 0 ? 'YENİ' : `SEVİYE ${lv} → ${lv + 1}`);
+      if (a.kind === 'evolution') mk('lv new', 'EVRİM');
+      else mk('lv' + (lv === 0 ? ' new' : ''), lv === 0 ? 'YENİ' : `SEVİYE ${lv} → ${lv + 1}`);
       mk('desc', a.desc);
       if (a.tag) mk('tag', a.tag);
+      // Sinerji (S21): bu kartın evrim eşi; eş elde ise vurgulu
+      for (const [txt, on] of synergy(sim, a)) { mk('syn' + (on ? ' on' : ''), txt); }
       b.addEventListener('click', () => {
         if (this.locked()) return;
         if (this.banishMode) { sim.banishCard(id); this.banishMode = false; this.render(); return; }

@@ -85,11 +85,13 @@ export interface WeaponDef {
   dmgPerLevel?: number;
   /** Patlama yarıçapı (meteor, mine). */
   aoe?: number;
+  /** Evrimleşmiş silahsa temel silahın id'si (S21; kartlarda ayrıca çıkmaz, evrim kartıyla gelir). */
+  evolvedFrom?: string;
   /** Seviye başına ek mermi/bıçak/mayın (orbit, aim, mine): her N seviyede +1 (ör. 2 = 3. ve 5. seviyede). */
   countEvery?: number;
 }
 
-export type AbilityKind = 'weapon' | 'ring' | 'passive';
+export type AbilityKind = 'weapon' | 'ring' | 'passive' | 'evolution';
 
 /** Yükseltmelerin değiştirdiği oyuncu çarpanları (Sim.mods). Çarpanlar 1'den, eklemeler 0'dan başlar. */
 export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count', 'hp', 'ringHeal', 'regen', 'dual', 'fusion', 'echo', 'spread', 'thorns'] as const;
@@ -102,6 +104,8 @@ export interface AbilityDef {
   maxLevel: number;
   /** Silah yeteneğiyse WeaponDef.id. */
   weapon?: string;
+  /** Evrim kartıysa EvolutionDef.id (S21). */
+  evolution?: string;
   /** Kartta gösterilen kısa açıklama (seviye başına etki; silahlarda ilk alınışta ne yaptığı). */
   desc: string;
   /** Sinerji etiketi (S21 evrimleri kullanacak). */
@@ -372,7 +376,20 @@ export interface BossDef {
   phases: readonly BossPhaseDef[];
 }
 
+/** Evrim (S21): silah son seviye + eşi pasif son seviye olunca evrim kartı çıkar; alınınca silah `into`ya dönüşür. */
+export interface EvolutionDef {
+  id: string;
+  name: string;
+  /** Temel silah (WeaponDef.id) ve gereken pasif (AbilityDef.id, son seviyede). */
+  weapon: string;
+  passive: string;
+  /** Dönüşülen silah (WeaponDef.id, `evolvedFrom` = weapon). */
+  into: string;
+  desc: string;
+}
+
 export interface Content {
+  evolutions: readonly EvolutionDef[];
   bosses: readonly BossDef[];
   ring: RingDef;
   waves: WaveDef;

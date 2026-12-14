@@ -16,7 +16,7 @@ const wi = (id: string) => WEAPONS.findIndex((w) => w.id === id);
 
 describe('S19: 12 aktif silah', () => {
   it('12 gerçek silah, hepsi 5 seviye ve kartta var; davranışlar çeşitli', () => {
-    const real = WEAPONS.filter((w) => w.behavior !== 'loadtest');
+    const real = WEAPONS.filter((w) => w.behavior !== 'loadtest' && !w.evolvedFrom);
     expect(real.length).toBe(12);
     for (const w of real) {
       expect(w.maxLevel).toBe(5);
@@ -27,7 +27,7 @@ describe('S19: 12 aktif silah', () => {
 
   it('her silah tek başına düşmana hasar verir', () => {
     for (const w of WEAPONS) {
-      if (w.behavior === 'loadtest') continue;
+      if (w.behavior === 'loadtest') continue; // evrim silahları da tek başına sınanır
       const s = mk(w.id);
       // mayın: düşman oyuncunun yanına gelsin; diğerleri menzilin içinde
       const h = put(s, w.behavior === 'mine' ? 20 : w.behavior === 'orbit' ? (w.range ?? 80) : 60, 0);
@@ -107,7 +107,7 @@ describe('S19: 12 aktif silah', () => {
 
   it('tüm silahlarla dalgalı run deterministik ve hatasız', () => {
     const go = () => {
-      const s = new Sim({ seed: 11, waves: true, weapons: WEAPONS.filter((w) => w.behavior !== 'loadtest').map((w) => w.id) });
+      const s = new Sim({ seed: 11, waves: true, weapons: WEAPONS.filter((w) => w.behavior !== 'loadtest' && !w.evolvedFrom).map((w) => w.id) });
       for (let t = 0; t < 2400; t++) { const a = t * 0.03; s.step(STEP, Math.cos(a), Math.sin(a)); }
       return s.checksum();
     };

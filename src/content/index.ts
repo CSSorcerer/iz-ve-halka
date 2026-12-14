@@ -5,13 +5,14 @@ import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
+import { EVOLUTIONS } from './evolutions';
 import { RING, RING_ELEMENTS, FUSIONS } from './ring';
 import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, FUSION_KINDS, WEAPON_BEHAVIORS, type Content } from './types';
 
 export * from './types';
-export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION };
+export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION, EVOLUTIONS };
 
-export const CONTENT: Content = { bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
+export const CONTENT: Content = { evolutions: EVOLUTIONS, bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
 
 /** Tanımları denetler; hata metinlerini döndürür (boş = geçerli). Test ve açılışta kullanılır. */
 export function validateContent(c: Content = CONTENT): string[] {
@@ -97,6 +98,17 @@ export function validateContent(c: Content = CONTENT): string[] {
     if (field !== f.dur > 0) errs.push(`birleşim ${f.id}: alan türlerinde süre > 0, anlıkta 0 olmalı`);
     for (const st of f.statuses) if (!(STATUS_KINDS as readonly string[]).includes(st.kind) || !(st.chance >= 0 && st.chance <= 1 && st.dur > 0 && st.power >= 0)) errs.push(`birleşim ${f.id}: durum etkisi geçersiz`);
   }
+  // S21: evrimler
+  ids('evrim', c.evolutions);
+  for (const ev of c.evolutions) {
+    const base = c.weapons.find((w) => w.id === ev.weapon), into = c.weapons.find((w) => w.id === ev.into);
+    const pas = c.abilities.find((a) => a.id === ev.passive);
+    if (!base || base.evolvedFrom) errs.push(`evrim ${ev.id}: temel silah yok`);
+    if (!into || into.evolvedFrom !== ev.weapon) errs.push(`evrim ${ev.id}: hedef silah yok ya da evolvedFrom yanlış`);
+    if (!pas || pas.kind !== 'passive') errs.push(`evrim ${ev.id}: pasif yok`);
+    if (!c.abilities.some((a) => a.kind === 'evolution' && a.evolution === ev.id)) errs.push(`evrim ${ev.id}: kartı yok`);
+  }
+  for (const w of c.weapons) if (w.evolvedFrom && c.abilities.some((a) => a.weapon === w.id)) errs.push(`silah ${w.id}: evrim silahı normal kartta olmamalı`);
   const fr = r.fusion;
   if (!(fr.overlapWindow > 0 && fr.overlapFactor > 0 && fr.maxFields >= 1 && fr.fieldTick > 0 && fr.shardR > 0 && fr.shardPerTick >= 1)) errs.push('birleşim kuralları geçersiz');
   for (const el of r.elements) {
@@ -151,6 +163,8 @@ export function validateContent(c: Content = CONTENT): string[] {
     if (a.kind === 'weapon') {
       if (!(a.weapon && wIds.has(a.weapon))) errs.push(`yetenek ${a.id}: bilinmeyen silah "${a.weapon}"`);
       else if (c.weapons.find((w) => w.id === a.weapon)!.maxLevel !== a.maxLevel) errs.push(`yetenek ${a.id}: maxLevel silahla aynı olmalı`);
+    } else if (a.kind === 'evolution') {
+      if (!a.evolution || !c.evolutions.some((e) => e.id === a.evolution)) errs.push(`yetenek ${a.id}: bilinmeyen evrim`);
     } else {
       const ef = a.effect;
       if (!ef || !(MOD_KEYS as readonly string[]).includes(ef.stat) || !(ef.add !== undefined || (ef.mul !== undefined && ef.mul > 0))) errs.push(`yetenek ${a.id}: etki geçersiz`);

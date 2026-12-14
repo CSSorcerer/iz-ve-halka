@@ -144,6 +144,13 @@ async function boot() {
   const CHIP_W = 150, CHIP_H = 28;
   let chipKey = '', comboKey = '';
 
+  // Evrim duyurusu (S21)
+  const evoText = new Text({ text: '', style: { fill: '#ffd34d', fontSize: 30, fontWeight: '900', fontFamily: 'system-ui, sans-serif', align: 'center', stroke: { color: '#0e0c1a', width: 7 } } });
+  evoText.anchor.set(0.5);
+  evoText.visible = false;
+  ui.addChild(evoText);
+  let shownEvo = sim.evolvedTick;
+
   const joyGfx = new Graphics();
   const fps = new Text({ text: 'FPS', style: { fill: '#b9b1d8', fontSize: 14, fontFamily: 'system-ui, sans-serif' } });
   ui.addChild(joyGfx, fps);
@@ -386,6 +393,17 @@ async function boot() {
           comboKey = ''; comboText.visible = false;
           chipGfx.roundRect(-CHIP_W / 2, 10 + CHIP_H / 2 + 6, CHIP_W * lit, 3, 2).fill({ color: 0xffffff, alpha: 0.5 });
         } else { comboKey = ''; comboText.visible = false; }
+      }
+      // Evrim duyurusu
+      if (sim.evolvedTick !== shownEvo) { shownEvo = sim.evolvedTick; evoText.text = `EVRİM\n${sim.evolvedName.toLocaleUpperCase('tr')}`; }
+      {
+        const age = (sim.tick - sim.evolvedTick) / 60;
+        evoText.visible = age >= 0 && age < 2.2;
+        if (evoText.visible) {
+          evoText.position.set(w / 2, h * 0.32);
+          evoText.alpha = Math.min(1, (2.2 - age) * 2);
+          evoText.scale.set((age < 0.2 ? 0.6 + age * 2 : 1) * textScale);
+        }
       }
       // Tecrübe çubuğu
       if (sim.level !== shownLevel) { shownLevel = sim.level; lvFlash = 1; lvText.text = `Sv ${sim.level}`; }

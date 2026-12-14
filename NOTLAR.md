@@ -237,3 +237,12 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 - Test: 195 test geçiyor (+5 `upgrades20.test.ts`), build temiz.
 - Eksik: izi koruyan yükseltme (iz silen düşmanlar S22'de gelince Dikenli İz'e "izi korur" etkisi eklenebilir), yükseltme sesleri S41. Kart açıklamaları sabit metin (seviyeye göre değer göstermiyor, S43 cilası).
 - Sonraki: S21 (Sonnet / high): 8 evrim, sinerji etiketleri.
+
+## S21 (8 evrim, sinerji etiketleri)
+- Yapıldı: `content/evolutions.ts` (`EVOLUTIONS`, `Content.evolutions`): **Yıldız Kıvılcımı** (Kıvılcım + Keskin Göz), **Cehennem Topu** (Kor + Güç), **Kutup Fırtınası** (Ayaz + Menzil), **Gök Gürültüsü** (Şimşek + Çeviklik), **Kara Delik** (Boşluk Küresi + Ağır Vuruş; geçtiği yeri çeker), **Kılıç Kasırgası** (Yörünge + Hız Ayağı; 6 bıçak kesintisiz), **Ay Tutulması** (Hilal + Mıknatıs), **Meteor Yağmuru** (Göktaşı + Dayanıklılık). Evrim silahları `weapons.ts` sonunda (`evolvedFrom`, tek seviye, normal kartta yok). Evrim kartları `abilities.ts`'te otomatik (`kind: 'evolution'`, id `evo_<id>`).
+- Kural: temel silah 5. seviye + eş pasif son seviye → bir sonraki kart seçiminde **ilk kart garanti evrim** (kaldırılamaz). Alınınca silah yuvası evrim silahına döner (hasar raporunda ayrı satır), temel silahın kartı bir daha çıkmaz. Sim: `evolutionReady/evolve/isEvolved`, `evolutions/evolvedTick/evolvedName`; ekranda "EVRİM / AD" duyurusu (altın). Kayıt: silahlar id ile saklandığı için evrim kendiliğinden korunur.
+- Sinerji: kartlarda evrim eşi satırı ("Evrim: Mıknatıs son seviye → Ay Tutulması"); eş elde ise altın vurgulu. Evrim kartı altın çerçeveli, "EVRİM" etiketli.
+- Bot: denge botu evrim kartını her zaman alır; 10 dk bot ilk kartı aldığı için evrimi de alır. `BALANCE=1` geçiyor.
+- Test: 201 test geçiyor (+6 `evolution.test.ts`), build temiz, Playwright'ta sinerji satırlı kartlar hatasız.
+- Eksik: Güneş Mızrağı, Buz Saçması, Yıldırım Mayını, Sis Halesi'nin evrimi yok (en az 8 şartı karşılandı; istenirse eklenir). Evrim sesi S41, kodeks S24/S34.
+- Sonraki: S22 (Sonnet / medium): Düşmanlar 1 (menzilli, halka karşıtları, destekçiler).

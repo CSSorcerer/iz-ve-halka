@@ -58,7 +58,7 @@ export interface BotReport {
 }
 
 export function runBot(seconds: number, cfg: Partial<SimConfig> = {}, sampleEvery = 1): BotReport {
-  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, weapons: WEAPONS.filter((w) => w.behavior !== 'loadtest').map((w) => w.id), cards: true, ...cfg });
+  const sim = new Sim({ seed: 1, enemies: 400, bulletsPerSec: 500, trails: true, weapons: WEAPONS.filter((w) => w.behavior !== 'loadtest' && !w.evolvedFrom).map((w) => w.id), cards: true, ...cfg });
   const ticks = Math.round(seconds / STEP);
   const times: number[] = [];
   const errors: string[] = [];

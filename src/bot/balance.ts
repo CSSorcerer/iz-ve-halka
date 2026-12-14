@@ -212,7 +212,7 @@ export function input(sim: Sim, st: BotState, t: number): [number, number] {
 export function pick(sim: Sim, st: BotState) {
   const offer = sim.offer!;
   if (st.style === 'halkaci') {
-    const rank = (id: string) => { const k = PRIORITY.indexOf(id); return k < 0 ? 99 : k; };
+    const rank = (id: string) => { if (id.startsWith('evo_')) return -1; const k = PRIORITY.indexOf(id); return k < 0 ? 99 : k; };
     sim.pickCard([...offer].sort((a, b) => rank(a) - rank(b))[0]);
   } else {
     sim.pickCard(offer[st.rng.int(0, offer.length - 1)]);

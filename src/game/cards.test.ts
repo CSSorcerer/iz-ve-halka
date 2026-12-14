@@ -8,7 +8,7 @@ const levelUp = (s: Sim, n = 1) => { for (let k = 0; k < n; k++) s.debugLevelUp(
 
 describe('yükseltme içeriği', () => {
   it('22 yükseltme + 12 silah, hepsi geçerli', () => {
-    const ups = CONTENT.abilities.filter((a) => a.kind !== 'weapon');
+    const ups = CONTENT.abilities.filter((a) => a.kind !== 'weapon' && a.kind !== 'evolution');
     expect(ups.length).toBe(22);
     expect(CONTENT.abilities.filter((a) => a.kind === 'weapon').length).toBe(12);
     expect(validateContent()).toEqual([]);
@@ -91,8 +91,9 @@ describe('seviye atlama kartları', () => {
   });
   it('tüm yetenekler dolunca kart çıkmaz, bekleyen seviye düşer', () => {
     const s = mk();
-    for (const a of CONTENT.abilities) { if (a.kind === 'weapon') for (let k = 0; k < 5; k++) s.addWeapon(a.weapon!); else s.upLv.set(a.id, a.maxLevel); }
+    for (const a of CONTENT.abilities) { if (a.kind === 'weapon') for (let k = 0; k < 5; k++) s.addWeapon(a.weapon!); else if (a.kind !== 'evolution') s.upLv.set(a.id, a.maxLevel); }
     s.recomputeMods();
+    for (const e of CONTENT.evolutions) s.evolve(e.id); // hazır evrimler de alınmış olsun
     levelUp(s);
     s.step(STEP, 0, 0);
     expect(s.offer).toBeNull();
