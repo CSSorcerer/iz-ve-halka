@@ -197,15 +197,35 @@ export class SimView {
             .fill({ color: blink ? 0xffffff : DMG_COLOR[3], alpha: armed ? 0.95 : 0.5 }).stroke({ width: 1.5, color: 0x0e0c1a, alpha: 0.8 });
         }
       }
-      // S22: kalkanlar, destekçi alanları
-      const e = sim.p.enemies, ec = e.c, en = sim.cfg.content.enemies;
+      // S22: kalkanlar, destekçi alanları; S23: elit aurası
+      const e = sim.p.enemies, ec = e.c, en = sim.cfg.content.enemies, T = sim.table;
       for (let i = 0; i < e.count; i++) {
         const k = ec.kind[i];
-        if (!sim.ai.has[k] || ec.hp[i] <= 0) continue;
+        if (ec.hp[i] <= 0) continue;
         const x = ec.px[i] + (ec.x[i] - ec.px[i]) * a, y = ec.py[i] + (ec.y[i] - ec.py[i]) * a;
+        if (ec.elite[i] && !ec.boss[i]) {
+          const pu = 0.75 + 0.25 * Math.sin(sim.tick * 0.15 + i), rr = ec.r[i] + 7 + 3 * pu, col = T[k].color;
+          if (ec.elite[i] === 2) g.circle(x, y, rr + 6).fill({ color: col, alpha: 0.13 * pu }).circle(x, y, rr).stroke({ width: 3, color: col, alpha: 0.9 }).circle(x, y, rr + 5).stroke({ width: 1.5, color: 0xffd34d, alpha: 0.8 * pu });
+          else g.circle(x, y, rr).stroke({ width: 2, color: 0xfff3b0, alpha: 0.5 * pu });
+        }
+        if (!sim.ai.has[k]) continue;
+        if (ec.awake[i] === 0 && sim.ai.wake[k] > 0) g.circle(x, y, sim.ai.wake[k]).stroke({ width: 1, color: T[k].color, alpha: 0.12 });
         if (ec.shield[i]) g.circle(x, y, ec.r[i] + 5).stroke({ width: 3, color: 0xdde6ff, alpha: 0.9 });
         const sup = en[k].ai?.support;
         if (sup) g.circle(x, y, sup.radius).stroke({ width: 1.5, color: en[k].color, alpha: 0.22 + 0.1 * Math.sin(sim.tick * 0.08 + i) });
+      }
+      // S23: Magma patlama uyarıları, sandıklar
+      const ai = sim.ai;
+      for (let q = 0; q < ai.blastN; q++) {
+        const u = 1 - ai.blastT[q] / ai.blastMax[q], R = ai.blastR[q];
+        g.circle(ai.blastX[q], ai.blastY[q], R).stroke({ width: 2, color: 0xff5a1f, alpha: 0.8 }).circle(ai.blastX[q], ai.blastY[q], R * u).fill({ color: 0xff5a1f, alpha: 0.25 });
+      }
+      const wv = sim.wave, bob = Math.sin(sim.tick * 0.1) * 3;
+      for (let q = 0; q < wv.chestN; q++) {
+        const x = wv.chestX[q], y = wv.chestY[q] + bob;
+        g.circle(x, y, 20).fill({ color: 0xffd34d, alpha: 0.15 })
+          .roundRect(x - 11, y - 8, 22, 16, 3).fill({ color: 0xc8862a }).stroke({ width: 2, color: 0x0e0c1a, alpha: 0.8 })
+          .rect(x - 11, y - 3, 22, 3).fill({ color: 0xffd34d }).rect(x - 2, y - 4, 4, 6).fill({ color: 0xfff3b0 });
       }
       if (sim.auraR > 0) {
         const pl = sim.player, x = pl.px + (pl.x - pl.px) * a, y = pl.py + (pl.y - pl.py) * a;

@@ -14,9 +14,10 @@ function oneRing(s: Sim, R = 95) {
 }
 
 describe('S22 düşmanlar', () => {
-  it('13 tür, içerik geçerli, her yeni türün açıklaması var ve dalgalarda çıkıyor', () => {
+  it('S22 türleri, içerik geçerli, her yeni türün açıklaması var ve dalgalarda çıkıyor', () => {
     expect(validateContent()).toEqual([]);
-    const ai = CONTENT.enemies.filter((e) => e.ai);
+    const S22 = ['silgi', 'okcu', 'buyucu', 'bolunen', 'kalkanli', 'sicrayan', 'sifaci', 'totem'];
+    const ai = CONTENT.enemies.filter((e) => S22.includes(e.id));
     expect(ai.length).toBe(8);
     for (const e of ai) {
       expect(e.desc, e.id).toBeTruthy();

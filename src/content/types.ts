@@ -41,6 +41,14 @@ export interface EnemyAiDef {
   shield?: { regen: number };
   /** Silgi: oyuncunun izine yönelir, değdiği yerden eskisini siler. */
   erase?: boolean;
+  /** S23 Gölge Kurt: oyuncuya bu açıyla (rad) yandan yaklaşır; yaklaştıkça açı sıfıra iner (sürü kuşatır). */
+  flank?: number;
+  /** S23 Taş Bekçi: oyuncu `wake` birime girene dek `sleepMult` hızla süzülür, uyanınca hız × `wakeMult` (kalıcı). */
+  dormant?: { wake: number; sleepMult: number; wakeMult: number };
+  /** S23 Magma Böceği: ölünce `delay` sn uyarıdan sonra `r` yarıçapta oyuncuya `dmg` hasarlı patlama. */
+  blast?: { r: number; dmg: number; delay: number };
+  /** S23 Buz Kayıcı: hız yönü saniyede bu oranla döner (küçük = kayar, savrulur). */
+  drift?: number;
 }
 
 /** Hasar tipleri. Sıra = sim içindeki sayı (0 fiziksel ... 4 boşluk). */
@@ -140,6 +148,8 @@ export interface MapDef {
   id: string;
   name: string;
   background: number;
+  /** Haritanın özel düşmanları (3–4, EnemyDef.id; kodeks ve dalga karışımı için). */
+  enemies?: readonly string[];
 }
 
 /** Halka elementi: içerideki düşmanlara hasar tipi + durum etkileri uygular. */
@@ -282,8 +292,11 @@ export interface ProgressionDef {
   regen: number;
 }
 
-/** Formasyon türleri: cluster = tek küme, ring = oyuncuyu çevreleyen çember, wall = dik duvar, pincer = iki yandan kıskaç. */
-export const FORMATION_KINDS = ['cluster', 'ring', 'wall', 'pincer'] as const;
+/**
+ * Formasyon türleri: cluster = tek küme, ring = oyuncuyu çevreleyen çember, wall = dik duvar, pincer = iki yandan kıskaç,
+ * snake = oyuncuya uzanan tek sıra (S23 yılan sürüsü), escort = gerçek elit + çevresinde `guard` muhafızlar (S23).
+ */
+export const FORMATION_KINDS = ['cluster', 'ring', 'wall', 'pincer', 'snake', 'escort'] as const;
 export type FormationKind = (typeof FORMATION_KINDS)[number];
 
 /** Zamanlanmış formasyon: `from` sn'den sonra yaklaşık `every` sn'de bir `count` düşmanı birlikte çağırır. */
@@ -294,6 +307,8 @@ export interface FormationDef {
   count: number;
   every: number;
   from: number;
+  /** escort: muhafız türü (EnemyDef.id); yoksa `enemy`. */
+  guard?: string;
 }
 
 /** Dalga evresi: `from` sn'den itibaren geçerli. Hedef düşman sayısı ve karışım evreler arasında doğrusal geçer. */
@@ -336,6 +351,26 @@ export interface WaveDef {
   phases: readonly WavePhaseDef[];
   formations: readonly FormationDef[];
   merge: EliteMergeDef;
+  elite: EliteDef;
+}
+
+/**
+ * Gerçek elit (S23, `escort` formasyonu ve rastgele elit): büyük, auralı, sandık düşürür.
+ * Birleşme elitleri `mergeChest` olasılıkla sandık düşürür. Sandık açılınca bir kart seçimi kazanılır.
+ */
+export interface EliteDef {
+  hpMult: number;
+  radiusMult: number;
+  speedMult: number;
+  xpMult: number;
+  /** Tek tek çağrılan düşmanın gerçek elit olma olasılığı (`from` sn'den sonra). */
+  chance: number;
+  from: number;
+  /** Birleşme elitinin sandık düşürme olasılığı. */
+  mergeChest: number;
+  /** Sahada en çok sandık; toplama yarıçapı. */
+  maxChests: number;
+  chestR: number;
 }
 
 /** Boss saldırı türleri: slam = oyuncunun konumuna uyarılı çarpma (count adet), nova = boss çevresinde uyarılı halka dalgası, summon = yardımcı düşman çağırır. */

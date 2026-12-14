@@ -84,6 +84,7 @@ export class DebugPanel {
     mk('Hepsini sil', () => { sim.debugClearEnemies(); this.refresh(); }, r2);
     const r2b = row('Özel düşman +5');
     sim.cfg.content.enemies.forEach((d, k) => { if (d.ai) mk(d.name, () => { sim.debugSpawn(5, k); this.refresh(); }, r2b); });
+    mk('Elit Tank', () => { if (sim.debugSpawn(1, 2)) sim.wave.makeElite(sim.p.enemies.count - 1); this.refresh(); }, r2b);
 
     const r3 = row('Hedef düşman sayısı');
     for (const n of [0, 100, 200, 400, 512]) mk(String(n), () => { sim.cfg.enemies = n; sim.cfg.waves = false; this.refresh(); }, r3);

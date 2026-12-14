@@ -10,6 +10,7 @@ import { pointInPoly } from './trail';
 import { CAP } from './components';
 
 const NONE = -1;
+const BLAST_CAP = 24;
 /** Silgi hedef arama aralığı (tick) ve arama yarıçapı. */
 const ERASE_SCAN = 10, ERASE_SEEK = 360;
 /** Büyücü küresi dönüş hızı (rad/sn). */
@@ -23,6 +24,23 @@ export class EnemyAi {
   readonly splitN: Uint8Array;
   readonly shieldRegen: Float32Array;
   readonly erase: Uint8Array;
+  /** S23: dolanma açısı, uyku (uyanma mesafesi/çarpanlar), kayma, ölüm patlaması olan türler. */
+  readonly flank: Float32Array;
+  readonly drift: Float32Array;
+  readonly wake: Float32Array;
+  readonly sleepMult: Float32Array;
+  readonly wakeMult: Float32Array;
+  readonly blastK: Uint8Array;
+  /** Bekleyen ölüm patlamaları (Magma Böceği): konum, kalan süre, yarıçap, hasar. */
+  readonly blastX = new Float32Array(BLAST_CAP);
+  readonly blastY = new Float32Array(BLAST_CAP);
+  readonly blastT = new Float32Array(BLAST_CAP);
+  readonly blastMax = new Float32Array(BLAST_CAP);
+  readonly blastR = new Float32Array(BLAST_CAP);
+  readonly blastD = new Float32Array(BLAST_CAP);
+  blastN = 0;
+  blasts = 0;
+  woke = 0;
   private readonly supportKinds: number[] = [];
   /** Toplam: atılan mermi, silinen iz noktası, iyileştirme, bölünme, emilen halka vuruşu (istatistik/test). */
   shotsFired = 0;
@@ -37,6 +55,8 @@ export class EnemyAi {
     const n = sim.table.length, enemies = sim.cfg.content.enemies;
     this.has = new Uint8Array(n); this.keep = new Float32Array(n); this.splitInto = new Int16Array(n).fill(NONE);
     this.splitN = new Uint8Array(n); this.shieldRegen = new Float32Array(n); this.erase = new Uint8Array(n);
+    this.flank = new Float32Array(n); this.drift = new Float32Array(n); this.wake = new Float32Array(n);
+    this.sleepMult = new Float32Array(n).fill(1); this.wakeMult = new Float32Array(n).fill(1); this.blastK = new Uint8Array(n);
     this.sup = new Int32Array(64);
     enemies.forEach((d, k) => {
       const ai = d.ai;
@@ -47,6 +67,9 @@ export class EnemyAi {
       this.shieldRegen[k] = ai.shield?.regen ?? 0;
       this.erase[k] = ai.erase ? 1 : 0;
       if (ai.support) this.supportKinds.push(k);
+      this.flank[k] = ai.flank ?? 0; this.drift[k] = ai.drift ?? 0;
+      if (ai.dormant) { this.wake[k] = ai.dormant.wake; this.sleepMult[k] = ai.dormant.sleepMult; this.wakeMult[k] = ai.dormant.wakeMult; }
+      this.blastK[k] = ai.blast ? 1 : 0;
     });
   }
 
@@ -56,7 +79,8 @@ export class EnemyAi {
   onSpawn(i: number, kind: number) {
     const c = this.sim.p.enemies.c;
     c.shield[i] = this.shieldRegen[kind] > 0 ? 1 : 0;
-    c.shieldT[i] = 0; c.hasTarget[i] = 0; c.haste[i] = 0;
+    c.shieldT[i] = 0; c.hasTarget[i] = 0; c.haste[i] = 0; c.awake[i] = 0; c.vx[i] = c.vy[i] = 0;
+    c.side[i] = this.flank[kind] > 0 && this.sim.rng.chance(0.5) ? 1 : 0;
     const ai = this.has[kind] ? this.def(kind) : undefined;
     const per = ai?.shoot?.rate ?? ai?.jump?.every ?? 0.5;
     c.aiT[i] = this.has[kind] ? this.sim.rng.range(0.4, 1) * per : 0;
@@ -72,10 +96,15 @@ export class EnemyAi {
     return true;
   }
 
-  /** Ölüm: Bölünen parçalara ayrılır (hurt içinden). */
+  /** Ölümde işi olan tür mü (hurt bunu sorar). */
+  hasDeath(k: number): boolean { return this.splitInto[k] >= 0 || this.blastK[k] === 1; }
+
+  /** Ölüm: Bölünen parçalara ayrılır, Magma Böceği patlama bırakır (hurt içinden). */
   onDeath(j: number) {
     const sim = this.sim, c = sim.p.enemies.c, k = c.kind[j], into = this.splitInto[k];
-    if (into < 0 || c.boss[j]) return;
+    if (c.boss[j]) return;
+    if (this.blastK[k]) this.queueBlast(j);
+    if (into < 0) return;
     const n = this.splitN[k] * (c.elite[j] ? 2 : 1), hm = sim.cfg.waves ? sim.wave.hpMult() : 1;
     this.splits++;
     for (let q = 0; q < n; q++) {
@@ -84,7 +113,53 @@ export class EnemyAi {
     }
   }
 
+  private queueBlast(j: number) {
+    const c = this.sim.p.enemies.c, b = this.sim.cfg.content.enemies[c.kind[j]].ai!.blast!;
+    if (this.blastN >= BLAST_CAP) return;
+    const q = this.blastN++, el = c.elite[j] ? 1.5 : 1;
+    this.blastX[q] = c.x[j]; this.blastY[q] = c.y[j]; this.blastT[q] = this.blastMax[q] = b.delay;
+    this.blastR[q] = b.r * el; this.blastD[q] = b.dmg * el;
+  }
+
+  private updateBlasts(dt: number) {
+    const sim = this.sim, pl = sim.player;
+    for (let q = 0; q < this.blastN; q++) {
+      this.blastT[q] -= dt;
+      if (this.blastT[q] > 0) continue;
+      const x = this.blastX[q], y = this.blastY[q], r = this.blastR[q];
+      const dx = pl.x - x, dy = pl.y - y, rr = r + PLAYER_HURT_R;
+      if (dx * dx + dy * dy < rr * rr) sim.hurtPlayer(this.blastD[q]);
+      sim.burst(x, y, 16, 0xff5a1f, 300, 0.45);
+      this.blasts++;
+      const l = --this.blastN; // sondakini buraya taşı
+      this.blastX[q] = this.blastX[l]; this.blastY[q] = this.blastY[l]; this.blastT[q] = this.blastT[l];
+      this.blastMax[q] = this.blastMax[l]; this.blastR[q] = this.blastR[l]; this.blastD[q] = this.blastD[l];
+      q--;
+    }
+  }
+
+  /**
+   * Hareket yönü ve hız çarpanı (moveEnemies içinden, normal düşmanlar için): dolanma, uyku. Sonucu `dir` içine yazar
+   * (birim vektör), hız çarpanını döndürür.
+   */
+  steer(i: number, dx: number, dy: number, d: number, dir: Float32Array): number {
+    const c = this.sim.p.enemies.c, k = c.kind[i];
+    let ux = d > 0.001 ? dx / d : 0, uy = d > 0.001 ? dy / d : 0, m = 1;
+    const fl = this.flank[k];
+    if (fl > 0) { // yaklaştıkça açı daralır: önce yandan dolanır, sonra dalar
+      const a = fl * Math.min(1, Math.max(0, (d - 70) / 260)) * (c.side[i] ? 1 : -1), co = Math.cos(a), si = Math.sin(a);
+      const rx = ux * co - uy * si; uy = ux * si + uy * co; ux = rx;
+    }
+    if (this.wake[k] > 0) {
+      if (!c.awake[i] && d < this.wake[k]) { c.awake[i] = 1; this.woke++; this.sim.burst(c.x[i], c.y[i], 10, 0xb8a98c, 220, 0.4); }
+      m = c.awake[i] ? this.wakeMult[k] : this.sleepMult[k];
+    }
+    dir[0] = ux; dir[1] = uy;
+    return m;
+  }
+
   update(dt: number) {
+    if (this.blastN) this.updateBlasts(dt);
     const sim = this.sim, e = sim.p.enemies, c = e.c, pl = sim.player, en = sim.cfg.content.enemies;
     // Destekçiler: hızlandırma bayrağını sıfırla, destek listesini topla
     let ns = 0;

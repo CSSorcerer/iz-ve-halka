@@ -3,6 +3,7 @@ import { WEAPONS, START_WEAPONS } from './weapons';
 import { PROGRESSION } from './progression';
 import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
+export { PLANNED_MAP_ENEMIES } from './maps';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
 import { EVOLUTIONS } from './evolutions';
@@ -55,6 +56,10 @@ export function validateContent(c: Content = CONTENT): string[] {
     if (ai.jump && !(ai.jump.every > 0 && ai.jump.dist > 0 && ai.jump.speed > 0)) errs.push(`düşman ${e.id}: sıçrama alanları > 0 olmalı`);
     if (ai.shield && !(ai.shield.regen > 0)) errs.push(`düşman ${e.id}: kalkan yenilenmesi > 0 olmalı`);
     if (ai.shoot && ai.jump) errs.push(`düşman ${e.id}: ateş ve sıçrama aynı sayacı kullanır`);
+    if (ai.flank !== undefined && !(ai.flank > 0 && ai.flank < 1.5)) errs.push(`düşman ${e.id}: flank 0–1,5 rad olmalı`);
+    if (ai.dormant && !(ai.dormant.wake > 0 && ai.dormant.sleepMult >= 0 && ai.dormant.wakeMult > 0)) errs.push(`düşman ${e.id}: uyku alanları geçersiz`);
+    if (ai.blast && !(ai.blast.r > 0 && ai.blast.dmg > 0 && ai.blast.delay > 0)) errs.push(`düşman ${e.id}: patlama alanları > 0 olmalı`);
+    if (ai.drift !== undefined && !(ai.drift > 0)) errs.push(`düşman ${e.id}: drift > 0 olmalı`);
   }
   if (c.weapons.length > 254) errs.push('silah: en fazla 254 tür (u8)');
   for (const w of c.weapons) {
@@ -147,9 +152,13 @@ export function validateContent(c: Content = CONTENT): string[] {
     if (!(FORMATION_KINDS as readonly string[]).includes(f.kind)) errs.push(`formasyon: bilinmeyen tür "${f.kind}"`);
     if (!eIds.has(f.enemy)) errs.push(`formasyon: bilinmeyen düşman "${f.enemy}"`);
     if (!(f.count >= 1 && f.count <= w.cap && f.every > 0 && f.from >= 0)) errs.push(`formasyon ${f.kind}/${f.enemy}: count 1–cap, every > 0, from >= 0`);
+    if (f.guard !== undefined && !eIds.has(f.guard)) errs.push(`formasyon: bilinmeyen muhafız "${f.guard}"`);
   }
   const m = w.merge;
   if (!(m.at > 0 && m.at <= 1 && m.every > 0 && m.perPass >= 1 && m.count >= 2 && m.radius > 0 && m.minDist >= 0 && m.hpKeep > 0 && m.radiusMult >= 1 && m.maxRadius >= 16 && m.maxRadius <= 28 && m.speedMult > 0)) errs.push('elite birleşme: değerler geçersiz (maxRadius 16–28)');
+  const el = w.elite;
+  if (!(el.hpMult >= 1 && el.radiusMult >= 1 && el.speedMult > 0 && el.xpMult >= 1 && el.chance >= 0 && el.chance <= 1 && el.from >= 0 && el.mergeChest >= 0 && el.mergeChest <= 1 && el.maxChests >= 1 && el.maxChests <= 16 && el.chestR > 0)) errs.push('elit: değerler geçersiz');
+  for (const mp of c.maps) for (const id of mp.enemies ?? []) if (!eIds.has(id)) errs.push(`harita ${mp.id}: bilinmeyen düşman "${id}"`);
   ids('boss', c.bosses);
   for (const b of c.bosses) {
     if (!(b.hp > 0 && b.radius >= 16 && b.radius <= 80 && b.speed > 0 && b.at >= 0 && b.warnLead >= 0 && b.xp >= 0)) errs.push(`boss ${b.id}: sayısal alanlar geçersiz (yarıçap 16–80)`);

@@ -106,7 +106,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ### Run akışı
 - [ ] Run süresi **10 dakika** (normal) ve 5 dakika (hızlı mod)
 - [x] Dalga yöneticisi: zaman çizelgesine göre düşman tipi, sayısı, formasyonu
-- [ ] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar (S10: küme, çember, duvar, kıskaç yapıldı; yılan sürüsü ve elit + muhafız eksik, S22/S23'te)
+- [x] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar (S10 + S23)
 - [x] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**
 - [ ] Ara boss (dakika 5) ve final boss (dakika 9–10) (S12: Mühür Bekçisi dk 5'te, Kadim Mühür Bekçisi dk 9'da çıkıyor; haritaya özel bosslar S29/S30'da)
 - [x] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı (S11)
@@ -151,8 +151,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Menzilli: Okçu, Büyücü (mermileri parlak ve okunaklı) (S22)
 - [x] Halka karşıtları: Bölünen, Kalkan Taşıyıcı, Sıçrayan (S22)
 - [x] Destekçiler: Şifacı, Hızlandırıcı totem (S22)
-- [ ] Her harita için 3–4 özel düşman
-- [ ] Elit varyantlar: büyük, renkli aura, sandık düşürür
+- [x] Her harita için 3–4 özel düşman (S23: imza düşmanları Gölge Kurt, Taş Bekçi, Magma Böceği, Buz Kayıcı; listeler `maps.ts`, haritalar S27/S28)
+- [x] Elit varyantlar: büyük, renkli aura, sandık düşürür (S23)
 
 ### Bosslar (her haritada 1 ara + 1 final)
 - [x] **Mühür Bekçisi**: sadece halkayla tam hasar alır (S12)

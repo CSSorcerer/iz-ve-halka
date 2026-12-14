@@ -136,6 +136,8 @@ export class Sim {
   xpNeed = 0;
   /** Bekleyen seviye atlama kartı seçimi sayısı. */
   pendingLevelUps = 0;
+  /** Bekleyen kart seçimlerinden kaçı sandıktan (S23; kart başlığı "SANDIK" olur). */
+  chestCards = 0;
   /** Yükseltmelerden gelen çarpanlar ve eklemeler (`recomputeMods` yeniden hesaplar). */
   readonly mods: Record<ModKey, number> = newMods();
   /** Yükseltme seviyeleri (silahlar hariç: onlar `weapons` içinde). */
@@ -251,6 +253,7 @@ export class Sim {
   auraR = 0;
   auraColor = 0;
   private readonly near = new Int32Array(32);
+  private readonly dir = new Float32Array(2);
   private readonly moving: ReadonlyArray<Pools['enemies'] | Pools['bullets'] | Pools['particles'] | Pools['gems']>;
 
   constructor(cfg: Partial<SimConfig> = {}) {
@@ -395,6 +398,7 @@ export class Sim {
     this.fireWeapons(dt);
     this.moveBullets(dt);
     this.updateGems(dt);
+    if (this.wave.chestN) this.wave.updateChests(dt);
     this.moveParticles(dt);
     this.p.enemies.flush();
     this.p.bullets.flush();
@@ -554,6 +558,7 @@ export class Sim {
     else { this.upLv.set(id, Math.min(a.maxLevel, (this.upLv.get(id) ?? 0) + 1)); this.recomputeMods(); }
     this.offer = null;
     this.pendingLevelUps = Math.max(0, this.pendingLevelUps - 1);
+    if (this.chestCards > 0) this.chestCards--;
     this.picks++;
     return true;
   }
@@ -934,6 +939,9 @@ export class Sim {
         const keep = ai.keep[c.kind[i]];
         if (keep > 0 && d < keep) sp = d < keep * 0.8 ? -sp * 0.6 : 0; // menzilli: mesafeyi koru
         if (c.hasTarget[i]) { dx = c.tx[i] - c.x[i]; dy = c.ty[i] - c.y[i]; td = Math.hypot(dx, dy); } // Silgi: ize yönel
+        else if (ai.flank[c.kind[i]] > 0 || ai.wake[c.kind[i]] > 0) { // Kurt dolanır, Bekçi uyur/uyanır
+          sp *= ai.steer(i, dx, dy, d, this.dir); dx = this.dir[0]; dy = this.dir[1]; td = 1;
+        }
       }
       if (c.haste[i]) sp *= 1 + c.haste[i] / 100;
       if (c.slowT[i] > 0) { c.slowT[i] -= dt; sp *= 1 - c.slow[i]; }
@@ -942,6 +950,8 @@ export class Sim {
       if (c.shardT[i] > 0) c.shardT[i] -= dt;
       const inv = td > 0.001 ? 1 / td : 0;
       let vx = dx * inv * sp, vy = dy * inv * sp;
+      const dr = ai.drift[c.kind[i]];
+      if (dr > 0 && !c.boss[i]) { const q = 1 - Math.exp(-dr * dt); vx = c.vx[i] + (vx - c.vx[i]) * q; vy = c.vy[i] + (vy - c.vy[i]) * q; } // Buz Kayıcı savrulur
       if (c.pullT[i] > 0) {
         c.pullT[i] -= dt;
         const qx = c.pullX[i] - c.x[i], qy = c.pullY[i] - c.y[i], qd = Math.hypot(qx, qy);
@@ -1306,7 +1316,8 @@ export class Sim {
       e.kill(j);
       this.kills++;
       if (c.shardT[j] > 0) this.fusion.queueShard(c.x[j], c.y[j], c.shardD[j]);
-      if (this.ai.splitInto[kind] >= 0) this.ai.onDeath(j);
+      if (this.ai.hasDeath(kind)) this.ai.onDeath(j);
+      if (c.elite[j] && !c.boss[j]) this.wave.onEliteDeath(j);
       this.dropGem(c.x[j], c.y[j], c.xp[j] > 0 ? c.xp[j] : (this.table[kind].xp ?? 1));
       if (c.boss[j]) {
         this.burst(c.x[j], c.y[j], 60, this.table[kind].color, 480, 0.9);

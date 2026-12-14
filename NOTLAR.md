@@ -258,3 +258,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S22: "her düşman farklı hissettiriyor")
 - Debug → "Özel düşman +5" ile tek tek dene. Mermiler okunaklı mı, Silgi çok mu sinir bozucu? Değerler `src/content/enemies.ts`, karışım `src/content/waves.ts`.
 - Sonraki: S23 (Sonnet / medium): Düşmanlar 2 (harita düşmanları, elit varyantlar).
+
+## S23 (Düşmanlar 2: harita düşmanları, elit varyantlar)
+- Yapıldı: 4 imza düşmanı (toplam **16 adlı düşman**, Parça hariç): **Gölge Kurt** (hızlı, sürüyle yandan dolanır: `ai.flank`), **Taş Bekçi** (zırhlı heykel; 230 birime girene dek ¼ hızla süzülür, uyanınca ×2,6: `ai.dormant`), **Magma Böceği** (ölünce 0,8 sn uyarıdan sonra 60'lık patlama, oyuncuya 7: `ai.blast`), **Buz Kayıcı** (çok hızlı ama yönü yavaş döner, savrulur: `ai.drift`). Harita havuzları: `MapDef.enemies` (Gece Bozkırı: Kurt, Okçu, Sıçrayan, Silgi) ve henüz olmayan haritalar için `PLANNED_MAP_ENEMIES` (Tapınak: Bekçi, Kalkanlı, Büyücü, Totem; Lav: Magma, Bölünen, Şifacı; Buz: Kayıcı, Koşucu, Okçu). Şimdilik dalgalarda yalnız Kurt var; diğer üçü S27/S28'de haritalarıyla dalgaya girer (debug "Özel düşman +5" ile denenebilir).
+- **Gerçek elit** (`waves.elite`, `c.elite = 2`; birleşme eliti 1): can ×6, yarıçap ×1,5, tecrübe ×6, renkli nabızlı aura + altın halka. Kaynak: yeni **muhafızlı elit** formasyonu (`escort`: Tank + 8 Sürüngen dk 5:45'ten, Kalkanlı + 6 Okçu dk 7:40'tan) ve 340 sn'den sonra tek çağrılarda %0,4 şans (boss savaşında yok). **Sandık**: gerçek elit kesin, birleşme eliti %15 düşürür; mıknatısa yakalanınca oyuncuya uçar, açılınca bir kart seçimi (başlık "SANDIK", `sim.chestCards`). Sahada en çok 6.
+- Yeni **yılan sürüsü** formasyonu (`snake`: oyuncuya uzanan dalgalı tek sıra; Koşucu 2:30'dan, Kurt 6:20'den).
+- Denge: ilk hâlde elitler ara boss öncesine düşünce ara boss öldürme %75'e indi → elitler ara bosstan sonraya alındı. `BALANCE=1` geçiyor (halkacı ölümlü ~%25 kazanma, ölümsüz %50). 10 dk bot: tick ort 0,33 ms, p95 0,45, hata yok.
+- Test: 219 test geçiyor (+8 `enemies23.test.ts`), build temiz, Playwright'ta elit aurası ve yeni düşmanlar hatasız.
+- Eksik: kodeks/açıklama metinleri S24 (`desc` alanları dolu), sandık açılış animasyonu/sesi (S41/S43), haritalara özel dalga karışımı (S27/S28).
+
+### KULLANICI ONAYI BEKLİYOR (S23: "16 düşman tamam")
+- Debug → "Özel düşman +5" (yeni 4 tür) ve "Elit Tank". Sandık sıklığı uygun mu (`waves.ts` `elite`)?
+- Sonraki: S24 (Haiku / low): düşman ve yetenek isim/açıklama metinleri, kodeks metinleri.

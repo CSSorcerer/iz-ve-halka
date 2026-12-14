@@ -22,7 +22,7 @@ export const ENEMY = {
   hpMax: 'f32',
   hit: 'f32', // vurulma flaşı (sn)
   kind: 'u8',
-  /** 1 = elite (birleşmiş düşman). */
+  /** 1 = birleşme eliti, 2 = gerçek elit (S23: auralı, kesin sandık). */
   elite: 'u8',
   /** 1 = boss (BossDirector yönetir). */
   boss: 'u8',
@@ -40,6 +40,8 @@ export const ENEMY = {
   aiT: 'f32', shield: 'u8', shieldT: 'f32', tx: 'f32', ty: 'f32', hasTarget: 'u8',
   /** Totem hızlandırması: hız artışı yüzdesi (0 = yok). */
   haste: 'u8',
+  /** S23: Taş Bekçi uyandı mı; Gölge Kurt dolanma yönü (0/1). */
+  awake: 'u8', side: 'u8',
 } as const;
 
 export const BULLET = {
