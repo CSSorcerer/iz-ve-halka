@@ -148,32 +148,55 @@ export function sanitizeSettings(s: SaveData['settings']): SaveData['settings'] 
 /** Yazı boyutu ayarının ölçeği (DOM `zoom` ve Pixi yazıları). */
 export const TEXT_SCALES = [1, 1.2, 1.4] as const;
 
+export const BACKUP_KEY = SAVE_KEY + ':yedek';
+export const BROKEN_KEY = SAVE_KEY + ':bozuk';
+/** Yedek en sık bu aralıkla yenilenir (ms). */
+export const BACKUP_EVERY = 60_000;
+
 export class SaveManager {
   data: SaveData = defaultSave();
-  constructor(private readonly store: KeyValueStore | null = defaultStore()) {}
+  /** Son yazma başarısız olduysa true (depolama dolu/kapalı). */
+  failed = false;
+  /** Yükleme bozuk ana kaydı yedekten kurtardıysa true (S46). */
+  recovered = false;
+  private lastBackup = -Infinity;
+  constructor(private readonly store: KeyValueStore | null = defaultStore(), private readonly now: () => number = () => Date.now()) {}
 
   load(): SaveData {
-    try {
-      const txt = this.store?.getItem(SAVE_KEY);
-      if (txt) {
-        const d = upgrade(JSON.parse(txt));
-        if (d) { this.data = d; return d; }
-        // Okunamayan kayıt: yedekle, sonra varsayılanla devam et
-        this.store?.setItem(SAVE_KEY + ':bozuk', txt);
-      }
-    } catch { /* bozuk JSON / depolama kapalı */ }
+    this.recovered = false;
+    const read = (key: string): SaveData | null => {
+      try { const txt = this.store?.getItem(key); return txt ? upgrade(JSON.parse(txt)) : null; } catch { return null; }
+    };
+    let txt: string | null = null;
+    try { txt = this.store?.getItem(SAVE_KEY) ?? null; } catch { /* depolama kapalı */ }
+    const main = txt ? read(SAVE_KEY) : null;
+    if (main) { this.data = main; return main; }
+    if (txt) try { this.store?.setItem(BROKEN_KEY, txt); } catch { /* yer yok */ } // okunamayan kayıt: incelemek için sakla
+    // Ana kayıt yok ya da bozuk: yedekten dön (S46). Yedek de yoksa varsayılan.
+    const bak = read(BACKUP_KEY);
+    if (bak) { this.data = bak; this.recovered = !!txt; return bak; }
     this.data = defaultSave();
     return this.data;
   }
 
   save(): boolean {
-    try {
-      this.store?.setItem(SAVE_KEY, JSON.stringify(this.data));
-      return !!this.store;
-    } catch { return false; }
+    if (!this.store) { this.failed = true; return false; }
+    const txt = JSON.stringify(this.data);
+    const write = () => {
+      // Yedek: bir önceki sağlam ana kayıt, en çok dakikada bir (her yazmada iki kat yazmasın)
+      if (this.now() - this.lastBackup >= BACKUP_EVERY) {
+        const old = this.store!.getItem(SAVE_KEY);
+        if (old) { try { if (upgrade(JSON.parse(old))) this.store!.setItem(BACKUP_KEY, old); } catch { /* bozuk ana kayıt yedeklenmez */ } }
+        this.lastBackup = this.now();
+      }
+      this.store!.setItem(SAVE_KEY, txt);
+    };
+    try { write(); this.failed = false; return true; } catch { /* dolu olabilir */ }
+    // Yer aç: yardımcı kopyaları sil, yalnız ana kaydı yazmayı dene
+    try { this.store.removeItem(BROKEN_KEY); this.store.removeItem(BACKUP_KEY); this.store.setItem(SAVE_KEY, txt); this.failed = false; return true; } catch { this.failed = true; return false; }
   }
 
-  reset() { this.data = defaultSave(); try { this.store?.removeItem(SAVE_KEY); } catch { /* yoksay */ } }
+  reset() { this.data = defaultSave(); for (const k of [SAVE_KEY, BACKUP_KEY]) try { this.store?.removeItem(k); } catch { /* yoksay */ } }
 }
 
 function defaultStore(): KeyValueStore | null {

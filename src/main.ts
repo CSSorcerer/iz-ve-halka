@@ -21,7 +21,7 @@ import { Camera } from './core/camera';
 import { TimeScale } from './core/timescale';
 import { DebugPanel } from './ui/debug';
 import { CardsUi } from './ui/cards';
-import { SaveManager } from './core/save';
+import { SaveManager, SAVE_KEY } from './core/save';
 import { RunUi } from './ui/runui';
 import { MenuUi } from './ui/menu';
 import { installTheme, veil } from './ui/theme';
@@ -41,6 +41,8 @@ import { TutorialUi } from './ui/tutorial';
 
 /** Görüş: kısa kenar her zaman bu kadar dünya birimi gösterir (dikey/yatayda aynı his). */
 const VIEW_SHORT = 640;
+/** Otomatik run kaydı aralığı (oyun saniyesi, S46). */
+const AUTOSAVE_SEC = 20;
 
 /** URL ayarları: ?seed=42&n=400&b=500&trails=0 (b = yük testi ateşi, varsayılan kapalı; silahlar otomatik).
  * `n` verilirse dalga yöneticisi kapalı, sabit hedef sayılı yük testi; `waves=0` da dalgayı kapatır. */
@@ -81,6 +83,7 @@ async function boot() {
   const music = new MusicPlayer(() => audio.context(), () => musicIn());
   audio.onDuck = (a, d) => music.duck(a, d);
   music.start();
+  document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden)); // S46: arka planda ses yok
   const problems = validateContent();
   if (problems.length) console.error('İçerik hataları:\n' + problems.join('\n'));
   const save = new SaveManager();
@@ -170,8 +173,10 @@ async function boot() {
     onRestart: restart,
     onSettings: () => menu.openSettings(() => {}),
   });
+  if (save.recovered) { runUi.warning = t('save.recovered'); runUi.warningOnce = true; } // S46: bozuk kayıt yedekten döndü
   let resumed: Sim | null = null;
   if (simCfg.mortal && save.data.run) {
+    void veil(false); // S46 düzeltme: soru paneli örtünün altında kalmasın
     if (await runUi.askSaved()) resumed = restoreSnapshot(save.data.run, simCfg);
     if (!resumed) { save.data.run = null; save.save(); }
   }
@@ -181,6 +186,7 @@ async function boot() {
   else if (!resumed && !dailyRun && !skipMenu && simCfg.mortal && simCfg.cards && save.data.tutorialDone) {
     const pool = [...CONTENT.runRules];
     for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
+    void veil(false); // S46 düzeltme: kural kartları örtünün altında kalmasın
     (simCfg as { rule?: string }).rule = await runUi.chooseRule(pool.slice(0, 3));
   }
   const sim = resumed ?? new Sim(simCfg);
@@ -410,15 +416,28 @@ async function boot() {
   let savedKills = 0;
   const flushStats = () => { save.data.stats.kills += sim.kills - savedKills; savedKills = sim.kills; };
   const hideSave = () => {
+    if (otherTab) runUi.warning = t('save.otherTab');
     flushStats();
     recordSeen(save.data, codexSeen(sim)); // kodeks (S34)
     if (!sim.ended) {
       runUi.openPause(); // sekmeden çıkınca otomatik duraklat
       if (sim.cfg.mortal) save.data.run = takeSnapshot(sim); // tarayıcı sekmeyi öldürürse kaldığı yerden devam
     }
-    save.save();
+    if (!save.save()) runUi.warning = t('save.failed');
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) hideSave(); });
+  // S46: başka sekme aynı kaydı yazarsa uyar (ilerleme ezilebilir)
+  let otherTab = false;
+  window.addEventListener('storage', (e) => { if (e.key === SAVE_KEY && !otherTab) { otherTab = true; runUi.warning = t('save.otherTab'); } });
+  // S46: oyun akarken 20 sn'de bir otomatik kayıt (sekme kapanma olayı gelmeden tarayıcı çökse de run kaybolmasın)
+  let autoSavedAt = 0;
+  const autoSave = () => {
+    if (!sim.cfg.mortal || sim.ended || sim.time - autoSavedAt < AUTOSAVE_SEC) return;
+    autoSavedAt = sim.time;
+    flushStats();
+    save.data.run = takeSnapshot(sim);
+    if (!save.save()) runUi.warning = t('save.failed');
+  };
   window.addEventListener('pagehide', hideSave);
   // Run sonu: istatistikleri yaz, kaydı sil, sonuç ekranını kısa gecikmeyle aç
   let endHandled = false;
@@ -474,6 +493,7 @@ async function boot() {
       if (n > 0) dmgView.update(sim, dt * n, save.data.settings.dmgNumbers); // duraklayınca sayılar donar
       if (n > 0 || sim.ended) for (const e of sfx.poll(sim)) audio.play(e); // ses olayları (S41)
       if (sim.ended && !endHandled) onEnded();
+      if (n > 0) autoSave();
       simMs = simMs * 0.95 + (performance.now() - t0) * 0.05;
       perf.record('sim', performance.now() - t0);
       const pl = sim.player;

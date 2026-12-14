@@ -622,3 +622,34 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S45: "düşük güç modu çalışıyor")
 - Telefonunda uzun bir run oyna (Otomatik). Isınma ya da takılma oluyor mu? `?debug=1` ile "kalite" değerini izleyebilirsin.
 - Sonraki: S46 (Sonnet / medium): kesinti testleri ve kayıt güvenliği (arama, sekme değiştirme).
+
+## S46 (Kesintiler ve kayıt güvenliği)
+- Önceden vardı: sekme gizlenince (arama, ekran kapanması, uygulama değiştirme) run kaydı + otomatik duraklatma.
+- Eklenenler:
+  - **Otomatik kayıt**: oyun akarken 20 oyun saniyesinde bir run kaydı. Tarayıcı "sekme kapanıyor" olayı göndermeden çökse ya da öldürse de en çok 20 sn kaybolur. Kayıt küçük (~1,2 KB, 0,05 ms).
+  - **Yedek kayıt**: önceki sağlam kayıt en çok dakikada bir ayrı yere kopyalanır. Ana kayıt bozulursa (yarım yazma vb.) oyun yedekten açılır ve bunu bir kez bildirir. Bozuk kopya incelemek için saklanır.
+  - **Depolama dolu**: yazma başarısızsa yardımcı kopyalar silinip ana kayıt yeniden denenir. O da olmazsa duraklatma ekranında uyarı çıkar.
+  - **Arka planda ses yok**: sekme gizlenince ses motoru durur, dönünce sürer. Önceden müzik arka planda çalmaya devam ediyordu (pil). iOS'ta aramadan sonra kalan "kesintili" ses durumu da sürdürülüyor.
+  - **İki sekme**: oyun başka sekmede de açıksa ve kaydı yazıyorsa duraklatma ekranında uyarı çıkar (ilerleme birbirini ezebilir).
+- **Düzeltilen hata (S43'ten)**: açılış örtüsü kayıtlı run sorusunu ve run kuralı kartlarını kapatıyor, dokunuşu engelliyordu. Artık soru açılmadan örtü kalkıyor.
+- Tarayıcı senaryosu (Playwright), hepsi geçti, hata yok:
+  - oyna → otomatik kayıt yazıldı;
+  - sekme gizle → duraklama, ses durdu, kayıt;
+  - sayfayı öldür ve yeniden aç → "Kayıtlı run" sorusu → devam: aynı seviye, kayıt ilerliyor;
+  - ikinci sekme açılıp kaydedince ilk sekmede uyarı.
+- Test: 369 test geçiyor. 6 test yeni (`core/save46.test.ts`):
+  - yedek sıklığı;
+  - bozuk kayıttan kurtarma;
+  - kayıt yok durumu;
+  - depolama dolu;
+  - depolama yok;
+  - sıfırlamanın yedeği de silmesi.
+- Build temiz.
+
+### KULLANICI ONAYI BEKLİYOR (S46: "run kaybolmuyor")
+- Telefonunda run ortasında:
+  - kendini aratarak ya da başka bir uygulamaya geçerek dön;
+  - ekranı kapatıp aç;
+  - tarayıcıyı tamamen kapatıp aç.
+  Her seferinde run kaldığı yerden devam etmeli.
+- Sonraki: S47 (Sonnet / high): denge turu 1: tüm karakter ve silahların kazanma oranlarını bot ile ölç.

@@ -124,9 +124,15 @@ export class RunUi {
   /** Sim ilerlemeli mi? */
   get blocking() { return this.paused || this.asking || this.endShown; }
 
+  /** Kalıcı uyarı (S46: kayıt yazılamadı, başka sekme): duraklatma notunda gösterilir. */
+  warning = '';
+  /** true: uyarı bir kez gösterilip silinir. */
+  warningOnce = false;
   openPause() {
     if (this.blocking) return;
-    this.note.textContent = '';
+    this.note.textContent = this.warning;
+    this.note.style.color = this.warning ? 'var(--bad-soft)' : '';
+    if (this.warningOnce) { this.warning = ''; this.warningOnce = false; }
     this.pause.classList.add('open');
   }
   closePause() { this.pause.classList.remove('open'); }

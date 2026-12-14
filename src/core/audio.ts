@@ -77,13 +77,20 @@ export class AudioEngine {
         for (let i = 0; i < len; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; d[i] = (s / 0x3fffffff) - 1; }
         this.noise = buf;
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') void this.ctx.resume();
     } catch { this.ctx = null; }
   }
 
   /** Müzik çaları için bağlam (açılmadıysa null). */
   context(): { ctx: AudioContext; out: AudioNode; noise: AudioBuffer } | null {
     return this.ctx && this.out && this.noise ? { ctx: this.ctx, out: this.out, noise: this.noise } : null;
+  }
+
+  /** Sekme gizlenince sesi tamamen durdur (pil; arka planda müzik çalmasın), dönünce sürdür (S46). */
+  setHidden(hidden: boolean) {
+    const c = this.ctx;
+    if (!c) return;
+    try { if (hidden) { if (c.state === 'running') void c.suspend(); } else if (c.state !== 'running' && c.state !== 'closed') void c.resume(); } catch { /* yoksay */ } // iOS: arama sonrası durum 'interrupted' olabilir
   }
 
   setVolume(v: number) { this.volume = v; if (this.master) this.master.gain.value = 0.6 * v; }
