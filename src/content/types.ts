@@ -545,3 +545,25 @@ export interface Content {
   abilities: readonly AbilityDef[];
   maps: readonly MapDef[];
 }
+
+/**
+ * Ruh Ağacı düğümü (S31 tasarımı, S32 kodu). Dört dal, dört kademe. Etki: kalıcı küçük stat (`add`, yükseltmelerle aynı
+ * birim: `ring: 0.04` = halka hasarı +%4), bir ayrıcalık (`perk`) ya da içerik açma (`unlock`: silah ya da yetenek kimliği
+ * kart havuzuna girer). `req` içindeki düğümlerin hepsi alınmış olmalı.
+ */
+export const SOUL_BRANCHES = ['halka', 'beden', 'hasat', 'kesif'] as const;
+export type SoulBranch = (typeof SOUL_BRANCHES)[number];
+export const SOUL_PERKS = ['reroll', 'banish', 'choice', 'soul', 'revive', 'elemChoice', 'chestChoice', 'startPick', 'evoHint', 'guard'] as const;
+export type SoulPerk = (typeof SOUL_PERKS)[number];
+export interface SoulNodeDef {
+  id: string;
+  name: string;
+  branch: SoulBranch;
+  tier: 1 | 2 | 3 | 4;
+  cost: number;
+  req?: readonly string[];
+  desc: string;
+  add?: Partial<Record<ModKey, number>>;
+  perk?: { kind: SoulPerk; amount: number };
+  unlock?: string;
+}

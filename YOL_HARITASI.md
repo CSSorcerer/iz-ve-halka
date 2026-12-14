@@ -173,8 +173,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ## AŞAMA 4: İlerleme ve tekrar oynanabilirlik
 
 - [ ] **Meta ilerleme seçenek kazandırır**: yeni karakter, silah, harita, element
-- [ ] Kalıcı stat artışları en fazla %20–25
-- [ ] Ruh Ağacı: ~40 düğüm, sıfırlanabilir
+- [ ] Kalıcı stat artışları en fazla %20–25 (S31 tasarım: META_TASARIM.md, ağaç doluyken her güç statı ≤ %12,5, silah hasarı düğümü yok; ölçüm S32)
+- [ ] Ruh Ağacı: ~40 düğüm, sıfırlanabilir (S31: 40 düğümlük veri `content/soulTree.ts`, tasarım META_TASARIM.md; arayüz/kod S32)
 - [ ] **Mühür seviyeleri** (zorluk 1–10): her seviye yeni bir kural
 - [ ] **Run kuralı kartları**: her run başında 1 rastgele kural
 - [ ] **Günlük mücadele**: her gün aynı seed, kendi rekorunu kırmaya çalış

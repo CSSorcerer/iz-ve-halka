@@ -355,3 +355,13 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S30: "tüm bosslar tamam")
 - `?map=lav-ovasi&debug=1` → DBG → "Sonsuz Yılan": başı halkaya alıp sersemletmek anlaşılır mı? Hız, dönüş ve sersemlik süresi `src/content/bosses.ts`.
 - Sonraki: S31 (**Opus / high**): meta ilerleme tasarımı (Ruh Ağacı düğüm dengesi, açılma koşulları; tasarım belgesi).
+
+## S31 (Meta ilerleme tasarımı)
+- Yapıldı: **META_TASARIM.md** — ilkeler (seçenek önce, güç tavanlı, güç halkadan, her run bir şey verir, ücretsiz sıfırlama), ruh formülü, Ruh Ağacı (4 dal × 10 düğüm: Halka / Beden / Hasat / Keşif; 4 kademe; toplam 3005 ruh ≈ 29 iyi run), Keşif dalıyla kilitli başlangıç (5 silah + 4 yetenek), ayrıcalıkların kod karşılıkları, tüm açılma koşulları tek tabloda, Mühür seviyeleri 1–10 kuralları, run kuralı kartları, S32 kabul ölçütleri.
+- Veri: `src/content/soulTree.ts` (`SOUL_TREE`, `SOUL_CAPS`, `LOCKED_AT_START`, `soulsForRun`, `soulTotals`, `validateSoulTree`), tipler `SoulNodeDef/SOUL_BRANCHES/SOUL_PERKS`. Henüz koşuya bağlı değil (S32).
+- Test: 273 test geçiyor (+6 `soulTree.test.ts`: geçerlilik, 40 düğüm, tavanlar, seçenek ağırlığı, maliyet eğrisi, kilitli başlangıç, bozuk ağaç), build temiz.
+- Karar bekleyen: kilitli başlangıç (yeni oyuncu 7 silahla başlar) ve Diriliş düğümü (güçlü; S32 ölçümünde tavanı aşarsa çıkarılır ya da %25 cana iner).
+
+### KULLANICI ONAYI BEKLİYOR (S31: "denge belgesi onaylandı")
+- META_TASARIM.md'yi oku. Özellikle: ruh formülü, ağaç maliyeti (~29 iyi run), Keşif dalıyla silah kilidi, Mühür kuralları ve run kuralı kartları listesi. Değiştirmek istediğin yer olursa NOTLAR'a yaz; S32 bu belgeye göre kodlar.
+- Sonraki: S32 (Sonnet / medium): Ruh Ağacı arayüzü ve kodu, kaynaklar, kayıt.
