@@ -686,3 +686,7 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
   - Sütunlar Tapınağı'nı biraz kolaylaştırmak.
 - Kendi oyun hissinle çelişen bir sonuç varsa yaz.
 - Sonraki: S48 (**Opus / high**): denge turu 2, ölçüme göre sayıları ayarla.
+
+### Kullanıcı kararları (S47 sonrası)
+- Müzik: şimdilik kodla üretilen müzik kalıyor; **ileride gerçek kayıt** yapılacak (`MusicDirector` kararları aynı kalır, çalma dosyaya geçer).
+- S47 önerileriyle S48'e devam onaylandı (yeni oturumda).
