@@ -41,8 +41,9 @@ function tex(renderer: Renderer, g: Graphics): Texture {
   return t;
 }
 
-/** Durum etkisi renkleri (düşman rengine karışır). */
-const TINT_FREEZE = 0x9fe8ff, TINT_BURN = 0xff8a3d, TINT_STUN = 0xfff36b, TINT_WEAK = 0xc08bff;
+/** Durum etkisi renkleri (düşman rengine karışır): [donma, yanma, sersemleme, zayıflama]; ikincisi renk körlüğü modu (Okabe-Ito). */
+const TINTS = [0x9fe8ff, 0xff8a3d, 0xfff36b, 0xc08bff] as const;
+const TINTS_CB = [0x56b4e9, 0xe69f00, 0xf0e442, 0xcc79a7] as const;
 const FX_LIFE = 0.22; // sn
 const DMG_INDEX: Record<string, number> = Object.fromEntries(DAMAGE_TYPES.map((t, i) => [t, i]));
 
@@ -56,6 +57,8 @@ function mix(a: number, b: number, t: number): number {
 export class SimView {
   /** Partikül çizim oranı 0–1 (efekt yoğunluğu ayarı; yalnız görünüm, sim etkilenmez). */
   fxDensity = 1;
+  /** Renk körlüğü modu (S17): durum renkleri renk körü dostu palete geçer. */
+  colorBlind = false;
   readonly enemies: Layer;
   readonly bullets: Layer;
   readonly particles: Layer;
@@ -86,6 +89,7 @@ export class SimView {
   get containers() { return [this.gems.pc, this.particles.pc, this.enemies.pc, this.bullets.pc, this.fx]; }
 
   sync(sim: Sim, a: number) {
+    const tints = this.colorBlind ? TINTS_CB : TINTS;
     // Düşmanlar
     {
       const pool = sim.p.enemies, c = pool.c, ps = this.enemies.use(pool.count);
@@ -98,10 +102,10 @@ export class SimView {
         let col = enemies[c.kind[i]].color;
         if (c.elite[i]) col = mix(col, 0xfff3b0, 0.4);
         if (c.hit[i] > 0) col = c.boss[i] ? mix(col, 0xffffff, 0.5) : 0xffffff;
-        else if (c.stunT[i] > 0) col = mix(col, TINT_STUN, 0.7);
-        else if (c.slowT[i] > 0) col = mix(col, TINT_FREEZE, 0.7);
-        else if (c.burnT[i] > 0) col = mix(col, TINT_BURN, 0.55);
-        else if (c.weakT[i] > 0) col = mix(col, TINT_WEAK, 0.5);
+        else if (c.stunT[i] > 0) col = mix(col, tints[2], 0.7);
+        else if (c.slowT[i] > 0) col = mix(col, tints[0], 0.7);
+        else if (c.burnT[i] > 0) col = mix(col, tints[1], 0.55);
+        else if (c.weakT[i] > 0) col = mix(col, tints[3], 0.5);
         p.color = packColor(col, 1);
       }
     }

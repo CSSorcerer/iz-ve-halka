@@ -10,6 +10,7 @@ const CSS = `
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   background:radial-gradient(ellipse at 50% 30%,#1c1640,#0a0818);color:#f6f3ff;font-family:system-ui,sans-serif;touch-action:manipulation;overflow:auto}
 .mn.open{display:flex}
+.mn>*{zoom:var(--uiz,1)}
 .mn h1{margin:0;font-size:38px;font-weight:900;letter-spacing:.1em;color:#ff6b35;text-align:center}
 .mn h2{margin:0;font-size:26px;font-weight:900;letter-spacing:.08em}
 .mn .sub{font-size:14px;color:#b9b1d8;text-align:center;max-width:380px}
@@ -27,7 +28,7 @@ const CSS = `
 .mn .danger{border-color:#7a2a3a;color:#ff9a9a}
 `;
 
-type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing';
+type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing' | 'colorBlind' | 'leftHand';
 
 export interface MenuHooks {
   onPlay(): void;
@@ -166,6 +167,14 @@ export class MenuUi {
     seg<number>('settings.effects', [[0, 'settings.fxLow'], [1, 'settings.fxMid'], [2, 'settings.fxHigh']], () => s.effects, (v) => { s.effects = v as 0 | 1 | 2; });
     toggle('settings.ringHint', 'ringHint');
     toggle('settings.simpleRing', 'simpleRing');
+    const hd = document.createElement('div');
+    hd.className = 'sub';
+    hd.style.cssText = 'font-weight:800;color:#f6f3ff;margin-top:6px';
+    hd.textContent = t('settings.access');
+    body.appendChild(hd);
+    toggle('settings.colorBlind', 'colorBlind');
+    toggle('settings.leftHand', 'leftHand');
+    seg<number>('settings.textSize', [[0, 'settings.txtNormal'], [1, 'settings.txtBig'], [2, 'settings.txtHuge']], () => s.textSize, (v) => { s.textSize = v as 0 | 1 | 2; });
     const rb = document.createElement('button');
     rb.className = 'danger';
     rb.textContent = t('settings.reset');

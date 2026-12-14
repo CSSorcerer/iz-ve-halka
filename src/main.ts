@@ -13,7 +13,8 @@ import { CardsUi } from './ui/cards';
 import { SaveManager } from './core/save';
 import { RunUi } from './ui/runui';
 import { MenuUi } from './ui/menu';
-import { sanitizeSettings } from './core/save';
+import { sanitizeSettings, TEXT_SCALES } from './core/save';
+import { shapeMark } from './game/shapes';
 import { takeSnapshot, restoreSnapshot } from './game/snapshot';
 import { validateContent } from './content';
 import { Tutorial } from './game/tutorial';
@@ -160,16 +161,21 @@ async function boot() {
 
   let scale = 1;
   let insets = safeInsets();
+  let leftHand = false, textScale = 1;
   const layout = () => {
     insets = safeInsets();
     const { width: w, height: h } = app.screen;
     scale = Math.min(w, h) / VIEW_SHORT;
     world.scale.set(scale);
-    fps.position.set(12 + insets.left, 36 + insets.top);
+    // Sol el modu (S17): köşe düğmeleri ayna konumda (FPS yazısı karşı tarafa geçer)
+    fps.anchor.set(leftHand ? 1 : 0, 0);
+    fps.style.align = leftHand ? 'right' : 'left';
+    fps.position.set(leftHand ? w - 12 - insets.right : 12 + insets.left, 36 + insets.top);
     chip.position.set(insets.left + (w - insets.left - insets.right) / 2, 44 + insets.top);
+    chip.scale.set(textScale);
     lvText.position.set(insets.left + (w - insets.left - insets.right) / 2, 10 + insets.top);
-    fsBtn.position.set(w - 40 - insets.right, 8 + insets.top);
-    bossView.layout(w, h, insets.top + 104);
+    fsBtn.position.set(leftHand ? 14 + insets.left : w - 40 - insets.right, 8 + insets.top);
+    bossView.layout(w, h, insets.top + 44 + 60 * textScale);
   };
   layout();
   app.renderer.on('resize', layout);
@@ -210,14 +216,24 @@ async function boot() {
     rings.showHint = st.ringHint;
     sim.setSimpleRing(st.simpleRing);
     view.fxDensity = FX_DENSITY[st.effects];
+    // Erişilebilirlik (S17)
+    sim.elemColors = st.colorBlind ? sim.cfg.content.ring.elements.map((e) => e.cbColor) : null;
+    view.colorBlind = rings.shapes = st.colorBlind;
+    shownColor = -1;
+    textScale = TEXT_SCALES[st.textSize];
+    rings.textScale = textScale;
+    document.documentElement.style.setProperty('--uiz', String(textScale));
+    leftHand = st.leftHand;
+    document.body.classList.toggle('lefthand', leftHand);
+    layout();
     minFrameMs = st.fps === 30 ? 30 : 0; // 30 FPS: ~33 ms'den sık çizme
     applyJoystick();
   };
   const applyJoystick = () => {
     if (save.data.settings.joystick === 'fixed') {
+      // Sağ el: sağ alt (başparmak bölgesi); sol el modunda sol alt
       const { width: w, height: h } = app.screen;
-      joy.fixedAt = { x: insets.left + 90, y: h - insets.bottom - 110 };
-      void w;
+      joy.fixedAt = { x: leftHand ? insets.left + 90 : w - insets.right - 90, y: h - insets.bottom - 110 };
     } else joy.fixedAt = null;
   };
   window.addEventListener('resize', applyJoystick);
@@ -346,12 +362,14 @@ async function boot() {
       }
       // Element göstergesi + zincir
       {
-        const el = sim.cfg.content.ring.elements[sim.ringElem];
+        const def = sim.cfg.content.ring.elements[sim.ringElem];
+        const el = { label: `${def.symbol} ${def.label}`, color: sim.elemColor(sim.ringElem) };
         const key = `${sim.ringElem}${sim.ringAuto ? 'a' : 'm'}`;
         if (key !== chipKey) { chipKey = key; chipText.text = sim.ringAuto ? `OTO · ${el.label}` : el.label; }
         if (el.color !== shownColor) {
           shownColor = el.color;
           playerRing.clear().circle(0, 0, 26).stroke({ width: 3, color: el.color, alpha: 0.9 });
+          if (rings.shapes) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 - Math.PI / 4; shapeMark(playerRing, def.shape, Math.cos(a) * 26, Math.sin(a) * 26, 6, el.color); }
         }
         const lit = sim.combo > 0 ? sim.comboT / sim.cfg.content.ring.comboWindow : 0;
         chipGfx.clear().roundRect(-CHIP_W / 2, -CHIP_H / 2 + 10, CHIP_W, CHIP_H, 10).fill({ color: 0x14102a, alpha: 0.82 }).stroke({ width: 2, color: el.color, alpha: 0.95 });
@@ -375,7 +393,7 @@ async function boot() {
         xpBar.clear()
           .rect(x0, y0, bw, 6).fill({ color: 0x1d1833, alpha: 0.9 })
           .rect(x0, y0, bw * f, 6).fill({ color: lvFlash > 0 ? 0xffffff : 0x5ad1ff });
-        lvText.scale.set(1 + lvFlash * 0.5);
+        lvText.scale.set((1 + lvFlash * 0.5) * textScale);
       }
       joyGfx.clear();
       if (joy.fixedAt && !joy.active) {

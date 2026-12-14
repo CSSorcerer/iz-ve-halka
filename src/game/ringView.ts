@@ -6,6 +6,7 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { RING_FX_SLOTS, type Sim } from './sim';
 import { STEP } from '../core/loop';
+import { shapeMark } from './shapes';
 
 const FX_LIFE = 0.75; // sn
 const ALPHA_BANDS = 6;
@@ -21,6 +22,10 @@ export class RingView {
   private seenRings = 0;
   /** Kapatma ipucu çizgisi (ayarlardan kapatılabilir). */
   showHint = true;
+  /** Renk körlüğü modu (S17): halka kenarına ve ize element şekli işaretleri çizilir. */
+  shapes = false;
+  /** Yazı boyutu ölçeği (S17). */
+  textScale = 1;
 
   constructor() {
     this.under.addChild(this.fill, this.trail);
@@ -64,6 +69,11 @@ export class RingView {
       // zincir büyüdükçe dış hat kalınlaşır
       const comboW = 1 + Math.min(4, ev.combo - 1) * 0.18;
       g.stroke({ width: (w0 + grow * u) * comboW, color: age < flash ? 0xffffff : col, alpha: a, join: 'round' });
+      if (this.shapes) { // S17: kenar boyunca element şekli (renge bakmadan okunur)
+        const shape = sim.cfg.content.ring.elements[elem]?.shape ?? 'circle';
+        const every = Math.max(1, Math.floor(ev.n / 8));
+        for (let i = 0; i < ev.n; i += every) shapeMark(g, shape, xs[i], ys[i], 9, col, a);
+      }
       if (elem === 3) { // boşluk: poligon merkeze doğru küçülür
         const k = 1 - u, cx = ev.cx, cy = ev.cy;
         g.moveTo(cx + (xs[0] - cx) * k, cy + (ys[0] - cy) * k);
@@ -77,7 +87,8 @@ export class RingView {
     for (let r = start; r < sim.rings; r++) {
       const ev = sim.ringFx[r % RING_FX_SLOTS];
       const t = this.labels[this.labelSeq++ % LABELS];
-      const lab = sim.cfg.content.ring.elements[ev.elem]?.label ?? 'HALKA';
+      const def = sim.cfg.content.ring.elements[ev.elem];
+      const lab = def ? `${def.symbol} ${def.label}` : 'HALKA';
       t.text = (ev.caught ? `${lab} ×${ev.caught}` : lab) + (ev.combo > 1 ? `\nZİNCİR ×${ev.combo}` : '');
       t.style.fontSize = ev.caught >= 15 ? 34 : ev.caught >= 5 ? 28 : 22;
       t.style.fill = ev.color;
@@ -90,7 +101,7 @@ export class RingView {
       const age = (nowT - ((t as Text & { born?: number }).born ?? 0)) * STEP;
       if (age > 1.1) { t.visible = false; continue; }
       t.alpha = Math.min(1, (1.1 - age) * 3);
-      t.scale.set(age < 0.12 ? 0.7 + age * 2.5 : 1);
+      t.scale.set((age < 0.12 ? 0.7 + age * 2.5 : 1) * this.textScale);
       t.y -= 0.5;
     }
   }
@@ -120,6 +131,13 @@ export class RingView {
         const a = Math.max(0.05, (band + 1) / ALPHA_BANDS);
         g.stroke({ width, color: col, alpha: a * amul, cap: 'round', join: 'round' });
         i = j >= tr.end ? tr.end : j;
+      }
+    }
+    if (this.shapes) { // S17: iz üzerinde seyrek element işaretleri
+      const shape = sim.cfg.content.ring.elements[sim.ringElem]?.shape ?? 'circle';
+      for (let i = tr.end - 1; i >= tr.start; i -= 12) {
+        const a = Math.max(0.15, 1 - (t0 - ts[i]) / life);
+        shapeMark(g, shape, xs[i], ys[i], 7, col, a);
       }
     }
     // Kapatma ipucu: oyuncudan hedef noktaya kesikli çizgi + nabız atan halka

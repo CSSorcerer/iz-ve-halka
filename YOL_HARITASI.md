@@ -93,7 +93,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Halka kapanış efekti: flaş, ses, titreşim (flaş + titreşim + sarsıntı S07'de, element efektleri S09'da; ses S41)
 - [x] **Halka zinciri (kombo)**: 3 saniye içinde art arda halkalar çarpanı artırır
 - [ ] İz silen düşmanlar ve izi koruyan yükseltmeler
-- [ ] "Basit halka" modu (kapanma mesafesi daha geniş) (motor S07'de hazır, debug panelinde; ayar menüsü S17)
+- [x] "Basit halka" modu (kapanma mesafesi daha geniş) (S07 motor, S15 ayar menüsü, S17 erişilebilirlik bölümü)
 
 ### Savaş
 - [x] Otomatik silah sistemi (hedef seçimi, bekleme süresi, mermi davranışları)
@@ -193,7 +193,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] **İlk açılış eğitimi** (60 saniye) (S16: 4 adım, atlanabilir, yalnız ilk run)
 - [x] Ayarlar: ses, müzik, titreşim, ekran sarsıntısı, hasar sayıları, efekt yoğunluğu, FPS (30/60), joystick tipi (S15; ses/müzik değeri kayıtlı, motor S41; hasar sayıları ayarı S43)
 - [x] Dil: **Türkçe** (metinler dosyadan okunur, İngilizce sonradan eklenebilir)
-- [ ] Erişilebilirlik: renk körlüğü modu (elementlerde şekil farkı), yazı boyutu, sol el modu
+- [x] Erişilebilirlik: renk körlüğü modu (elementlerde şekil farkı), yazı boyutu, sol el modu (S17)
 
 ---
 

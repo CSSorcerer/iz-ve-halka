@@ -6,13 +6,13 @@ import type { RingDef, RingElementDef } from './types';
  * Boşluk merkeze çeker ve zayıflatır (bir sonraki halka için kümeler).
  */
 export const RING_ELEMENTS: readonly RingElementDef[] = [
-  { id: 'ates', label: 'ATEŞ', color: 0xff7a2f, dmgType: 'fire', dmgMult: 1,
+  { id: 'ates', label: 'ATEŞ', color: 0xff7a2f, cbColor: 0xe69f00, shape: 'triangle', symbol: '▲', dmgType: 'fire', dmgMult: 1,
     statuses: [{ kind: 'burn', chance: 1, dur: 3.5, power: 5 }] },
-  { id: 'buz', label: 'BUZ', color: 0x8fe3ff, dmgType: 'ice', dmgMult: 0.85,
+  { id: 'buz', label: 'BUZ', color: 0x8fe3ff, cbColor: 0x56b4e9, shape: 'square', symbol: '■', dmgType: 'ice', dmgMult: 0.85,
     statuses: [{ kind: 'freeze', chance: 1, dur: 2.4, power: 0.97 }] },
-  { id: 'simsek', label: 'ŞİMŞEK', color: 0xfff36b, dmgType: 'lightning', dmgMult: 1.15,
+  { id: 'simsek', label: 'ŞİMŞEK', color: 0xfff36b, cbColor: 0xf0e442, shape: 'diamond', symbol: '◆', dmgType: 'lightning', dmgMult: 1.15,
     statuses: [{ kind: 'stun', chance: 1, dur: 0.9, power: 1 }], bolts: 6 },
-  { id: 'bosluk', label: 'BOŞLUK', color: 0xc08bff, dmgType: 'void', dmgMult: 0.9,
+  { id: 'bosluk', label: 'BOŞLUK', color: 0xc08bff, cbColor: 0xcc79a7, shape: 'circle', symbol: '●', dmgType: 'void', dmgMult: 0.9,
     statuses: [{ kind: 'pull', chance: 1, dur: 0.7, power: 420 }, { kind: 'weaken', chance: 1, dur: 4, power: 0.3 }] },
 ];
 

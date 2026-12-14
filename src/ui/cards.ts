@@ -10,6 +10,9 @@ const CSS = `
   padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
   background:rgba(8,6,20,.82);color:#f6f3ff;font-family:system-ui,sans-serif;touch-action:manipulation;overflow:auto}
 #cards.open{display:flex}
+#cards>*{zoom:var(--uiz,1)}
+body.lefthand #cards .ban{right:auto;left:10px}
+body.lefthand #cards .card .tag{right:auto;left:14px;top:auto;bottom:12px}
 #cards h2{margin:0;font-size:22px;font-weight:800;letter-spacing:.04em}
 #cards .sub{font-size:13px;color:#b9b1d8;margin-top:-6px}
 #cards .row{display:flex;flex-direction:column;gap:10px;width:min(440px,100%)}

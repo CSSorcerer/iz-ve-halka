@@ -274,8 +274,12 @@ export class Sim {
     this.trail.prm.assistR = (this.cfg.simpleRing ? r.assistRSimple : r.assistR) + this.mods.assist;
   }
 
+  /** Görünüm için element renk tablosu (S17 renk körlüğü modu); null = içerikteki renkler. Mantığı etkilemez. */
+  elemColors: readonly number[] | null = null;
+  /** Elementin ekranda kullanılan rengi. */
+  elemColor(ei: number): number { return this.elemColors?.[ei] ?? this.cfg.content.ring.elements[ei]?.color ?? TRAIL_COLOR; }
   /** İz ve halka rengi: seçili elementin rengi. */
-  get trailColor(): number { return this.cfg.content.ring.elements[this.ringElem]?.color ?? TRAIL_COLOR; }
+  get trailColor(): number { return this.elemColor(this.ringElem); }
 
   /** Elementi sabitler (otomatik döngü kapanır). Sahip olunmayan/bilinmeyen için false. */
   setRingElement(k: number): boolean {
@@ -695,7 +699,7 @@ export class Sim {
     if (this.combo > this.bestCombo) this.bestCombo = this.combo;
     const cm = this.comboMultFor(this.combo);
     const dmg = this.ringBase() * (1 + (r.perEnemyBonus + this.mods.perEnemy) * caught) * el.dmgMult * cm;
-    const ecx = ev.cx, ecy = ev.cy, bolts = el.bolts ?? 0;
+    const ecx = ev.cx, ecy = ev.cy, bolts = el.bolts ?? 0, ecol = this.elemColor(ei);
     let kills = 0, boltN = 0;
     for (let k = 0; k < caught; k++) {
       const j = buf[k];
@@ -706,17 +710,17 @@ export class Sim {
         const sts = el.statuses, ks = this.eStat[ei];
         for (let q = 0; q < sts.length; q++) this.applyStatusDef(j, sts[q], ks[q], this.ringSrc, ecx, ecy);
       }
-      if (boltN < bolts) { this.pushFx(FX_LINE, ecx, ecy, c.x[j], c.y[j], el.color); boltN++; }
-      if (c.hp[j] <= 0) { kills++; this.burst(c.x[j], c.y[j], 6, el.color, 200, 0.5); }
+      if (boltN < bolts) { this.pushFx(FX_LINE, ecx, ecy, c.x[j], c.y[j], ecol); boltN++; }
+      if (c.hp[j] <= 0) { kills++; this.burst(c.x[j], c.y[j], 6, ecol, 200, 0.5); }
     }
     ev.caught = caught; ev.kills = kills; ev.dmg = dmg;
     // Halka şifası: halkanın öldürdüğü her düşman biraz can verir (halka başına sınırlı)
     const hk = r.healPerKill + this.mods.ringHeal;
     if (kills > 0 && hk > 0) this.heal(Math.min(r.healMax + this.mods.ringHeal * 10, kills * hk));
-    ev.elem = ei; ev.color = el.color; ev.combo = this.combo; ev.comboMult = cm;
+    ev.elem = ei; ev.color = ecol; ev.combo = this.combo; ev.comboMult = cm;
     this.ringsByElem[ei]++;
     if (caught > this.bestRing) this.bestRing = caught;
-    this.ringEdgeFx(ei, el.color, xs, ys, n, ecx, ecy);
+    this.ringEdgeFx(ei, ecol, xs, ys, n, ecx, ecy);
     if (this.ringAuto) this.ringElem = this.nextElem(ei);
   }
 

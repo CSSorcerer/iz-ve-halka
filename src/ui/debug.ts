@@ -8,6 +8,7 @@ import type { TimeScale } from '../core/timescale';
 
 const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
 const CSS = `
+body.lefthand #dbg-btn{right:auto;left:calc(56px + env(safe-area-inset-left))}
 #dbg-btn{position:fixed;z-index:20;right:calc(56px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));
   font:600 12px system-ui,sans-serif;color:#b9b1d8;background:rgba(14,12,26,.7);border:1px solid #3a3360;border-radius:8px;padding:8px 10px;touch-action:manipulation}
 #dbg{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;box-sizing:border-box;

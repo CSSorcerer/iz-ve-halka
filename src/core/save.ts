@@ -20,6 +20,12 @@ export interface SaveData {
     joystick: 'floating' | 'fixed';
     /** Efekt yoğunluğu (partikül çizim oranı): 0 düşük, 1 orta, 2 yüksek. */
     effects: 0 | 1 | 2;
+    /** Renk körlüğü modu (S17): elementler renk körü dostu palet + şekil işaretleriyle. */
+    colorBlind: boolean;
+    /** Sol el modu (S17): sabit joystick ve köşe düğmeleri ayna konumda. */
+    leftHand: boolean;
+    /** Yazı boyutu (S17): 0 normal, 1 büyük, 2 çok büyük. */
+    textSize: 0 | 1 | 2;
   };
   stats: { runs: number; kills: number; bestTime: number; wins: number };
   /** Kaydedilmiş yarım run (game/snapshot.ts RunSnapshot) ya da null. Eski kayıtta yoksa null. */
@@ -32,7 +38,7 @@ export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
     meta: { souls: 0, unlocked: [] },
-    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2 },
+    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0 },
     stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
     run: null,
     tutorialDone: false,
@@ -85,8 +91,13 @@ export function sanitizeSettings(s: SaveData['settings']): SaveData['settings'] 
     ringHint: bool(s.ringHint, def.ringHint), simpleRing: bool(s.simpleRing, def.simpleRing),
     joystick: s.joystick === 'fixed' ? 'fixed' : 'floating',
     effects: s.effects === 0 || s.effects === 1 || s.effects === 2 ? s.effects : def.effects,
+    colorBlind: bool(s.colorBlind, def.colorBlind), leftHand: bool(s.leftHand, def.leftHand),
+    textSize: s.textSize === 1 || s.textSize === 2 ? s.textSize : 0,
   };
 }
+
+/** Yazı boyutu ayarının ölçeği (DOM `zoom` ve Pixi yazıları). */
+export const TEXT_SCALES = [1, 1.2, 1.4] as const;
 
 export class SaveManager {
   data: SaveData = defaultSave();

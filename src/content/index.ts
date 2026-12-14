@@ -6,7 +6,7 @@ import { MAPS } from './maps';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
 import { RING, RING_ELEMENTS } from './ring';
-import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, type Content } from './types';
+import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, type Content } from './types';
 
 export * from './types';
 export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, PROGRESSION };
@@ -72,6 +72,10 @@ export function validateContent(c: Content = CONTENT): string[] {
   if (!(r.comboWindow > 0 && r.comboStep >= 0 && r.comboMax >= 1)) errs.push('halka: kombo değerleri geçersiz');
   if (r.elements.length < 1 || r.elements.length > 8) errs.push('halka: 1–8 element olmalı');
   ids('halka elementi', r.elements);
+  // S17: renk körlüğü modu için şekil ve sembol her elementte farklı olmalı
+  if (new Set(r.elements.map((e) => e.shape)).size !== r.elements.length) errs.push('halka: element şekilleri benzersiz olmalı');
+  if (new Set(r.elements.map((e) => e.symbol)).size !== r.elements.length) errs.push('halka: element sembolleri benzersiz olmalı');
+  for (const el of r.elements) if (!(ELEMENT_SHAPES as readonly string[]).includes(el.shape)) errs.push(`element ${el.id}: bilinmeyen şekil`);
   for (const el of r.elements) {
     if (!(DAMAGE_TYPES as readonly string[]).includes(el.dmgType)) errs.push(`element ${el.id}: bilinmeyen hasar tipi`);
     if (!(el.dmgMult > 0)) errs.push(`element ${el.id}: dmgMult > 0 olmalı`);

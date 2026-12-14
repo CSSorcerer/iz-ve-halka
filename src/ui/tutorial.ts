@@ -5,9 +5,9 @@ import type { Tutorial } from '../game/tutorial';
 const CSS = `
 .tut{position:fixed;left:50%;transform:translateX(-50%);top:calc(86px + env(safe-area-inset-top));z-index:20;width:min(440px,calc(100% - 24px));
   box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(20,16,42,.9);border:2px solid #5ad1ff;color:#f6f3ff;
-  font:700 16px/1.35 system-ui,sans-serif;display:none;pointer-events:none;text-align:center}
+  font:700 calc(16px * var(--uiz,1))/1.35 system-ui,sans-serif;display:none;pointer-events:none;text-align:center}
 .tut.open{display:block}
-.tut small{display:block;color:#b9b1d8;font-weight:600;font-size:12px;margin-top:4px}
+.tut small{display:block;color:#b9b1d8;font-weight:600;font-size:calc(12px * var(--uiz,1));margin-top:4px}
 .tut button{pointer-events:auto;margin-top:8px;font:700 13px system-ui,sans-serif;color:#b9b1d8;background:#2a2450;border:2px solid #4a4280;border-radius:10px;padding:8px 14px;min-height:40px}
 `;
 

@@ -10,6 +10,8 @@ const CSS = `
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   background:rgba(8,6,20,.88);color:#f6f3ff;font-family:system-ui,sans-serif;touch-action:manipulation;overflow:auto}
 .rn.open{display:flex}
+.rn>*{zoom:var(--uiz,1)}
+body.lefthand #pausebtn{right:auto;left:calc(50px + env(safe-area-inset-left))}
 .rn h2{margin:0;font-size:30px;font-weight:900;letter-spacing:.06em}
 .rn h2.won{color:#ffd24a}.rn h2.dead{color:#ff6b6b}
 .rn .sub{font-size:14px;color:#b9b1d8;text-align:center;max-width:380px}

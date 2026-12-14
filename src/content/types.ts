@@ -107,12 +107,21 @@ export interface MapDef {
 }
 
 /** Halka elementi: içerideki düşmanlara hasar tipi + durum etkileri uygular. */
+export const ELEMENT_SHAPES = ['triangle', 'square', 'diamond', 'circle'] as const;
+export type ElementShape = typeof ELEMENT_SHAPES[number];
+
 export interface RingElementDef {
   id: string;
   /** Kısa ekran etiketi (büyük harf). */
   label: string;
   /** Halka/iz rengi 0xRRGGBB. */
   color: number;
+  /** Renk körlüğü modunda kullanılan renk (Okabe-Ito paleti, S17). */
+  cbColor: number;
+  /** Şekil kimliği (S17): renk körlüğü modunda iz/halka/gösterge üzerine çizilir; her element farklı. */
+  shape: ElementShape;
+  /** Metin sembolü (gösterge ve halka yazısında, her zaman). */
+  symbol: string;
   dmgType: DamageType;
   /** Halka hasarına çarpan (elementler arası denge). */
   dmgMult: number;

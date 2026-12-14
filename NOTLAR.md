@@ -193,3 +193,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 - Son testte: eğitimi ilk açılışta (kaydı sil → Oyna) dene; metinler yeterince açık mı, süreler (`TUTORIAL_STEPS.maxSec`) uygun mu? Beğenmezsen eğitimsiz anlaşılırlık için halka ipucu çizgisi ve metinler ayarlanır.
 - Sonraki: S17 (Sonnet / medium): erişilebilirlik (renk körlüğü, basit halka, sol el, yazı boyutu).
 - ZİNCİR DURDU: S16 oturumu S17'yi açamadı (oturum zinciri derinlik sınırı 8/8). S17'yi kullanıcı yeni bir kök oturumdan elle başlatmalı (prompt OTOMATİK ZİNCİR MODU'ndaki kalıp, kod S17).
+
+## S17 (erişilebilirlik: renk körlüğü, basit halka, sol el, yazı boyutu)
+- Not: S17'den itibaren oturumlar zincir yerine kullanıcının "Sınırsız devam" isteğiyle tek bulut oturumunda sırayla yapılıyor (her kod ayrı commit). Push `claude/sweet-feynman-9ul33f` dalına + taslak PR; main'e birleştirme kullanıcıda (Pages main'den yayınlar).
+- Yapıldı: `RingElementDef`'e `shape` (Ateş üçgen, Buz kare, Şimşek baklava, Boşluk delikli daire), `symbol` (▲ ■ ◆ ●, gösterge ve halka yazısında **her zaman**) ve `cbColor` (Okabe-Ito) eklendi; `validateContent` şekil/sembol benzersizliğini denetler. `game/shapes.ts` (`shapePath/shapeMark`). Ayarlar (Erişilebilirlik bölümü): **Renk körlüğü modu** (element renkleri + durum renkleri renk körü paletine geçer; halka kenarına, ize ve oyuncu halkasına şekil işaretleri), **Sol el modu** (sabit joystick, ⏸, ⛶, DBG ve FPS yazısı ayna konumda), **Yazı boyutu** (Normal/Büyük/Çok büyük = ×1/1,2/1,4; DOM panellerinde CSS `zoom: var(--uiz)`, Pixi'de seviye yazısı, element göstergesi, halka yazıları). Basit halka zaten vardı, Erişilebilirlik bölümünün üstünde.
+- Sim: `elemColors` (görünüm renk tablosu, null = içerik rengi) + `elemColor(ei)`; mantığa/checksum'a etkisi yok (test var). Kayıt: `colorBlind/leftHand/textSize` (SAVE_VERSION artmadı).
+- **Değişiklik:** sabit joystick artık varsayılan (sağ el) **sağ altta**; sol el modunda sol altta (S15'te sol alttaydı).
+- Test: 170 test geçiyor (+4 `access.test.ts`), build temiz, Playwright'ta 3 mod açıkken menü/ayar/oyun hatasız.
+- Eksik: düşman türleri yalnız renkle ayrılıyor (şekil S38 çizimlerinde), hasar sayıları yok (S43), yatay mod düzeni ayrıca denenmedi. FPS/debug yazısı dar ekranda element göstergesiyle çakışabiliyor (yalnız debug).
+
+### KULLANICI ONAYI BEKLİYOR (S17: "her mod telefonda denendi")
+- Üç modu telefonda dene: şekiller (boyutları `ringView.ts`/`main.ts` 6–9 birim) yeterince seçiliyor mu, sabit joystick sağ altta rahat mı, "Çok büyük" yazıda kartlar ekrana sığıyor mu?
+- Sonraki: S18 (Sonnet / high): element birleşimleri (6 adet).
