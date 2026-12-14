@@ -32,6 +32,10 @@ import { setLook } from './game/look';
 import { TILT, UPRIGHT_SY, tiltedScale, viewBounds, screenDirToWorld } from './game/depth';
 import { Horizon } from './game/horizon';
 import { DecorField } from './game/decorArt';
+import { SpellFx } from './game/spellFx';
+import { Lights } from './game/lights';
+import { Bloom, bloomOn } from './game/bloom';
+import { LOOK } from './game/look';
 import type { ShakeKind } from './core/camera';
 import { AudioEngine } from './core/audio';
 import { MusicPlayer, type MusicInput } from './core/music';
@@ -235,7 +239,12 @@ async function boot() {
   grid.alpha = 0.8; // G1: zemin ızgarası sönük (parlaklık hiyerarşisi)
   view.particles.pc.blendMode = 'add'; // kıvılcımlar toplamalı (parlak)
   grid.visible = false; // Y2: nokta ızgarası yerine dokulu zemin (mapArt/ground.ts)
-  world.addChild(grid, mapView.under, terrainView.g, mapView.ambient, fxView.under, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, fusionView.under, bossView.under, ...view.containers, fxView.over, bossView.over, player, rings.over, fusionView.over, dmgView.g);
+  const spellFx = new SpellFx(); // Y4: halka kapanışı büyüsü (rün dairesi, sütun, şok dalgası, element parçaları)
+  const lights = new Lights(); // Y4: zemine ışık lekeleri
+  const bloom = new Bloom(app.renderer); // Y4: gerçek bloom (yalnız yüksek kademe)
+  world.addChild(grid, mapView.under, terrainView.g, lights.pc, mapView.ambient, fxView.under, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, spellFx.ground, fusionView.under, bossView.under, ...view.containers, spellFx.upright, fxView.over, bossView.over, player, rings.over, fusionView.over, dmgView.g);
+  /** Bloom'a giren parlak katmanlar. */
+  const bright = new Set([rings.under, spellFx.ground, spellFx.upright, fxView.under, fxView.over, fusionView.under, fusionView.over, view.bullets.pc, view.particles.pc, view.fx]);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
   const xpBar = new Graphics();
@@ -243,7 +252,7 @@ async function boot() {
   lvText.anchor.set(0.5, 0);
   const horizon = new Horizon(); // Y1: ufuk sisi (ekranın üst kenarı koyulaşır)
   horizon.setColor(sim.map.background);
-  ui.addChild(horizon.view, screenFx.view, flashGfx, xpBar, lvText, bossView.hud);
+  ui.addChild(bloom.sprite, horizon.view, screenFx.view, flashGfx, xpBar, lvText, bossView.hud);
   let shownLevel = 1, lvFlash = 0, shownHit = sim.hitTick;
 
   // Element göstergesi (üst orta): sıradaki halkanın elementi + zincir sayacı. Dokunmak seçimi değiştirir.
@@ -304,6 +313,7 @@ async function boot() {
     scale = tiltedScale(w, h, VIEW_SHORT); // Y1: eğik bakış; dikey ekranda görünen yükseklik sınırlı
     world.scale.set(scale, scale * TILT);
     horizon.layout(w, h);
+    bloom.resize(w, h);
     // Sol el modu (S17): köşe düğmeleri ayna konumda (FPS yazısı karşı tarafa geçer)
     fps.anchor.set(leftHand ? 1 : 0, 0);
     fps.style.align = leftHand ? 'right' : 'left';
@@ -440,6 +450,7 @@ async function boot() {
   fps.hitArea = { contains: (x: number, y: number) => x > -12 && x < 260 && y > -12 && y < 60 };
   fps.on('pointertap', (e) => { e.stopPropagation(); debug.registerTap(); });
 
+  let lastAlpha = 0;
   const placeGrid = (cx: number, cy: number) => {
     // Sonsuz hissi: kamerayı izleyen döşeme, desen dünyaya sabit
     const { width: w, height: h } = app.screen;
@@ -451,6 +462,7 @@ async function boot() {
     // S39 dekor ve ortam parçacıkları (görünen alan, gerçek zaman)
     const vb = viewBounds(cx, cy, w, h, scale, 16);
     view.decor?.update(vb.x0, vb.y0 - 120, vb.x1, vb.y1 + 40, sim.terrain); // üstte pay: uzun objelerin tepesi ekrana girer
+    lights.sync(sim, lastAlpha, LOOK.glow, vb.x0, vb.y0, vb.x1, vb.y1, performance.now() / 1000);
     mapView.sync(vb.x0, vb.y0, vb.x1, vb.y1, performance.now() / 1000, view.fxDensity);
   };
 
@@ -564,6 +576,7 @@ async function boot() {
       const r0 = performance.now();
       perf.begin();
       setLook(view.fxDensity, scale, app.renderer.resolution); // G1: ışıma kademesi + en ince çizgi
+      lastAlpha = alpha;
       placeGrid(cx, cy); perf.lap('zemin');
       view.sync(sim, alpha); perf.lap('düşman');
       bossView.sync(sim, alpha); perf.lap('boss');
@@ -571,7 +584,8 @@ async function boot() {
       charView.sync(sim, alpha);
       ghostView.sync(sim, alpha); perf.lap('birleşim');
       fxView.density = view.fxDensity;
-      fxView.sync(sim, alpha); perf.lap('efekt');
+      fxView.sync(sim, alpha);
+      spellFx.detail = LOOK.glow; spellFx.sync(sim, alpha); perf.lap('efekt');
       { // büyük halka flaşı (efekt yoğunluğu düşükse ya da sarsıntı kapalıysa yok)
         const fa = save.data.settings.effects > 0 && save.data.settings.shake && !reduced ? fxView.flash(sim, alpha) : 0;
         if (fa > 0 || flashOn) { flashGfx.clear(); flashOn = fa > 0; if (flashOn) flashGfx.rect(0, 0, w, h).fill({ color: PAL.white, alpha: fa }); }
@@ -676,6 +690,7 @@ async function boot() {
       cardsUi.sync();
       tutorialUi?.sync();
       perf.lap('yazı');
+      bloom.render(world, bright, bloomOn(LOOK.glow, qualityNow.level)); // Y4: yalnız en üst kalite basamağında
       app.render(); perf.lap('gpu');
       drawMs = drawMs * 0.95 + (performance.now() - r0) * 0.05;
       // S45: oyun akarken kare süresini otomatik kaliteye ver; menü/duraklatma/kart seçiminde ölçme

@@ -123,12 +123,27 @@ Siluet testi: her düşman türü tek renk siluet olarak ayırt edilebilir (S38 
 - **Nefes:** seçili/etkin şeyler 0,7–1,0 alfa arasında 1–2 sn nabız. Aynı anda ekranda en çok 3 farklı nabız ritmi.
 - **Ekran sarsıntısı:** yalnız büyük halka (≥ 10 düşman), boss vuruşu, boss ölümü. Genlik ≤ 9 px.
 
-## 7. Efekt bütçesi (performans ile ortak, S40/S44)
+## 7. Gösteriş ve efekt bütçesi (Y4/S61; performans ile ortak)
 
-- Parçacık havuzu sınırlı (`CAP.particles`); efekt yoğunluğu ayarı (düşük %30, orta %65, yüksek %100) çizim oranını keser, oyunu değil.
-- Işıma (glow) yalnız katman 1 ve boss saldırı kenarında; tam ekran filtre yok. Halka parlaması, donma, boşluk bükülmesi S40'ta tek geçişli basit shader ya da önceden üretilmiş doku ile.
-- Her kare yeniden oluşturulan Graphics sayısı sınırlı; statik şekiller (düşman siluetleri) **bir kez dokuya** çizilir ve sprite olarak çoğaltılır (tek atlas).
-- Hedef: orta seviye telefonda 60 FPS, 400 düşman.
+Büyüler **büyük ve parlak**, ama halka hâlâ kahraman: en parlak an halkanın kapandığı an.
+
+- **Halka kapanışı** (`src/game/spellFx.ts`): zeminde parlak rünlü daire (iç/dış çember, dönen çentikler) + keskin şok dalgası (yatık);
+  dik katta yükselen ışık sütunu; büyüklük yakalanan düşmanla (12'de tam). Ömür 1 sn, sütun 0,65 sn.
+- **Element parçaları** (yatık + dik): Ateş halka kenarında yükselen alev dilleri; Buz gökten düşüp kırılan kıymıklar; Şimşek gökten inen dallanan
+  yıldırımlar (beyaz çekirdek + renkli hale); Boşluk içe dönerek yükselen karanlık zerreler (+ fxView'daki zemin bükülmesi). Rastgelelik yok (olay tohumu).
+- **Zemine ışık** (`src/game/lights.ts`): tek radyal doku, toplamalı, zemin katında elips: oyuncu (karakter renginde), halka kapanışı, patlama, lav göleti, mermiler, düşman mermileri (kırmızı).
+- **Bloom** (`src/game/bloom.ts`): yalnız en üst kalite basamağında (Yüksek ya da otomatiğin tepesi) ve tam ışımada. Parlak katmanlar (iz, halka, büyü, ışıma, kıvılcım, mermi, şimşek) ¼ çözünürlüğe çizilip bulanıklaştırılır, toplamalı eklenir. Zemin, gövde, arayüz bloom'a girmez.
+- **Kıvılcımlar**: %30 büyük; yüksek kademede her birinin arkasında hareket izi kopyası (görsel yoğunluk ×2, sim ve havuz aynı).
+
+| Kademe (ışıma) | Büyü | Işık lekeleri | Bloom | Kıvılcım |
+|---|---|---|---|---|
+| Tam (efekt ≥ 0,9) | rün + şok + sütun + tüm parçalar | hepsi | yalnız kalite basamağı 0'da | %100 + iz kopyası |
+| Yarım (≥ 0,5) | rün + şok + sütun + yarım parça | oyuncu, halka, patlama, lav, mermilerin ⅓'ü | yok | %75 |
+| Kapalı (düşük) | rün dairesi + şok dalgası | oyuncu, halka, patlama, lav | yok | %50 |
+
+- Tam ekran filtre yalnız bloom'un ¼ dokusunda; başka filtre yok. Büyük halka ekran flaşı ≤ 120 ms ve ≤ 0,3 (değişmedi, §9).
+- Ölçüm (yazılım GPU, 450 düşman + 200 mermi/sn): yüksek 18 → 14 FPS (bloom + mermi ışıkları), otomatik ve düşük değişmedi. Gerçek telefonda otomatik kip gerekirse basamak indirip bloom'u kapatır.
+- Hedef: orta seviye telefonda 60 FPS, 400 düşman (otomatik kalite ile).
 
 ## 8. Arayüz tasarım sistemi
 

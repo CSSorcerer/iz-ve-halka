@@ -48,11 +48,11 @@ Her grup ayrı commit; bitince `[x]`, NOTLAR.md'ye not, `SANAT_YONU.md` ilgili b
 - [x] Boss: katmanlı, büyük, evreye göre değişen gövde; zemine düşen büyük gölge
 
 ### Y4. Gösteriş: büyü ve ışık efektleri (S61) — `fxView.ts`, `ringView.ts`, `fusionView.ts`, `view.ts`
-- [ ] Gerçek bloom yalnız yüksek kademede (parlak katman düşük çözünürlüklü dokuya çizilip bulanıklaştırılır, toplamalı geri eklenir); diğer kademelerde mevcut sahte ışıma
-- [ ] Halka kapanışı: yere işlenen parlak rünlü daire + yükselen ışık sütunu + şok dalgası; büyüklükle ölçeklenir
-- [ ] Silah/element efektleri dolgun: ateş alevi dili, buz parça yağmuru, şimşek dallanması, boşluk girdabı (yere yatan + dik parçalar)
-- [ ] Zemine ışık lekeleri (toplamalı radyal doku): mermiler, patlamalar, lav, oyuncu ışığı zemini aydınlatır
-- [ ] Parçacık yoğunluğu ve boyutu artırılır, kalite kademesine bağlı (düşükte %50), havuz sınırı korunur
+- [x] Gerçek bloom yalnız yüksek kademede (parlak katman düşük çözünürlüklü dokuya çizilip bulanıklaştırılır, toplamalı geri eklenir); diğer kademelerde mevcut sahte ışıma
+- [x] Halka kapanışı: yere işlenen parlak rünlü daire + yükselen ışık sütunu + şok dalgası; büyüklükle ölçeklenir
+- [x] Silah/element efektleri dolgun: ateş alevi dili, buz parça yağmuru, şimşek dallanması, boşluk girdabı (yere yatan + dik parçalar)
+- [x] Zemine ışık lekeleri (toplamalı radyal doku): mermiler, patlamalar, lav, oyuncu ışığı zemini aydınlatır
+- [x] Parçacık yoğunluğu ve boyutu artırılır, kalite kademesine bağlı (düşükte %50), havuz sınırı korunur
 
 ### Y5. Ton ve ortam ışığı (S62) — `ui/theme.ts`, `content/maps.ts`, `mapArt.ts`
 - [ ] Karanlık fantastik palet: PAL oyun alanı rolleri ve harita zemin tonları yeni yöne göre (kontrast testleri güncellenir, geçmeli)

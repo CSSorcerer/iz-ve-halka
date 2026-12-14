@@ -968,3 +968,19 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 - Düşmanların dönmeyip yalnız sağa/sola bakması doğal mı; okçu/koşucu gibi yönlü türlerde nereye gittikleri anlaşılıyor mu?
 - Oyuncu figürü (başlık + cüppe) yeterince büyük ve okunaklı mı? Karakterler aksesuarlarından ayırt ediliyor mu? Menüdeki portreler düzgün mü?
 - Boss evre değişiminde gövdenin çatlayıp parlaması fark ediliyor mu?
+
+## S61 (Y4: gösteriş — büyü ve ışık efektleri)
+- **Bloom** (`game/bloom.ts`): yalnız kalite basamağı 0 + tam ışımada. Dünyanın parlak çocukları (iz/halka, büyü, fxView, birleşim, mermi, kıvılcım, şimşek) görünürlük geçici değiştirilerek ¼ çözünürlüklü RenderTexture'a çizilir (`renderer.render({ container: world, transform: L/4 })`), BlurFilter ile ikinci ¼ dokuya, ekranda ×4 toplamalı Sprite (arayüzün altında). Diğer kademelerde eski sahte ışıma.
+- **Halka kapanışı** (`game/spellFx.ts`): zeminde rünlü daire + şok dalgası, dik katta ışık sütunu; element parçaları: ateş alev dilleri, buz düşen kıymık (yerde kırılır), şimşek gökten dallanan yıldırım, boşluk içe dönen yükselen zerreler. Büyüklük `caught/12`. Kademe: 0 yalnız rün + şok, 1 + sütun + yarım parça, 2 hepsi. Tohum olay tick'i (titreme yok).
+- **Zemine ışık** (`game/lights.ts`): radyal doku, toplamalı ParticleContainer (320), zemin katında: oyuncu, halka, nova, lav göleti (nefes), mermi ve düşman mermisi (tam: hepsi, yarım: ⅓, düşük: yok).
+- **Kıvılcım** (`view.ts`): %30 büyük, `particleShare` tam/orta/düşük = %100/%75/%50 (eski düşük %30), tam ışımada her kıvılcıma geri konuma doğru iz kopyası (katman kapasitesi 2×, sim havuzu aynı).
+- `scripts/gorsel-ekran.cjs`: `KALITE=high|low|auto` (kaliteyi sabitler), `BUYU=<sn>` (duraklatılmış sahneye dört elementin halka kapanışını yazar; yalnız görüntü), `HALKA=<ms>` (gerçek kapanışı yakalamaya çalışır; düşman izi bölerse tutmayabilir).
+- Test: `game/y4fx.test.ts` (6 test: bloom kademesi, kıvılcım payı, mermi ışığı kademesi, büyü boyutu/parça, element başına çizim ve kademe artışı + ömür sonu, determinizm). 450 test geçiyor, build temiz.
+- `telefon-perf.cjs 1` (yazılım GPU): Y3 sonrası 18 / 45 / 60 / 60 → Y4 sonrası 14 / 40 / 60 / 60 FPS. Yüksek kipteki düşüş bloom + 200 mermi ışığından (yazılım rasterleştiricide ikinci çizim); otomatik/düşük etkilenmedi.
+- Görüntü: Gece Bozkırı ve Lav Ovası, yüksek kalite, dört element kapanışı önce/sonra + düşük kalite sonra; konsol hatası yok.
+
+### KULLANICI ONAYI BEKLİYOR (S61 / Y4)
+- Gerçek telefonda halka kapanışı: rün dairesi, ışık sütunu, element parçaları (alev, buz kıymığı, yıldırım, boşluk zerresi) "gösterişli" mi, fazla mı? Kalabalıkta düşmanları ve düşman mermilerini örtüyor mu?
+- "Yüksek" kalitede bloom: güzel mi, yoksa bulanık/aşırı parlak mı? Isınma ve FPS ("Yüksek" ile "Otomatik" karşılaştır).
+- Zemin ışıkları (oyuncu çevresi, mermiler, lav) okunabilirliği bozuyor mu?
+- "Düşük" kalitede sade sürüm (yalnız rün dairesi + şok dalgası) yeterli mi?

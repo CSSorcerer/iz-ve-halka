@@ -16,7 +16,7 @@ import { DECOR_BASE, DECOR_KINDS, DECOR_MAX, PILLAR_BASE, PILLAR_CELL, drawDecor
 import { FLY_H, LIFT, UPRIGHT_SY, bandSort, fogAlpha, shadowAll, standY } from './depth';
 
 /** RGB → Pixi parçacık rengi (BGR + alfa üst baytta). */
-function packColor(rgb: number, alpha: number): number {
+export function packColor(rgb: number, alpha: number): number {
   const bgr = ((rgb & 0xff) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 0xff);
   return bgr + (((alpha * 255) | 0) << 24);
 }
@@ -49,6 +49,10 @@ function tex(renderer: Renderer, g: Graphics): Texture {
 }
 
 const FX_LIFE = 0.22; // sn
+/** Y4: kıvılcım çizim payı: efekt yoğunluğu tam → %100, orta → %75, düşük → %50. */
+export function particleShare(fx: number): number {
+  return fx >= 0.9 ? 1 : fx >= 0.5 ? 0.75 : 0.5;
+}
 /** Y1: gölge katmanında düşmanlardan sonraki yuvalar: oyuncu + sandıklar. */
 const SHADOW_EXTRA = 9;
 const DMG_INDEX: Record<string, number> = Object.fromEntries(DAMAGE_TYPES.map((t, i) => [t, i]));
@@ -135,7 +139,7 @@ export class SimView {
     const gemTex = tex(renderer, new Graphics()
       .poly([0, -7, 5, 0, 0, 7, -5, 0]).fill({ color: PAL.white })
       .poly([0, -7, 5, 0, 0, 7, -5, 0]).stroke({ width: 1.5, color: PAL.outline, alpha: 0.6 }));
-    this.particles = new Layer(partTex, CAP.particles, true, true);
+    this.particles = new Layer(partTex, CAP.particles * 2, true, true); // Y4: her kıvıcıma bir iz kopyası (yüksek kademe)
     this.gems = new Layer(gemTex, CAP.gems, true, true);
     this.enemies = new Layer(enemyTex, CAP.enemies + DECOR_MAX, true, true, true, true); // Y2: dekor ve sütunlar da bu katta (y-sıralama)
     this.bullets = new Layer(bulletTex, CAP.bullets, true, true);
@@ -349,14 +353,24 @@ export class SimView {
     }
     // Partiküller
     {
-      const pool = sim.p.particles, c = pool.c, ps = this.particles.use(pool.count), dens = this.fxDensity;
-      for (let i = 0; i < pool.count; i++) {
+      // Y4: kıvılcımlar %30 büyük; yoğunluk kademeye bağlı (düşükte %50); yüksek kademede her kıvılcımın arkasında
+      // hareket izi kopyası (bir önceki konuma doğru, küçük ve soluk) → görsel yoğunluk iki kat, sim aynı, havuz sınırı aynı.
+      const pool = sim.p.particles, c = pool.c, n = pool.count, trail = LOOK.glow >= 2;
+      const ps = this.particles.use(trail ? n * 2 : n), dens = particleShare(this.fxDensity);
+      for (let i = 0; i < n; i++) {
         const p = ps[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
         p.y = standY(c.py[i] + (c.y[i] - c.py[i]) * a, FLY_H);
-        const t = c.life[i] / c.max[i];
-        p.scaleX = p.scaleY = (i % 10) / 10 < dens ? c.size[i] * (0.4 + 0.6 * t) : 0;
+        const t = c.life[i] / c.max[i], on = (i % 10) / 10 < dens;
+        p.scaleX = p.scaleY = on ? c.size[i] * (0.4 + 0.6 * t) * 1.3 : 0;
         p.color = packColor(c.color[i], t);
+        if (trail) {
+          const q = ps[n + i];
+          q.x = c.px[i] + (c.x[i] - c.px[i]) * (a - 1.2);
+          q.y = standY(c.py[i] + (c.y[i] - c.py[i]) * (a - 1.2), FLY_H);
+          q.scaleX = q.scaleY = on ? c.size[i] * (0.3 + 0.4 * t) : 0;
+          q.color = packColor(c.color[i], t * 0.5);
+        }
       }
     }
   }
