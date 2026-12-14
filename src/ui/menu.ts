@@ -68,7 +68,7 @@ const CSS = `
 .mn .tier{display:inline-block;min-width:18px;font-size:11px;color:var(--text-dim);margin-right:4px}
 `;
 
-type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing' | 'colorBlind' | 'leftHand' | 'ghost';
+type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing' | 'colorBlind' | 'leftHand' | 'ghost' | 'showFps';
 
 export interface MenuHooks {
   onPlay(): void;
@@ -548,6 +548,7 @@ export class MenuUi {
     toggle('settings.ringHint', 'ringHint');
     toggle('settings.simpleRing', 'simpleRing');
     toggle('settings.ghost', 'ghost');
+    toggle('settings.showFps', 'showFps');
     seg<number>('settings.dmgNumbers', [[0, 'settings.dmgOff'], [1, 'settings.dmgFew'], [2, 'settings.dmgAll']], () => s.dmgNumbers, (v) => { s.dmgNumbers = v as 0 | 1 | 2; });
     const hd = document.createElement('div');
     hd.className = 'sub';

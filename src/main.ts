@@ -15,6 +15,7 @@ import { DmgView } from './game/dmgView';
 import { ghostFromRun, ghostLife } from './game/ghost';
 import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
+import { devStatsVisible } from './core/devstats';
 import { Perf } from './core/perf';
 import { AutoQuality, resolveQuality, lowBattery, SAVER_LEVEL } from './core/quality';
 import { Joystick } from './core/joystick';
@@ -358,6 +359,7 @@ async function boot() {
     rings.showHint = st.ringHint;
     sim.setSimpleRing(st.simpleRing);
     applyQuality();
+    fps.visible = devStatsVisible(st.showFps, location.search);
     // Erişilebilirlik (S17)
     sim.elemColors = st.colorBlind ? sim.cfg.content.ring.elements.map((e) => e.cbColor) : null;
     view.colorBlind = rings.shapes = st.colorBlind;
@@ -626,7 +628,7 @@ async function boot() {
       }
       perf.lap('arayüz');
       const f = meter.tick(performance.now());
-      if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
+      if (frame++ % 15 === 0 && fps.visible) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
         const fs = perf.frameStats();
         fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms\n` +
