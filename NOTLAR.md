@@ -845,3 +845,13 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere göre) uygunluğu ve harita başına ayırt edilebilirliği kullanıcı tarafından denenmeli.
 
 **Sonraki:** Faz H bitti. Kullanıcının telefonda testi ve hata listesi bekleniyor.
+
+## S55 (Tek elle dikey düzen, başparmak bölgesi)
+- İnceleme: oyunda aktif yetenek düğmesi yok (otomatik ateş). Taşınacak şeyler: duraklat düğmesi, duraklatma/kayıt/kural panelleri, kart seçimi.
+- **Duraklat düğmesi** sağ üstten alt köşeye (52 px) taşındı; joystick'in karşı köşesinde (sağ elde sol alt, sol elde sağ alt) — sürüklerken yanlışlıkla basılmaz. Çentik boşluğuna uyar. Yerleşim kuralı `src/ui/thumb.ts`.
+- **Dikey ekranda** duraklatma, "kayıtlı run" ve kural seçimi panelleri ile kart seçimi alta yaslanır (Devam / kart düğmeleri başparmak erişiminde). Yatayda eski ortalı düzen.
+- Tam ekran düğmesi üstte kaldı (nadir kullanılıyor). Oynanışa dokunulmadı.
+- Test: `ui/thumb.test.ts` (4 test). 392 test geçiyor, build temiz. Playwright (iPhone 13): düğme (16, 584) alt kısımda, pause paneli altta, hata yok.
+
+### KULLANICI ONAYI BEKLİYOR (S55)
+- Gerçek telefonda tek elle: duraklat düğmesine rahat ulaşılıyor mu, joystick ile çakışıyor mu? Kartlar alta yaslı hali rahat mı? Sol el modunu da dene.

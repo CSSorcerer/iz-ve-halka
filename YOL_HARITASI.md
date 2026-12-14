@@ -187,7 +187,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ## AŞAMA 5: Arayüz
 
 - [x] Ana menü: Oyna, Karakterler, Ruh Ağacı, Kodeks, Ayarlar (S15: Oyna + Ayarlar çalışır, diğer üçü "yakında" pasif)
-- [ ] Tek elle oynanabilen dikey düzen, önemli butonlar başparmak bölgesinde
+- [x] Tek elle oynanabilen dikey düzen, önemli butonlar başparmak bölgesinde (S55)
 - [ ] Yatay mod desteği
 - [x] Seviye atlama kartları: büyük, okunaklı, yanlış dokunmaya karşı kısa kilit (S11)
 - [x] **İlk açılış eğitimi** (60 saniye) (S16: 4 adım, atlanabilir, yalnız ilk run)
