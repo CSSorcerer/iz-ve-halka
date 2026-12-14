@@ -27,6 +27,8 @@ function newMods(): Record<ModKey, number> {
 export const PLAYER_R = 16;
 /** Oyuncunun hasar alan gövdesi (görünen yarıçaptan küçük: halka çizerken düşmanın yanından sıyırmak affedilir, S14). */
 export const PLAYER_HURT_R = 10;
+/** Hasar olayı halkası boyutu (2'nin kuvveti) ve bayrakları (S43). */
+export const DMG_FX = 512, DMG_CRIT = 1, DMG_RING = 2, DMG_BOSS = 4;
 const ENEMY_R_MAX = 28; // boss hariç (boss ayrıca denetlenir) // elite dahil en büyük düşman yarıçapı (content: merge.maxRadius ≤ 28)
 const SEP_R = 26; // düşmanlar arası ayrılma yarıçapı
 const SPAWN_R0 = 700, SPAWN_R1 = 820; // görüş dışı halka
@@ -284,6 +286,9 @@ export class Sim {
   readonly ringsByElem: Int32Array;
   /** Son halkalar (halka tampon: rings % RING_FX_SLOTS). Görünüm `rings` sayacının değişimini izler. */
   readonly ringFx: RingEvent[] = [];
+  /** Hasar sayıları için olay halkası (S43; yalnız görsel, sim'i etkilemez). `dmgN` toplam yazılan olay. */
+  readonly dmgFx = { x: new Float32Array(DMG_FX), y: new Float32Array(DMG_FX), v: new Float32Array(DMG_FX), key: new Int32Array(DMG_FX), flags: new Uint8Array(DMG_FX) };
+  dmgN = 0;
   private ringPending = false;
   private readonly ringBuf = new Int32Array(CAP.enemies);
   private readonly weights: Float64Array;
@@ -1486,6 +1491,11 @@ export class Sim {
     c.hp[j] -= d;
     if (direct) c.hit[j] = Math.max(c.hit[j], 0.08);
     this.dmgBy[src] += d;
+    if (d > 0) {
+      const f = this.dmgFx, k = this.dmgN++ & (DMG_FX - 1);
+      f.x[k] = c.x[j]; f.y[k] = c.y[j]; f.v[k] = d; f.key[k] = e.handle[j];
+      f.flags[k] = (crit ? DMG_CRIT : 0) | (src === this.ringSrc ? DMG_RING : 0) | (c.boss[j] ? DMG_BOSS : 0);
+    }
     if (crit) this.burst(c.x[j], c.y[j], 6, 0xffe14d, 260, 0.35);
     if (c.hp[j] <= 0) {
       e.kill(j);

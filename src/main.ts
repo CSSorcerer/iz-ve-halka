@@ -10,6 +10,7 @@ import { GhostView } from './game/ghostView';
 import { PlayerView } from './game/playerView';
 import { MapView } from './game/mapArt';
 import { FxView } from './game/fxView';
+import { DmgView } from './game/dmgView';
 import { ghostFromRun, ghostLife } from './game/ghost';
 import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
@@ -21,7 +22,7 @@ import { CardsUi } from './ui/cards';
 import { SaveManager } from './core/save';
 import { RunUi } from './ui/runui';
 import { MenuUi } from './ui/menu';
-import { installTheme } from './ui/theme';
+import { installTheme, veil } from './ui/theme';
 import { AudioEngine } from './core/audio';
 import { MusicPlayer, type MusicInput } from './core/music';
 import { SfxWatch } from './game/sfxWatch';
@@ -67,6 +68,7 @@ async function boot() {
     return;
   }
   installTheme();
+  void veil(true, true); // S43: açılışta örtü; menü ya da oyun hazır olunca açılır
   // Ses (S41): tarayıcı kuralı gereği ilk dokunuş/tuşta açılır
   const audio = new AudioEngine();
   const unlockAudio = () => audio.unlock();
@@ -109,7 +111,6 @@ async function boot() {
   const hpGfx = new Graphics();
   player.addChild(playerView.fx, playerRing, playerView.body, hpGfx);
   let shownColor = -1;
-  const origin = new Graphics().circle(0, 0, 180).stroke({ width: 4, color: 0xff6b35, alpha: 0.5 });
   // Ana menü: Oyna'ya basılana kadar oyun kurulmaz. Ayarlar kalıcıdır, değişince `applySettings` çalışır.
   let applySettings = () => {};
   let menuPlay: () => void = () => {};
@@ -123,7 +124,9 @@ async function boot() {
   const skipMenu = new URLSearchParams(location.search).has('n') || new URLSearchParams(location.search).get('menu') === '0';
   if (!skipMenu) {
     menu.openMain();
+    void veil(false);
     await new Promise<void>((res) => { menuPlay = res; });
+    await veil(true); // S43: menüden oyuna kararak geçiş
   }
   const charParam = new URLSearchParams(location.search).get('char');
   const simCfg = { ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing, cards: new URLSearchParams(location.search).get('cards') !== '0',
@@ -155,7 +158,7 @@ async function boot() {
     if (simRef && !simRef.ended) metaNotes(simRef);
     save.data.run = null; save.save();
     const u = new URL(location.href); u.searchParams.delete('seed');
-    location.assign(u.toString());
+    void veil(true).then(() => location.assign(u.toString())); // S43: kararak geçiş
   };
   let simRef: Sim | null = null;
   let joyRelease = () => {};
@@ -196,9 +199,11 @@ async function boot() {
   const terrainView = new TerrainView();
   const mapView = new MapView(app.renderer, sim.map); // S39 harita dekoru
   const fxView = new FxView(); // S40 ışıma, donma, bükülme
+  const dmgView = new DmgView(); // S43 hasar sayıları
+  dmgView.reset(sim);
   const flashGfx = new Graphics();
   view.particles.pc.blendMode = 'add'; // kıvılcımlar toplamalı (parlak)
-  world.addChild(grid, mapView.under, origin, terrainView.g, mapView.ambient, fxView.under, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, fusionView.under, bossView.under, ...view.containers, fxView.over, bossView.over, player, rings.over, fusionView.over);
+  world.addChild(grid, mapView.under, terrainView.g, mapView.ambient, fxView.under, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, fusionView.under, bossView.under, ...view.containers, fxView.over, bossView.over, player, rings.over, fusionView.over, dmgView.g);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
   const xpBar = new Graphics();
@@ -402,6 +407,7 @@ async function boot() {
     flushStats();
     const st = save.data.stats;
     st.runs++; if (sim.ended === 'won') st.wins++;
+    const record = sim.cfg.mortal && st.runs > 1 && sim.time > st.bestTime; // ilk run rekor sayılmaz
     st.bestTime = Math.max(st.bestTime, sim.time);
     const fresh = recordUnlocks(CONTENT.characters, save.data);
     const freshMaps = recordMapUnlocks(CONTENT.maps, save.data);
@@ -421,7 +427,7 @@ async function boot() {
       ...(sealUp ? [t('seal.newUnlock', { n: seal + 1 })] : []),
       ...(dailyBest ? [t('daily.newBest', { best: `${Math.floor(sim.time / 60)}:${String(Math.floor(sim.time % 60)).padStart(2, '0')}` })] : []), ...meta,
       ...fresh.map((ch) => t('chars.newUnlock', { name: ch.name })), ...freshMaps.map((m) => t('maps.newUnlock', { name: m.name }))];
-    setTimeout(() => runUi.showEnd(sim, restart, notes), sim.ended === 'dead' ? 900 : 1400);
+    setTimeout(() => runUi.showEnd(sim, restart, notes, record), sim.ended === 'dead' ? 900 : 1400);
   };
 
   let lastRenderMs = 0;
@@ -441,6 +447,7 @@ async function boot() {
       const n = runUi.blocking || menu.isOpen ? 0 : time.steps(); // debug: duraklatma / hız
       for (let k = 0; k < n; k++) { sim.step(dt, ix, iy); tutorial?.update(sim, dt); }
       if (tutorial?.finished) endTutorial();
+      if (n > 0) dmgView.update(sim, dt * n, save.data.settings.dmgNumbers); // duraklayınca sayılar donar
       if (n > 0 || sim.ended) for (const e of sfx.poll(sim)) audio.play(e); // ses olayları (S41)
       if (sim.ended && !endHandled) onEnded();
       simMs = simMs * 0.95 + (performance.now() - t0) * 0.05;
@@ -563,6 +570,7 @@ async function boot() {
       drawMs = drawMs * 0.95 + (performance.now() - r0) * 0.05;
     },
   });
+  requestAnimationFrame(() => void veil(false)); // ilk kare çizildikten sonra açıl
 }
 
 boot();

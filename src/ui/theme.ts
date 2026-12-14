@@ -92,6 +92,11 @@ export function themeCss(): string {
 .ui-panel{background:rgba(8,6,20,.88);color:var(--text);font-family:var(--font)}
 .ui-bar{height:10px;background:var(--surface);border-radius:5px;overflow:hidden}.ui-bar i{display:block;height:100%;background:var(--ember);border-radius:5px}
 .ui-plus{color:var(--good)}.ui-minus{color:var(--bad-soft)}.ui-gold{color:var(--gold)}.ui-info{color:var(--info)}
+@keyframes ui-fade{from{opacity:0}to{opacity:1}}
+@keyframes ui-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#ui-veil{position:fixed;inset:0;z-index:90;background:var(--bg);pointer-events:none;opacity:0;transition:opacity .35s ease}
+#ui-veil.on{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 `;
 }
 
@@ -117,4 +122,16 @@ export function luminance(hex: string | number): number {
 export function contrast(a: string | number, b: string | number): number {
   const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
+}
+
+/** Ekran geçişi (S43): tam ekran örtü. `veil(true)` kararır (söz 350 ms sonra çözülür), `veil(false)` açılır. */
+export function veil(on: boolean, instant = false): Promise<void> {
+  installTheme();
+  let v = document.getElementById('ui-veil');
+  if (!v) { v = document.createElement('div'); v.id = 'ui-veil'; document.body.appendChild(v); }
+  const el = v;
+  if (instant) { el.style.transition = 'none'; el.classList.toggle('on', on); void el.offsetWidth; el.style.transition = ''; return Promise.resolve(); }
+  if (on) { el.classList.add('on'); } else { void el.offsetWidth; el.classList.remove('on'); }
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return new Promise((res) => setTimeout(res, reduce ? 0 : 350));
 }

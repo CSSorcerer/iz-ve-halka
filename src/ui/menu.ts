@@ -16,7 +16,9 @@ const CSS = `
 .mn{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   background:radial-gradient(ellipse at 50% 30%,#1c1640,#0a0818);color:var(--text);font-family:var(--font);touch-action:manipulation;overflow:auto}
-.mn.open{display:flex}
+.mn.open{display:flex;animation:ui-fade .2s ease-out}
+.mn.open>*{animation:ui-rise .26s cubic-bezier(.2,.8,.3,1) both}
+.mn.open>*:nth-child(2){animation-delay:.03s}.mn.open>*:nth-child(3){animation-delay:.06s}.mn.open>*:nth-child(n+4){animation-delay:.09s}
 .mn>*{zoom:var(--uiz,1)}
 .mn h1{margin:0;font-size:38px;font-weight:900;letter-spacing:.1em;color:var(--ember);text-align:center}
 .mn h2{margin:0;font-size:26px;font-weight:900;letter-spacing:.08em}
@@ -531,6 +533,7 @@ export class MenuUi {
     toggle('settings.ringHint', 'ringHint');
     toggle('settings.simpleRing', 'simpleRing');
     toggle('settings.ghost', 'ghost');
+    seg<number>('settings.dmgNumbers', [[0, 'settings.dmgOff'], [1, 'settings.dmgFew'], [2, 'settings.dmgAll']], () => s.dmgNumbers, (v) => { s.dmgNumbers = v as 0 | 1 | 2; });
     const hd = document.createElement('div');
     hd.className = 'sub';
     hd.style.cssText = 'font-weight:800;color:var(--text);margin-top:6px';

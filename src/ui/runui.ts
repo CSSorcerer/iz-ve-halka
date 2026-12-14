@@ -11,16 +11,25 @@ const CSS = `
 .rn{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   background:rgba(8,6,20,.88);color:var(--text);font-family:var(--font);touch-action:manipulation;overflow:auto}
-.rn.open{display:flex}
+.rn.open{display:flex;animation:ui-fade .22s ease-out}
+.rn.open>*{animation:ui-rise .28s cubic-bezier(.2,.8,.3,1) both}
+.rn.open>*:nth-child(2){animation-delay:.04s}.rn.open>*:nth-child(3){animation-delay:.08s}.rn.open>*:nth-child(4){animation-delay:.12s}.rn.open>*:nth-child(n+5){animation-delay:.16s}
 .rn>*{zoom:var(--uiz,1)}
 body.lefthand #pausebtn{right:auto;left:calc(50px + env(safe-area-inset-left))}
 .rn h2{margin:0;font-size:30px;font-weight:900;letter-spacing:.06em}
-.rn h2.won{color:var(--gold)}.rn h2.dead{color:var(--bad)}
+.rn h2.won{color:var(--gold);text-shadow:0 0 24px rgba(255,210,122,.45)}.rn h2.dead{color:var(--bad)}
+.rn .hero{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(380px,100%)}
+.rn .hero div{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;font-size:12px;color:var(--text-dim)}
+.rn .hero b{display:block;font-size:24px;font-weight:900;color:var(--text);font-variant-numeric:tabular-nums}
+.rn .hero .rec{border-color:var(--gold)}.rn .hero .rec b{color:var(--gold)}
+.rn .hero .tag{display:block;font-size:11px;font-weight:800;color:var(--gold);letter-spacing:.06em}
+.rn .notes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(380px,100%)}
+.rn .notes span{background:var(--surface2);border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:5px 10px;font-size:13px;font-weight:700}
 .rn .sub{font-size:14px;color:var(--text-dim);text-align:center;max-width:380px}
 .rn .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;width:min(380px,100%);font-size:15px}
 .rn .stats b{float:right;color:var(--info)}
 .rn .dmg{width:min(380px,100%);display:flex;flex-direction:column;gap:6px;font-size:14px}
-.rn .dmg .r{display:grid;grid-template-columns:96px 1fr 54px;gap:8px;align-items:center}
+.rn .dmg .r{display:grid;grid-template-columns:96px 1fr 68px;gap:8px;align-items:center}
 .rn .dmg .bar{height:10px;background:var(--surface);border-radius:5px;overflow:hidden}
 .rn .dmg .bar i{display:block;height:100%;background:var(--ember);border-radius:5px}
 .rn .dmg .v{text-align:right;color:var(--text-dim);font-size:12px}
@@ -41,6 +50,8 @@ export interface RunUiHooks {
   onSettings?(): void;
 }
 
+/** Kısa sayı: 1530 → 1,5B, 92000 → 92B (B = bin). */
+const short = (v: number) => v >= 10000 ? `${Math.round(v / 1000)}B` : v >= 1000 ? `${(v / 1000).toFixed(1).replace('.', ',')}B` : String(Math.round(v));
 const fmtTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export class RunUi {
@@ -160,7 +171,7 @@ export class RunUi {
   }
 
   /** Run bitince bir kez çağrılır: sonuç ekranını kurar ve açar. */
-  showEnd(sim: Sim, onAgain: () => void, notes: string[] = []) {
+  showEnd(sim: Sim, onAgain: () => void, notes: string[] = [], record = false) {
     if (this.endShown) return;
     this.endShown = true;
     this.pauseBtn.style.display = 'none';
@@ -168,19 +179,19 @@ export class RunUi {
     const rep = sim.damageReport();
     const top = rep[0]?.dmg || 1;
     const stats: [string, string][] = [
-      ['Süre', fmtTime(sim.time)], ['Seviye', String(sim.level)],
-      ['Öldürülen', String(sim.kills)], ['Halka', String(sim.rings)],
-      ['En iyi halka', `×${sim.bestRing}`], ['En uzun zincir', `×${sim.bestCombo}`],
+      ['Seviye', String(sim.level)], ['Halka', String(sim.rings)], ['En uzun zincir', `×${sim.bestCombo}`],
       ['Kritik', String(sim.crits)], ['Alınan hasar', String(Math.round(sim.dmgTaken))],
       ['Birleşim', String(sim.fusion.count)], ['İyileşme', String(Math.round(sim.healed))],
       ['Karakter', sim.char.name], ['Sandık', String(sim.wave.chestsOpened)],
     ];
     this.end.innerHTML = `<h2 class="${won ? 'won' : 'dead'}">${won ? 'KAZANDIN' : 'YENİLDİN'}</h2>` +
       `<div class="sub">${won ? 'Kadim Mühür Bekçisi yenildi.' : 'Canın bitti.'}</div>` +
-      notes.map((n) => `<div class="sub" style="color:var(--gold);font-weight:800">${n}</div>`).join('') +
+      `<div class="hero"><div class="${record ? 'rec' : ''}">Süre<b data-n="${sim.time}" data-f="t">0:00</b>${record ? '<span class="tag">YENİ REKOR</span>' : ''}</div>` +
+      `<div>Öldürülen<b data-n="${sim.kills}">0</b></div><div>En iyi halka<b data-n="${sim.bestRing}" data-f="x">×0</b></div></div>` +
+      (notes.length ? `<div class="notes">${notes.map((n) => `<span>${n}</span>`).join('')}</div>` : '') +
       `<div class="stats">${stats.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}</div>` +
       `<div class="sub">Hasar dağılımı</div><div class="dmg">${rep.map((r) =>
-        `<div class="r"><span>${r.name}</span><span class="bar"><i style="width:${Math.max(2, (r.dmg / top) * 100).toFixed(0)}%"></i></span><span class="v">${Math.round(r.dmg)} · %${Math.round(r.frac * 100)}</span></div>`).join('') || '<div class="sub">Hasar verilmedi</div>'}</div>`;
+        `<div class="r"><span>${r.name}</span><span class="bar"><i style="width:${Math.max(2, (r.dmg / top) * 100).toFixed(0)}%"></i></span><span class="v">${short(r.dmg)} · %${Math.round(r.frac * 100)}</span></div>`).join('') || '<div class="sub">Hasar verilmedi</div>'}</div>`;
     const bt = document.createElement('div');
     bt.className = 'btns';
     const b = document.createElement('button');
@@ -191,5 +202,17 @@ export class RunUi {
     this.end.appendChild(bt);
     this.pause.classList.remove('open');
     this.end.classList.add('open');
+    // sayaçlar sıfırdan yükselir (0,9 sn, yavaşlayarak)
+    const nums = Array.from(this.end.querySelectorAll<HTMLElement>('[data-n]'));
+    const t0 = performance.now();
+    const tick = () => {
+      const k = Math.min(1, (performance.now() - t0) / 900), e = 1 - (1 - k) ** 3;
+      for (const el of nums) {
+        const v = Number(el.dataset.n) * e;
+        el.textContent = el.dataset.f === 't' ? fmtTime(v) : el.dataset.f === 'x' ? `×${Math.round(v)}` : String(Math.round(v));
+      }
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
 }

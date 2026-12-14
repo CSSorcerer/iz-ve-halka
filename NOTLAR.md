@@ -531,3 +531,38 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 - Menüde ve her haritada biraz dinle; kalabalık büyüyünce davul ve melodi giriyor mu? Boss gelince parça değişiyor mu?
 - Kodla üretilen müzik yeterli mi, yoksa ileride gerçek kayıt mı istersin?
 - Sonraki: S43 (Sonnet / medium): hasar sayıları, run sonu ekranı, menü cilası, geçiş animasyonları.
+
+## S43 (Hasar sayıları, run sonu, geçişler)
+- **Hasar sayıları** (`game/dmgView.ts`):
+  - Aynı düşmana 0,45 sn içinde gelen vuruşlar tek sayıda toplanır; sayı büyür ve "zıplar".
+  - Halka vuruşları tek tek yazılmaz. Halkanın ortasında element renginde tek, büyük toplam çıkar.
+  - Kritik sarı ve büyük, boss vuruşu turuncu. Boyut hasarla logaritmik büyür (sınırlı).
+  - 1000 üstü kısaltılır (1,5B, 25B; B = bin).
+  - En çok 48 sayı aynı anda gösterilir; taşınca en önemsiz olan gider, halka toplamı korunur. Duraklatınca sayılar donar.
+  - Ayar (Ayarlar → Hasar sayıları): Kapalı / **Az** (varsayılan: kritik, boss, halka toplamı) / Hepsi.
+  - Sim yalnız bir olay halkasına yazar, sonucu değişmez (test).
+- **Run sonu ekranı**:
+  - Üstte üç büyük kutu (Süre, Öldürülen, En iyi halka); sayılar 0,9 sn'de sıfırdan yükselir.
+  - Süre rekoru kırılırsa "YENİ REKOR" yazar (ilk run sayılmaz).
+  - Kazanılan ruh, başarım, kodeks notları rozet olarak gösterilir.
+  - Hasar dağılımı kısa sayılarla.
+- **Geçişler**:
+  - Menü ve run panelleri açılırken solup yukarı kayarak gelir, içerik sırayla belirir.
+  - Açılışta, menüden oyuna geçişte ve yeniden başlatmada ekran kararıp açılır.
+  - Cihazda "hareketi azalt" açıksa animasyon yok.
+- Ekranın ortasındaki turuncu başlangıç halkası kaldırıldı (S39 notu).
+- Test: 353 test geçiyor. 7 test yeni (`dmg43.test.ts`):
+  - birleşme;
+  - "az" kipi;
+  - halka toplamı;
+  - havuz taşması;
+  - boyut ve biçim;
+  - ayar temizleme;
+  - sim aynılığı.
+- Build temiz. Playwright'ta menü → oyun geçişi ve run sonu ekranında hata yok.
+
+### KULLANICI ONAYI BEKLİYOR (S43: "arayüz tutarlı")
+- Bir run oyna ve öl: run sonu ekranı okunaklı mı?
+- Hasar sayıları "Az" kipinde yeterli mi, "Hepsi" fazla kalabalık mı?
+- Geçişler hızlı mı, yavaş mı?
+- Sonraki: S44 (**Opus / high**): performans turu (ölçüm, draw call azaltma, bellek ayırma temizliği).

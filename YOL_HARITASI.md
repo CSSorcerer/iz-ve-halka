@@ -67,7 +67,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] **Uzamsal ızgara** ile hızlı çarpışma ve yakın düşman bulma
 - [x] Ekran ölçekleme: dikey/yatay, çentik (safe area), tam ekran
 - [x] Girdi: dokunmatik yüzen joystick
-- [ ] Ses motoru (Web Audio, ses havuzu, aynı anda çalan ses sınırı)
+- [x] Ses motoru (Web Audio, ses havuzu, aynı anda çalan ses sınırı) (S41: `core/audio.ts`)
 - [x] Kayıt sistemi (sürüm numaralı JSON)
 - [x] **Veri odaklı içerik**: düşman, yetenek, harita tanımları ayrı dosyalarda, kod değiştirmeden denge ayarı yapılabilsin
 - [x] Debug paneli: FPS, varlık sayısı, ölümsüzlük, seviye atlatma, düşman çağırma, zaman hızlandırma
@@ -90,7 +90,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Halka gücü: temel × yakalanan düşman bonusu × yükseltmeler
 - [x] **Kapatma yardımı**: iz ucu eski noktaya yaklaşınca halka otomatik kapanır (mobilde çok önemli)
 - [x] Kapatma ipucu çizgisi (ayarlardan kapatılabilir)
-- [ ] Halka kapanış efekti: flaş, ses, titreşim (flaş + titreşim + sarsıntı S07'de, element efektleri S09'da; ses S41)
+- [x] Halka kapanış efekti: flaş, ses, titreşim (flaş + titreşim + sarsıntı S07'de, element efektleri S09'da; ses S41)
 - [x] **Halka zinciri (kombo)**: 3 saniye içinde art arda halkalar çarpanı artırır
 - [ ] İz silen düşmanlar ve izi koruyan yükseltmeler (S22: Silgi düşmanı var; izi koruyan yükseltme eksik)
 - [x] "Basit halka" modu (kapanma mesafesi daha geniş) (S07 motor, S15 ayar menüsü, S17 erişilebilirlik bölümü)
@@ -100,7 +100,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Hasar tipleri: fiziksel, ateş, buz, şimşek, boşluk
 - [x] Durum etkileri: yanma, donma, sersemleme, çekilme, zayıflama
 - [x] Kritik vuruş, zırh, direnç
-- [ ] **Okunabilir hasar sayıları**: birleştirilmiş, büyük vuruş öne çıkan (S43; S08'de kritikte sarı kıvılcım var)
+- [x] **Okunabilir hasar sayıları**: birleştirilmiş, büyük vuruş öne çıkan (S43: aynı düşmana gelen vuruşlar tek sayıda toplanır, halka toplamı ortada büyük, kritik sarı; ayar Kapalı/Az/Hepsi)
 - [x] Tecrübe taşları, mıknatıs, taş birleştirme
 
 ### Run akışı
@@ -128,7 +128,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 | **Buz** | | Kristal (donmuşlar kırılınca parça saçar) | Mutlak sıfır (alanı tamamen dondurur) |
 | **Şimşek** | | | Fırtına gözü (halka 3 sn dönen girdaba dönüşür) |
 
-- [ ] Her birleşimin kendine özel efekti, sesi ve hasar profili (S18: efekt + hasar profili; ses S41)
+- [ ] Her birleşimin kendine özel efekti, sesi ve hasar profili (S18: efekt + hasar profili; ses S41: tüm birleşimler için ortak birleşim sesi, birleşime özel ses yok)
 
 ### Karakterler (6 adet, her biri izi farklı kullanır)
 - [x] **Gezgin**: dengeli, başlangıç karakteri (S25)
@@ -206,7 +206,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Animasyonlar: yürüme, vurulma, ölüm, boss fazları (S37: oyuncu; S38: düşman yöne dönme, boss evresinde renk ısınması, mühür parçası/dönüş artışı, yılan pulları)
 - [x] Partikül sistemi (toplam partikül sınırlı) (S40: kıvılcımlar toplamalı karışım, ortam parçacıkları S39, yoğunluk ayarı)
 - [x] Shader efektleri: halka parlaması, donma, boşluk bükülmesi, ekran flaşı (S40: tam ekran filtre yerine toplamalı çizim, `game/fxView.ts`; FPS değişmedi)
-- [x] UI tasarım sistemi: renkler, yazı tipleri, buton ve kart bileşenleri (S36: `ui/theme.ts`, `?rehber=1`; kalan arayüzlerin bileşenlere geçişi S43)
+- [x] UI tasarım sistemi: renkler, yazı tipleri, buton ve kart bileşenleri (S36: `ui/theme.ts`, `?rehber=1`; S43: panel geçiş animasyonları, ekran örtüsü, run sonu ekranı yenilendi)
 
 ### Ses
 - [x] Ses efektleri: halka kapanma (kombo arttıkça perde yükselir), her element, vuruş, seviye atlama, boss (S41: prosedürel sentez, harici dosya yok)
