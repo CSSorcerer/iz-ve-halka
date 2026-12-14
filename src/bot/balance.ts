@@ -28,7 +28,7 @@ export type BotStyle = 'halkaci' | 'orta' | 'kacan';
 export const BOT_STYLES: readonly BotStyle[] = ['halkaci', 'orta', 'kacan'];
 
 /** Halka ustasının kart önceliği (önce gelen önce alınır; listede olmayan en sona). */
-const PRIORITY = ['halkagucu', 'ciftelement', 'kor', 'simsek', 'guc', 'simya', 'halkasifa', 'can', 'avci', 'zincirguc', 'cevik', 'uzuniz', 'ayaz',
+const PRIORITY = ['halkagucu', 'ciftelement', 'kor', 'simsek', 'guc', 'yanki', 'simya', 'halkasifa', 'yayilim', 'can', 'avci', 'zincirguc', 'cevik', 'uzuniz', 'ayaz',
   'kivilcim', 'zincirsure', 'bosluk', 'cift', 'keskin', 'menzil', 'miknatis', 'agir', 'bilgelik', 'ayak', 'kenet'];
 
 /**

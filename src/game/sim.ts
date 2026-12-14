@@ -42,6 +42,11 @@ export const FX_LINE = 1, FX_NOVA = 2, FX_BEAM = 3;
 export const WB = Object.fromEntries(WEAPON_BEHAVIORS.map((b, i) => [b, i])) as Record<(typeof WEAPON_BEHAVIORS)[number], number>;
 /** Yörünge bıçağı aynı anda vuruş aralığı (tick). */
 const ORBIT_HIT_TICKS = 8;
+/** Yankı (S20): gecikme (tick) ve aynı anda bekleyen en çok yankı. */
+export const ECHO_DELAY = 48;
+export const ECHO_SLOTS = 4;
+/** Dikenli iz: vuruş aralığı (tick), iz noktasından yakalama yarıçapı, kaç noktada bir sınanır. */
+const THORN_TICKS = 15, THORN_R = 16, THORN_EVERY = 3;
 /** Mayın kurulma süresi (sn). */
 const MINE_ARM = 0.4;
 const GEM_ACCEL = 1800;
@@ -230,6 +235,11 @@ export class Sim {
   /** Işın için vuruş damgası (aynı düşmanı bir ışında iki kez vurmasın). */
   private readonly stamp = new Uint32Array(CAP.enemies);
   private stampN = 0;
+  /** Yankı kayıtları (S20): `due` tick'inde aynı poligonda yeniden vurur; `fired` görünüm için (-1 = henüz değil). */
+  readonly echoes: { due: number; fired: number; n: number; xs: Float32Array; ys: Float32Array; elem: number; dmg: number; color: number }[] = [];
+  /** Yayılım dalgası sayısı ve dikenli iz vuruşu (istatistik/test). */
+  spreads = 0;
+  thornHits = 0;
   /** Sis Halesi gibi hale silahlarının şu anki yarıçapı (görünüm; 0 = yok). */
   auraR = 0;
   auraColor = 0;
@@ -278,6 +288,7 @@ export class Sim {
       assistMinCompact: r.assistMinCompact, minLoopPoints: r.minLoopPoints, hintR: r.hintR,
     });
     this.recomputeMods();
+    for (let k = 0; k < ECHO_SLOTS; k++) this.echoes.push({ due: -1, fired: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), elem: 0, dmg: 0, color: 0 });
     for (let k = 0; k < RING_FX_SLOTS; k++) {
       this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind, elem: 0, color: 0, combo: 0, comboMult: 1, r: 0, fused: false });
     }
@@ -364,6 +375,8 @@ export class Sim {
     this.grid.build(e.c.x, e.c.y, e.count);
     if (this.cfg.waves) this.wave.merge(dt);
     if (this.ringPending) this.resolveRing();
+    this.updateEchoes();
+    if (this.mods.thorns > 0 && this.tick % THORN_TICKS === 0) this.thornPulse();
     this.boss.update(dt);
     this.fusion.update(dt);
     if (this.cfg.mortal && this.boss.finalKilled && !this.ended) this.finish('won');
@@ -761,7 +774,74 @@ export class Sim {
     if (caught > this.bestRing) this.bestRing = caught;
     this.ringEdgeFx(ei, ecol, xs, ys, n, ecx, ecy);
     this.fusion.onRing(ev, this.ringFx);
+    if (this.mods.echo > 0) this.queueEcho(ev, dmg * this.mods.echo, ei, ecol);
+    if (this.mods.spread > 0) this.spreadWave(ev, dmg * 0.4, ei, ecol);
     if (this.ringAuto) this.ringElem = this.nextElem(ei);
+  }
+
+  /** Yankı: halka poligonunu kopyalar, ECHO_DELAY sonra aynı yerde vurur (zincir/birleşim yok). */
+  private queueEcho(ev: RingEvent, dmg: number, ei: number, color: number) {
+    let slot = this.echoes.find((e) => e.due < 0);
+    if (!slot) return; // hepsi dolu: bu halka yankılanmaz
+    slot.n = ev.n; slot.xs.set(ev.xs.subarray(0, ev.n)); slot.ys.set(ev.ys.subarray(0, ev.n));
+    slot.due = this.tick + ECHO_DELAY; slot.elem = ei; slot.dmg = dmg; slot.color = color;
+  }
+
+  private updateEchoes() {
+    for (const ec of this.echoes) {
+      if (ec.due < 0 || ec.due > this.tick) continue;
+      ec.due = -1; ec.fired = this.tick;
+      const n = ec.n, xs = ec.xs, ys = ec.ys, c = this.p.enemies.c, buf = this.ringBuf;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let k = 0; k < n; k++) { const x = xs[k], y = ys[k]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const m = this.grid.query(mx, my, Math.hypot(x1 - x0, y1 - y0) / 2 + 1, buf);
+      const el = this.cfg.content.ring.elements[ec.elem], sts = el.statuses, ks = this.eStat[ec.elem];
+      for (let k = 0; k < m; k++) {
+        const j = buf[k];
+        if (c.hp[j] <= 0 || !pointInPoly(c.x[j], c.y[j], xs, ys, n)) continue;
+        this.hurt(j, ec.dmg, this.eType[ec.elem], this.ringSrc, 0, 1, false);
+        if (c.hp[j] > 0) for (let q = 0; q < sts.length; q++) this.applyStatusDef(j, sts[q], ks[q], this.ringSrc, mx, my);
+      }
+      for (let k = 0; k < n; k += Math.max(1, Math.floor(n / 16))) this.burst(xs[k], ys[k], 1, ec.color, 120, 0.4);
+    }
+  }
+
+  /** Yayılım: halkanın dışında, kenardan `mods.spread` uzağa kadar düşmanlara hasar + dışarı itme. */
+  private spreadWave(ev: RingEvent, dmg: number, ei: number, color: number) {
+    const c = this.p.enemies.c, buf = this.ringBuf, R = ev.r + this.mods.spread;
+    const m = this.grid.query(ev.cx, ev.cy, R, buf);
+    this.spreads++;
+    for (let k = 0; k < m; k++) {
+      const j = buf[k];
+      if (c.hp[j] <= 0 || pointInPoly(c.x[j], c.y[j], ev.xs, ev.ys, ev.n)) continue;
+      this.hurt(j, dmg, this.eType[ei], this.ringSrc, 0, 1, false);
+      if (c.hp[j] > 0 && !c.boss[j]) {
+        const dx = c.x[j] - ev.cx, dy = c.y[j] - ev.cy, d = Math.hypot(dx, dy) || 1;
+        c.pullT[j] = 0.25; c.pullX[j] = ev.cx + (dx / d) * (R + 300); c.pullY[j] = ev.cy + (dy / d) * (R + 300); c.pullV[j] = 360;
+      }
+    }
+    this.pushFx(FX_NOVA, ev.cx, ev.cy, R, 0, color);
+  }
+
+  /** Dikenli iz: iz noktalarına değen düşmanlara düzenli hasar (vuruş başına düşman bir kez). */
+  private thornPulse() {
+    const tr = this.trail, c = this.p.enemies.c, buf = this.ringBuf, st = ++this.stampN;
+    if (tr.end - tr.start < 2) return;
+    const dmg = this.ringBase() * this.mods.thorns, col = this.trailColor;
+    for (let i = tr.start; i < tr.end; i += THORN_EVERY) {
+      const m = this.grid.query(tr.x[i], tr.y[i], THORN_R + ENEMY_R_MAX, buf);
+      for (let k = 0; k < m; k++) {
+        const j = buf[k];
+        if (c.hp[j] <= 0 || this.stamp[j] === st) continue;
+        const dx = c.x[j] - tr.x[i], dy = c.y[j] - tr.y[i], rr = THORN_R + c.r[j];
+        if (dx * dx + dy * dy > rr * rr) continue;
+        this.stamp[j] = st;
+        this.hurt(j, dmg, 0, this.ringSrc, 0, 1, false);
+        this.thornHits++;
+        if ((st + j) % 3 === 0) this.burst(c.x[j], c.y[j], 1, col, 90, 0.25);
+      }
+    }
   }
 
   /** Halka kenarı boyunca elemente özgü parçacıklar: ateş kor, buz kristal, şimşek kıvılcım, boşluk içe çekilir. */

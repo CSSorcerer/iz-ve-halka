@@ -82,6 +82,18 @@ export class RingView {
         g.stroke({ width: 3, color: 0xffffff, alpha: 0.55 * a, join: 'round' });
       }
     }
+    // Yankı (S20): bekleyen yankı soluk kesikli kontur, vurduğunda parlayan kontur
+    for (const ec of sim.echoes) {
+      const age = (nowT - ec.fired) * STEP;
+      const pending = ec.due >= 0;
+      if (!pending && age > 0.5) continue;
+      if (ec.n < 3) continue;
+      g.moveTo(ec.xs[0], ec.ys[0]);
+      for (let i = 1; i < ec.n; i++) g.lineTo(ec.xs[i], ec.ys[i]);
+      g.closePath();
+      if (pending) g.stroke({ width: 2, color: ec.color, alpha: 0.35 + 0.2 * Math.sin(nowT * 0.4) });
+      else { const a = 1 - age / 0.5; g.fill({ color: ec.color, alpha: 0.2 * a }).stroke({ width: 6 * a + 1, color: 0xffffff, alpha: a }); }
+    }
     // Yazı: "HALKA ×n"
     const start = Math.max(0, sim.rings - fresh);
     for (let r = start; r < sim.rings; r++) {

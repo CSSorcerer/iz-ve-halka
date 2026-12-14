@@ -1,7 +1,7 @@
 import type { AbilityDef } from './types';
 
 /**
- * Seviye atlama kartlarında çıkan yetenekler: 5 silah + 19 yükseltme (10 pasif, 9 halka; S18: Çift Element, Simya).
+ * Seviye atlama kartlarında çıkan yetenekler: 12 silah + 22 yükseltme (10 pasif, 12 halka; S18: Çift Element, Simya; S20: Yankı, Yayılım, Dikenli İz).
  * Yükseltme etkisi `effect`: seviye başına `add` toplanır (çarpan yetenekleri 1'e eklenir). S14'te ölçümle dengelendi (`npm run denge`).
  * Yeni yükseltme eklemek için buraya satır eklemek yeter (kod değişmez; yeni `ModKey` gerekiyorsa sim.ts'e bağlanır).
  */
@@ -39,5 +39,8 @@ export const ABILITIES: readonly AbilityDef[] = [
   { id: 'halkasifa', name: 'Halka Şifası', kind: 'ring', maxLevel: 4, tag: 'can', desc: 'Halkanın öldürdüğü her düşman +0,1 can verir (halka başına sınır +1).', effect: { stat: 'ringHeal', add: 0.1 } },
   { id: 'ciftelement', name: 'Çift Element', kind: 'ring', maxLevel: 3, tag: 'birleşim', desc: 'Her halka %20 şansla sıradaki elementle birleşir (birleşim efekti).', effect: { stat: 'dual', add: 0.2 } },
   { id: 'simya', name: 'Simya', kind: 'ring', maxLevel: 3, tag: 'birleşim', desc: 'Birleşim hasarı ve alanı +%20.', effect: { stat: 'fusion', add: 0.2 } },
+  { id: 'yanki', name: 'Yankı', kind: 'ring', maxLevel: 3, tag: 'halka', desc: 'Halka 0,8 sn sonra aynı yerde yankılanır: %30 hasar ve element etkisi.', effect: { stat: 'echo', add: 0.3 } },
+  { id: 'yayilim', name: 'Yayılım', kind: 'ring', maxLevel: 3, tag: 'alan', desc: 'Halka kapanınca dışarı şok dalgası: +45 birim, %40 hasar, iter.', effect: { stat: 'spread', add: 45 } },
+  { id: 'dikenli', name: 'Dikenli İz', kind: 'ring', maxLevel: 4, tag: 'iz', desc: 'İzine değen düşmanlar saniyede 4 kez halka hasarının %6\'sını alır.', effect: { stat: 'thorns', add: 0.06 } },
   { id: 'avci', name: 'Sürü Avcısı', kind: 'ring', maxLevel: 4, tag: 'halka', desc: 'Halkadaki her düşman için ek +%2 hasar.', effect: { stat: 'perEnemy', add: 0.02 } },
 ];

@@ -141,8 +141,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 
 ### Yetenekler
 - [x] 12 aktif silah (her biri 5 seviye) (S19)
-- [ ] 12 halka yükseltmesi (Yankı, Yayılım, Dikenli iz, Halka şifası, Çift element...)
-- [ ] 10 pasif (hız, can, mıknatıs, bekleme süresi, alan...)
+- [x] 12 halka yükseltmesi (Yankı, Yayılım, Dikenli iz, Halka şifası, Çift element...) (S20)
+- [x] 10 pasif (hız, can, mıknatıs, bekleme süresi, alan...) (S11/S14/S20)
 - [ ] **Evrimler**: silah + belirli pasif maks seviye olunca güçlü forma dönüşür (en az 8)
 - [ ] Kartlarda sinerji etiketleri
 

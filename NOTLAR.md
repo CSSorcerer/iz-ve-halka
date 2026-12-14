@@ -229,3 +229,11 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S19: "her silah farklı hissettiriyor")
 - Debug panelindeki "Silahlar" satırından tek tek aç/kapa ile dene. Değerler `src/content/weapons.ts`.
 - Sonraki: S20 (Sonnet / medium): 12 halka yükseltmesi + 10 pasif.
+
+## S20 (12 halka yükseltmesi + 10 pasif)
+- Durum: pasifler S11/S14'te 10'a ulaşmıştı (Güç, Çeviklik, Menzil, Hız Ayağı, Mıknatıs, Keskin Göz, Ağır Vuruş, Bilgelik, Dayanıklılık, Çift Atış). Halka 9 → **12**: yeni **Yankı** (halka 0,8 sn sonra aynı poligonda %30/sv hasar + element etkisi; aynı anda ≤ 4 yankı; bekleyen yankı soluk kontur, vurunca parlar), **Yayılım** (halka kapanınca kenardan +45/sv birim dışarı şok dalgası: halka dışındakilere %40 hasar + itme), **Dikenli İz** (izine değen düşmana saniyede 4 kez halka temel hasarının %6/sv'si; iz noktalarının üçte biri sınanır, darbede düşman bir kez). Yeni `ModKey`: `echo`, `spread`, `thorns`. Tüm 22 yükseltme + 12 silah kartlarda çıkıyor (test 400 çekilişte hepsini görüyor).
+- Sim: `echoes` (kopya poligon tamponları), `updateEchoes/spreadWave/thornPulse`, sayaçlar `spreads/thornHits`. Kaynak hep halka (boss halka çarpanı işler).
+- Denge: halkacı bot önceliğine Yankı/Yayılım eklendi; `npm run denge`: halkacı %50 kazanma (ölümsüz %100), ara boss 15 sn, orta ~208 sn, kaçan boss yenemiyor; `BALANCE=1` geçiyor.
+- Test: 195 test geçiyor (+5 `upgrades20.test.ts`), build temiz.
+- Eksik: izi koruyan yükseltme (iz silen düşmanlar S22'de gelince Dikenli İz'e "izi korur" etkisi eklenebilir), yükseltme sesleri S41. Kart açıklamaları sabit metin (seviyeye göre değer göstermiyor, S43 cilası).
+- Sonraki: S21 (Sonnet / high): 8 evrim, sinerji etiketleri.
