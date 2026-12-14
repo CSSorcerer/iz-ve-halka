@@ -8,6 +8,7 @@
 import { BitmapFont, BitmapText, Container } from 'pixi.js';
 import { DMG_CRIT, DMG_FX, DMG_RING, DMG_BOSS, type Sim } from './sim';
 import { PAL } from '../ui/theme';
+import { UPRIGHT_SY, standY } from './depth';
 
 export const MAX_LABELS = 48;
 /** Bu sürede aynı düşmana gelen vuruşlar birleşir (sn). */
@@ -95,11 +96,13 @@ export function fmtDmg(v: number): string {
 const FONT = 'izDmg';
 
 export class DmgView {
+  /** Y1: dik kat (ölçek 1/TILT), konumlar standY ile. */
   readonly g = new Container();
   readonly logic = new DmgNumbers();
   private readonly texts: BitmapText[] = [];
 
   constructor() {
+    this.g.scale.set(1, UPRIGHT_SY);
     if (!BitmapFont.install) return;
     BitmapFont.install({
       name: FONT, chars: [['0', '9'], 'B,'],
@@ -130,7 +133,7 @@ export class DmgView {
       if (t.text !== s) t.text = s;
       const p = l.age / l.life;
       const rise = l.kind === 'ring' ? 18 * p : 34 * p;
-      t.position.set(l.x, l.y - 22 - rise);
+      t.position.set(l.x, standY(l.y, 22 + rise)); // Y1: dik katta (yazı basıklaşmaz)
       const pop = l.age < 0.08 ? 0.6 + 5 * l.age : 1; // açılış büyümesi
       t.scale.set((labelSize(l) / 48) * pop * (1 + 0.25 * l.bump));
       t.tint = l.color;

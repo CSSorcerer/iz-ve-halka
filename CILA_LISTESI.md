@@ -29,11 +29,11 @@ Kurallar aynı: Pixi kalır, her şey kodla üretilir (dosya/varlık yok), sim'e
 Her grup ayrı commit; bitince `[x]`, NOTLAR.md'ye not, `SANAT_YONU.md` ilgili bölümü yeni yöne göre yeniden yazılır. Y bitince G2–G8 bu dile göre sürer.
 
 ### Y1. Perspektif ve derinlik (S58)
-- [ ] Eğik kamera: dünya katmanında dikey sıkıştırma (~0,75–0,8) ile yukarıdan eğik bakış; gövdeler (oyuncu, düşman, boss, sandık, dekor objeleri) ters ölçekle dik durur, zemin/halka/iz/alan efektleri yere yatar
-- [ ] Girdi ve kamera uyumu: joystick yönü, önden bakış, ekran kenarı/görünür alan hesapları (`placeGrid`, mapView.sync) eğime göre
-- [ ] Y-sıralama (önde olan üstte) gövde katmanlarında; ParticleContainer içinde ucuz sıralama ya da bant yaklaşımı, maliyeti ölç
-- [ ] Gölge: her gövdenin altında yumuşak elips (tek doku, ParticleContainer), boyuta göre; düşük kademede sade
-- [ ] Ufuk/kenar sisi: ekranın üst kenarına doğru hafif koyulaşma (derinlik hissi)
+- [x] Eğik kamera: dünya katmanında dikey sıkıştırma (~0,75–0,8) ile yukarıdan eğik bakış; gövdeler (oyuncu, düşman, boss, sandık, dekor objeleri) ters ölçekle dik durur, zemin/halka/iz/alan efektleri yere yatar
+- [x] Girdi ve kamera uyumu: joystick yönü, önden bakış, ekran kenarı/görünür alan hesapları (`placeGrid`, mapView.sync) eğime göre
+- [x] Y-sıralama (önde olan üstte) gövde katmanlarında; ParticleContainer içinde ucuz sıralama ya da bant yaklaşımı, maliyeti ölç
+- [x] Gölge: her gövdenin altında yumuşak elips (tek doku, ParticleContainer), boyuta göre; düşük kademede sade
+- [x] Ufuk/kenar sisi: ekranın üst kenarına doğru hafif koyulaşma (derinlik hissi)
 
 ### Y2. Zemin malzemesi (S59) — `mapArt.ts`, `terrainView.ts`
 - [ ] Nokta ızgarası yerine kodla üretilmiş dokulu zemin: değer gürültüsü (value noise) ile renk/parlaklık varyasyonu, harita başına malzeme (bozkır: toprak+çimen yamaları; tapınak: taş döşeme, aşınmış derz; lav: koyu bazalt + kızgın çatlak; buz: buz levha + kar birikintisi)

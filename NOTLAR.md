@@ -916,3 +916,23 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 - Gerçek telefonda: düşman mermileri (kırmızı/turuncu yıldız) kendi mermilerinden ilk bakışta ayrılıyor mu? Oyuncu halesi kalabalıkta yeterli mi, fazla mı?
 - Vurulma vinyeti/flaşı ve düşük can nabzı + kalp sesi rahatsız edici mi, yeterince fark ediliyor mu? "Azaltılmış hareket" ayarıyla da dene.
 - Zemin dekoru fazla mı söndü (harita karakteri kayboldu mu)? Önden bakan kamera baş döndürüyor mu?
+
+## S58 (Y1: perspektif ve derinlik, `CILA_LISTESI.md` bölüm Y)
+- Yön kararı (kullanıcı, 2026-12-14): düz neon/vektör yerine "sahte 3D" + gösteriş; Pixi ve kodla üretim kalır, sim'e dokunulmaz. Başka oyunun görünüşü kopyalanmaz.
+- **Eğik bakış** (`game/depth.ts`): dünya kabı dikeyde `TILT` 0,8 sıkışır; zemin, iz, halka, boss alanı, aura/kalkan, oyuncu halesi yere yatar. Gövdeler **dik kat**ta: kap ölçeği `1/TILT`, konum `standY(y, yükseklik)` (düşman/boss, oyuncu bedeni + can çubuğu, sandık, hayalet, Çift Gölge bedeni, mermi, düşman mermisi, kıvılcım, taş, hasar sayısı). Döndürme bu katta eğilmeden çalışır; düşman yön açısı ekranda hesaplanır.
+- **Ayak = sim konumu**: gövde yarıçap × 0,6 yukarıda, gölge tam ayakta (çarpışma gölgeden okunur). Mermi/kıvılcım 10, taş 5–7 birim yukarıda.
+- **Girdi**: joystick/klavye yönü `screenDirToWorld` ile ekranda itilen yöne gider (hız aynı).
+- **Görüş**: `tiltedScale`: kısa kenar kuralı aynı; dikeyde görünen yarı yükseklik ≤ 800 birim (390×844'te ~%8 yakınlaşma). `placeGrid`/`mapView.sync` görünür alanı `viewBounds` ile (dikeyde 1/TILT fazla).
+- **Y-sıralama**: düşman katında bant (kova, 8 birim) sıralaması, O(n), ayırma yok; parçacık j ← düşman order[j]. Oyuncu okunabilirlik için hep düşmanların üstünde.
+- **Gölge**: tek doku (yumuşak elips), tek ParticleContainer; düşman + oyuncu + sandık. Işıma tam değilken (orta/düşük efekt) yalnız oyuncu/elit/boss/sandık.
+- **Sis**: `game/horizon.ts` ekranın üst %26'sı harita zemin renginde koyulaşır, alt %12 hafifçe (tek gradyan doku, iki Sprite). Oyuncudan 620–820 birim uzaktaki düşmanlar %35'e kadar söner (dikey ekranda görünür hale gelen doğma halkası kenarda belirerek gelir); boss sönmez.
+- Test: `game/depth.test.ts` (8 test: eğim aralığı, ölçek sınırı, görünür alan, girdi izdüşümü, dik kat konumu, bant sıralaması, sis). 428 test geçiyor, build temiz.
+- Görüntü: `scripts/gorsel-ekran.cjs <klasör> <etiket>` (yeni; 4 harita × 390×844/844×390, DPR 2, sabit tohum, oyuncu daire çizer). Konsol hatası yok.
+- `telefon-perf.cjs 1` (yazılım GPU, 450 düşman): önce yüksek 21 / otomatik 50 / düşük 60 / düşük+30 60 FPS; sonra 19 / 40 / 59 / 60. Ayrıştırma: ufuk sisi ~1,5 FPS, 450 gölge ~6 FPS (yazılım rasterleştiricide dörtgen başına maliyet; boyutu küçültmek değiştirmedi). Bu yüzden gölgeler orta efekt basamağında yalnız önemli gövdelere iniyor; gerçek telefon GPU'sunda farkın çok daha küçük olması beklenir, otomatik kalite gerekirse basamak indirir. JS: düşman aşaması 0,13 → 0,16 ms.
+- Zemin hâlâ çok koyu olduğu için gölgeler zor seçiliyor; Y2'deki dokulu zemin ve Y5 tonuyla belirginleşecek. Dekor objeleri (sütun, kaya) Y2'de yükseklik kazanacak.
+
+### KULLANICI ONAYI BEKLİYOR (S58 / Y1)
+- Gerçek telefonda eğik bakış: joystick yönü doğal mı (yukarı itince ekranda tam yukarı gidiyor mu)? Baş döndürme ya da "kayma" hissi var mı?
+- Eğim miktarı (0,8) yeterli mi, daha eğik mi olsun (0,75)? Gövdelerin yerden yüksekliği (gölge ile beden arası) doğal mı?
+- Dikey ekranda üst kenar sisi ve uzak düşmanların sönük gelmesi rahatsız ediyor mu; düşmanlar geç mi fark ediliyor?
+- 400+ düşmanlı sahnede FPS (otomatik kalite): Y1 öncesine göre belirgin düşüş var mı?

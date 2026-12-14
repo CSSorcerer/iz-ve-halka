@@ -12,6 +12,7 @@ import { CAP } from './components';
 import { DAMAGE_TYPES } from '../content';
 import { PAL, STATUS_TINTS, STATUS_TINTS_CB } from '../ui/theme';
 import { LOOK, lw } from './look';
+import { FLY_H, LIFT, UPRIGHT_SY, bandSort, fogAlpha, screenAngle, shadowAll, standY } from './depth';
 
 /** RGB → Pixi parçacık rengi (BGR + alfa üst baytta). */
 function packColor(rgb: number, alpha: number): number {
@@ -47,6 +48,8 @@ function tex(renderer: Renderer, g: Graphics): Texture {
 }
 
 const FX_LIFE = 0.22; // sn
+/** Y1: gölge katmanında düşmanlardan sonraki yuvalar: oyuncu + sandıklar. */
+const SHADOW_EXTRA = 9;
 const DMG_INDEX: Record<string, number> = Object.fromEntries(DAMAGE_TYPES.map((t, i) => [t, i]));
 
 function mix(a: number, b: number, t: number): number {
@@ -68,6 +71,14 @@ export class SimView {
   /** Düşman mermileri (S22): koyu çerçeveli, en üstte. G1: sivri dört köşeli yıldız, hep kırmızı/turuncu ailesi
    * (oyuncu mermisi yuvarlak ve yumuşak haleli: renk körlüğünde de şekilden ayrılır). */
   readonly shots: Layer;
+  /** Y1: gövde gölgeleri (zemin katı, yumuşak elips; tek doku). */
+  readonly shadows: Layer;
+  /** Y1: dik duran nesneler (sandık), dik katta çizilir. */
+  readonly props = new Graphics();
+  /** Y1: y-sıralama tamponları (ayırma yok). */
+  private readonly sortY = new Float32Array(CAP.enemies);
+  private readonly sortOrder = new Int32Array(CAP.enemies);
+  private readonly sortCounts = new Int32Array(400);
   /** Şimşek çizgileri ve nova dalgaları (az sayıda, Graphics). */
   readonly fx = new Graphics();
   /** Ölçek: doku yarıçapı → dünya yarıçapı */
@@ -114,10 +125,17 @@ export class SimView {
       .poly(spike(3.6, 7.6)).fill({ color: PAL.white })
       .circle(0, 0, 2.2).fill({ color: PAL.outline, alpha: 0.4 }));
     this.shots = new Layer(shotTex, CAP.shots, true, true, true);
+    // Y1: gölge: yumuşak kenarlı koyu elips (iç içe 5 halka); zemin katında ayrıca TILT ile basıklaşır
+    const sg = new Graphics();
+    for (let k = 0; k < 5; k++) sg.ellipse(0, 0, 32 * (1 - k * 0.15), 18 * (1 - k * 0.15)).fill({ color: PAL.ink, alpha: 0.2 });
+    this.shadows = new Layer(tex(renderer, sg), CAP.enemies + SHADOW_EXTRA, true, true);
+    // Dik kat: sıkışmayı geri al (konumlar standY ile)
+    for (const pc of [this.enemies.pc, this.bullets.pc, this.shots.pc, this.gems.pc, this.particles.pc]) pc.scale.set(1, UPRIGHT_SY);
+    this.props.scale.set(1, UPRIGHT_SY);
   }
 
   /** Katmanları alttan üste sırayla ekle. */
-  get containers() { return [this.gems.pc, this.particles.pc, this.enemies.pc, this.bullets.pc, this.fx, this.shots.pc]; }
+  get containers() { return [this.shadows.pc, this.gems.pc, this.props, this.particles.pc, this.enemies.pc, this.bullets.pc, this.fx, this.shots.pc]; }
 
   sync(sim: Sim, a: number) {
     const tints = this.colorBlind ? STATUS_TINTS_CB : STATUS_TINTS;
@@ -131,16 +149,27 @@ export class SimView {
         this.kindRot = Uint8Array.from(enemies, (d) => (NO_ROTATE.has((d as { id?: string }).id ?? '') ? 0 : 1));
       }
       const pl = sim.player, bp = sim.boss.phase;
-      for (let i = 0; i < pool.count; i++) {
-        const p = ps[i], k = c.kind[i];
-        p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
-        p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
+      const plx = pl.px + (pl.x - pl.px) * a, ply = pl.py + (pl.y - pl.py) * a;
+      // Y1: önde (aşağıda) olan üstte: bant sıralaması, parçacık j ← düşman order[j]
+      const ys = this.sortY, order = this.sortOrder, n = pool.count;
+      for (let i = 0; i < n; i++) ys[i] = c.py[i] + (c.y[i] - c.py[i]) * a;
+      bandSort(ys, n, order, this.sortCounts);
+      const sh = this.shadows.use(n + SHADOW_EXTRA), all = shadowAll(LOOK.glow);
+      for (let j = 0; j < n; j++) {
+        const i = order[j], p = ps[j], k = c.kind[i];
+        const ex = c.px[i] + (c.x[i] - c.px[i]) * a, ey = ys[i];
+        p.x = ex;
+        p.y = standY(ey, c.r[i] * LIFT);
         p.scaleX = p.scaleY = c.r[i] * inv;
         p.texture = this.kindTex[k];
-        if (this.kindRot[k]) { // hareket yönüne (duruyorsa oyuncuya) bakar
+        if (this.kindRot[k]) { // hareket yönüne (duruyorsa oyuncuya) bakar; açı ekranda (eğik bakış)
           const vx = c.x[i] - c.px[i], vy = c.y[i] - c.py[i];
-          p.rotation = vx * vx + vy * vy > 0.04 ? Math.atan2(vy, vx) : Math.atan2(pl.y - c.y[i], pl.x - c.x[i]);
+          p.rotation = vx * vx + vy * vy > 0.04 ? screenAngle(vx, vy) : screenAngle(pl.x - c.x[i], pl.y - c.y[i]);
         } else p.rotation = c.boss[i] ? sim.tick * 0.004 * (1 + bp) : 0; // simetrik bosslar evreyle hızlanan yavaş dönüş
+        const s = sh[j];
+        s.x = ex; s.y = ey;
+        s.scaleX = s.scaleY = all || c.elite[i] || c.boss[i] ? c.r[i] / 36 : 0;
+        s.color = packColor(PAL.ink, 1);
         let col = enemies[k].color;
         if (c.boss[i] && bp > 0) col = mix(col, PAL.heat, Math.min(0.5, bp * 0.22)); // boss evreleri: renk ısınır
         if (c.elite[i]) col = mix(col, PAL.cream, 0.4);
@@ -150,8 +179,13 @@ export class SimView {
         else if (c.slowT[i] > 0) col = mix(col, tints[0], 0.7);
         else if (c.burnT[i] > 0) col = mix(col, tints[1], 0.55);
         else if (c.weakT[i] > 0) col = mix(col, tints[3], 0.5);
-        p.color = packColor(col, 1);
+        p.color = packColor(col, c.boss[i] ? 1 : fogAlpha(ex - plx, ey - ply)); // uzak sis: doğma halkası kenarda belirerek gelir
       }
+      // Oyuncu ve sandık gölgeleri (son yuvalar)
+      for (let q = 0; q < SHADOW_EXTRA; q++) sh[n + q].scaleX = sh[n + q].scaleY = 0;
+      if (!(sim.ended === 'dead')) { const s = sh[n]; s.x = plx; s.y = ply; s.scaleX = s.scaleY = 0.62; s.color = packColor(PAL.ink, 1); }
+      const wv = sim.wave;
+      for (let q = 0; q < Math.min(wv.chestN, SHADOW_EXTRA - 1); q++) { const s = sh[n + 1 + q]; s.x = wv.chestX[q]; s.y = wv.chestY[q] + 2; s.scaleX = s.scaleY = 0.5; s.color = packColor(PAL.ink, 1); }
     }
     // Mermiler
     {
@@ -159,7 +193,7 @@ export class SimView {
       for (let i = 0; i < pool.count; i++) {
         const p = ps[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
-        p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
+        p.y = standY(c.py[i] + (c.y[i] - c.py[i]) * a, FLY_H);
         const wi = c.wpn[i];
         p.scaleX = p.scaleY = c.r[i] > 0 ? Math.max(1, c.r[i] / 4) : 0; // r = 0: göktaşı (uyarı fx katmanında)
         p.color = packColor(wi === WPN_LOADTEST ? PAL.white : DMG_COLOR[DMG_INDEX[W[wi].dmgType]], 1);
@@ -171,7 +205,7 @@ export class SimView {
       for (let i = 0; i < pool.count; i++) {
         const p = ps[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
-        p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
+        p.y = standY(c.py[i] + (c.y[i] - c.py[i]) * a, FLY_H);
         p.scaleX = p.scaleY = (c.r[i] / 7.6) * (c.homing[i] ? 0.9 + 0.15 * Math.sin((sim.tick + i * 5) * 0.3) : 1);
         p.rotation = (sim.tick + a) * (c.homing[i] ? 0.12 : 0.07) + i;
         p.color = packColor(c.homing[i] ? PAL.shotHoming : PAL.shot, c.life[i] < 0.3 ? c.life[i] / 0.3 : 1);
@@ -184,7 +218,7 @@ export class SimView {
       for (let i = 0; i < pool.count; i++) {
         const p = ps[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
-        p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
+        p.y = standY(c.py[i] + (c.y[i] - c.py[i]) * a, 5 + 2 * pulse);
         const v = c.value[i];
         p.scaleX = p.scaleY = (v >= 20 ? 1.9 : v >= 5 ? 1.45 : v >= 3 ? 1.15 : 0.9) * pulse;
         p.color = packColor(v >= 20 ? PAL.gem20 : v >= 5 ? PAL.gem5 : v >= 3 ? PAL.gem3 : PAL.gem1, 1);
@@ -258,11 +292,11 @@ export class SimView {
         const u = 1 - ai.blastT[q] / ai.blastMax[q], R = ai.blastR[q];
         g.circle(ai.blastX[q], ai.blastY[q], R).stroke({ width: lw(2), color: PAL.blast, alpha: 0.8 }).circle(ai.blastX[q], ai.blastY[q], R * u).fill({ color: PAL.blast, alpha: 0.25 });
       }
-      const wv = sim.wave, bob = Math.sin(sim.tick * 0.1) * 3;
+      const wv = sim.wave, bob = Math.sin(sim.tick * 0.1) * 3, pg = this.props.clear();
       for (let q = 0; q < wv.chestN; q++) {
-        const x = wv.chestX[q], y = wv.chestY[q] + bob;
-        g.circle(x, y, 20).fill({ color: PAL.chestHi, alpha: 0.15 })
-          .roundRect(x - 11, y - 8, 22, 16, 3).fill({ color: PAL.chest }).stroke({ width: 2, color: PAL.outline, alpha: 0.8 })
+        g.circle(wv.chestX[q], wv.chestY[q], 20).fill({ color: PAL.chestHi, alpha: 0.15 }); // zeminde ışık
+        const x = wv.chestX[q], y = standY(wv.chestY[q], 10 + bob); // Y1: dik durur, hafif süzülür
+        pg.roundRect(x - 11, y - 8, 22, 16, 3).fill({ color: PAL.chest }).stroke({ width: 2, color: PAL.outline, alpha: 0.8 })
           .rect(x - 11, y - 3, 22, 3).fill({ color: PAL.chestHi }).rect(x - 2, y - 4, 4, 6).fill({ color: PAL.cream });
       }
       if (sim.auraR > 0) {
@@ -277,7 +311,7 @@ export class SimView {
       for (let i = 0; i < pool.count; i++) {
         const p = ps[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
-        p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
+        p.y = standY(c.py[i] + (c.y[i] - c.py[i]) * a, FLY_H);
         const t = c.life[i] / c.max[i];
         p.scaleX = p.scaleY = (i % 10) / 10 < dens ? c.size[i] * (0.4 + 0.6 * t) : 0;
         p.color = packColor(c.color[i], t);

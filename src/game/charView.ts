@@ -4,6 +4,7 @@ import type { Sim } from './sim';
 import { drawCharacter, pixiPen } from './charArt';
 import { PAL } from '../ui/theme';
 import { lw } from './look';
+import { UPRIGHT_SY } from './depth';
 
 export class CharView {
   readonly g = new Graphics();
@@ -40,7 +41,8 @@ export class CharView {
     const x = m.shadowX, y = m.shadowY;
     const pl2 = sim.player, dir = Math.atan2(pl2.vy, -pl2.vx); // ayna: yatay hız ters
     drawCharacter(this.pen, 'ciftgolge', col, { dir, speed: Math.min(1, Math.hypot(pl2.vx, pl2.vy) / 300), t: sim.tick / 60, body: col, alpha: 0.5 });
-    this.shadow.position.set(x, y);
+    this.shadow.position.set(x, y - 14 * UPRIGHT_SY); // Y1: dik durur
+    this.shadow.scale.set(1, UPRIGHT_SY);
     g.circle(x, y, 14).stroke({ width: lw(2), color: col, alpha: 0.8 });
   }
 }

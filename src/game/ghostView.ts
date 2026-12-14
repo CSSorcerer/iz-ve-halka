@@ -5,6 +5,7 @@ import { GHOST } from './ghost';
 import { drawCharacter, pixiPen } from './charArt';
 import { PAL } from '../ui/theme';
 import { lw } from './look';
+import { UPRIGHT_SY } from './depth';
 
 export class GhostView {
   readonly g = new Graphics();
@@ -37,7 +38,8 @@ export class GhostView {
     if (sp > 20) this.dir = Math.atan2(gh.y - gh.py, gh.x - gh.px);
     this.body.clear();
     drawCharacter(this.pen, gh.def.char, gh.color, { dir: this.dir, speed: Math.min(1, sp / 300), t: t / 60, body: PAL.ghost, alpha: 0.38 * fade });
-    this.body.position.set(x, y);
+    this.body.position.set(x, y - 14 * UPRIGHT_SY); // Y1: dik durur (eğik bakış), yerden yüksekte
+    this.body.scale.set(1, UPRIGHT_SY);
     // kalan ömür yayı
     const f = gh.life / gh.lifeMax;
     if (f < 1) g.arc(x, y, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f).stroke({ width: lw(2), color: ec, alpha: 0.6 * fade });

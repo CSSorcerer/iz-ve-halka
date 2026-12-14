@@ -29,6 +29,8 @@ import { MenuUi } from './ui/menu';
 import { installTheme, veil, PAL, UI } from './ui/theme';
 import { ScreenFx } from './game/screenFx';
 import { setLook } from './game/look';
+import { TILT, UPRIGHT_SY, tiltedScale, viewBounds, screenDirToWorld } from './game/depth';
+import { Horizon } from './game/horizon';
 import type { ShakeKind } from './core/camera';
 import { AudioEngine } from './core/audio';
 import { MusicPlayer, type MusicInput } from './core/music';
@@ -123,7 +125,12 @@ async function boot() {
   const playerView = new PlayerView(); // S37 karakter çizimi ve animasyonları
   const playerRing = new Graphics();
   const hpGfx = new Graphics();
-  player.addChild(playerView.halo, playerView.fx, playerRing, playerView.body, hpGfx);
+  // Y1: beden ve can çubuğu dik katta (eğik bakışta dik durur, yerden yüksekte); hale, halka göstergesi ve dalgalar yerde
+  const playerStand = new Container();
+  playerStand.scale.set(1, UPRIGHT_SY);
+  playerStand.position.set(0, -14 * UPRIGHT_SY);
+  playerStand.addChild(playerView.body, hpGfx);
+  player.addChild(playerView.halo, playerView.fx, playerRing, playerStand);
   let shownColor = -1;
   // Ana menü: Oyna'ya basılana kadar oyun kurulmaz. Ayarlar kalıcıdır, değişince `applySettings` çalışır.
   let applySettings = () => {};
@@ -231,7 +238,9 @@ async function boot() {
   const xpBar = new Graphics();
   const lvText = new Text({ text: 'Sv 1', style: { fill: UI.text, fontSize: 15, fontWeight: '800', fontFamily: 'system-ui, sans-serif', stroke: { color: UI.bg, width: 4 } } });
   lvText.anchor.set(0.5, 0);
-  ui.addChild(screenFx.view, flashGfx, xpBar, lvText, bossView.hud);
+  const horizon = new Horizon(); // Y1: ufuk sisi (ekranın üst kenarı koyulaşır)
+  horizon.setColor(sim.map.background);
+  ui.addChild(horizon.view, screenFx.view, flashGfx, xpBar, lvText, bossView.hud);
   let shownLevel = 1, lvFlash = 0, shownHit = sim.hitTick;
 
   // Element göstergesi (üst orta): sıradaki halkanın elementi + zincir sayacı. Dokunmak seçimi değiştirir.
@@ -289,8 +298,9 @@ async function boot() {
   const layout = () => {
     insets = safeInsets();
     const { width: w, height: h } = app.screen;
-    scale = Math.min(w, h) / VIEW_SHORT;
-    world.scale.set(scale);
+    scale = tiltedScale(w, h, VIEW_SHORT); // Y1: eğik bakış; dikey ekranda görünen yükseklik sınırlı
+    world.scale.set(scale, scale * TILT);
+    horizon.layout(w, h);
     // Sol el modu (S17): köşe düğmeleri ayna konumda (FPS yazısı karşı tarafa geçer)
     fps.anchor.set(leftHand ? 1 : 0, 0);
     fps.style.align = leftHand ? 'right' : 'left';
@@ -430,13 +440,14 @@ async function boot() {
   const placeGrid = (cx: number, cy: number) => {
     // Sonsuz hissi: kamerayı izleyen döşeme, desen dünyaya sabit
     const { width: w, height: h } = app.screen;
-    const gw = w / scale + 256, gh = h / scale + 256;
+    const gw = w / scale + 256, gh = h / (scale * TILT) + 256; // Y1: eğik bakışta dikeyde daha çok dünya görünür
     const gx = Math.floor((cx - gw / 2) / 64) * 64, gy = Math.floor((cy - gh / 2) / 64) * 64;
     grid.position.set(gx, gy);
     grid.width = gw + 64; grid.height = gh + 64;
     terrainView.sync(sim.terrain, gx, gy, gx + gw + 64, gy + gh + 64);
     // S39 dekor ve ortam parçacıkları (görünen alan, gerçek zaman)
-    mapView.sync(cx - w / scale / 2 - 16, cy - h / scale / 2 - 16, cx + w / scale / 2 + 16, cy + h / scale / 2 + 16, performance.now() / 1000, view.fxDensity);
+    const vb = viewBounds(cx, cy, w, h, scale, 16);
+    mapView.sync(vb.x0, vb.y0, vb.x1, vb.y1, performance.now() / 1000, view.fxDensity);
   };
 
   // Kayıt: sekme gizlenince/kapanınca yaz (telefonda en güvenilir an)
@@ -519,6 +530,7 @@ async function boot() {
         const kl = Math.hypot(kx, ky) || 1;
         ix = kx / kl; iy = ky / kl;
       }
+      [ix, iy] = screenDirToWorld(ix, iy); // Y1: ekranda itilen yöne gidilsin (eğik bakış)
       if (sim.offer || runUi.blocking || menu.isOpen) joy.release();
       const t0 = performance.now();
       const n = runUi.blocking || menu.isOpen ? 0 : time.steps(); // debug: duraklatma / hız
@@ -543,7 +555,7 @@ async function boot() {
       const pl = sim.player;
       const rx = pl.px + (pl.x - pl.px) * alpha, ry = pl.py + (pl.y - pl.py) * alpha;
       const cx = camera.viewX(alpha), cy = camera.viewY(alpha);
-      world.position.set(w / 2 - cx * scale, h / 2 - cy * scale);
+      world.position.set(w / 2 - cx * scale, h / 2 - cy * scale * TILT);
       player.position.set(rx, ry);
       const r0 = performance.now();
       perf.begin();

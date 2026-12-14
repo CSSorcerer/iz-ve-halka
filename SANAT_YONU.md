@@ -31,6 +31,23 @@
 
 Kural: **tehlike konturludur, oyuncu efekti yarı saydamdır.** Bir şeyin tehlikeli mi faydalı mı olduğu ilk bakışta buradan anlaşılır.
 
+## 3b. Derinlik: eğik bakış ve katlar (Y1/S58, kod `src/game/depth.ts`)
+
+Oyun tepeden değil, **hafif eğik yukarıdan** görünür (sahte 3D). Sim düz bir düzlemdir; derinlik yalnız çizimdedir.
+
+| Kat | Ne | Nasıl çizilir |
+|---|---|---|
+| Zemin (yatık) | zemin, ızgara, dekor (Y2'ye kadar), arazi, iz, halka, boss saldırı alanı, aura/kalkan halkası, oyuncu halesi ve dalgaları, gölgeler | dünya kabı dikeyde `TILT` = 0,8 sıkışır: daireler elips olur, "yere yatar" |
+| Dik | oyuncu, düşman, boss, sandık, hayalet, Çift Gölge bedeni, mermi, kıvılcım, tecrübe taşı, hasar sayısı | kabın ölçeği `1/TILT` (sıkışma geri alınır), konum `y·TILT − yükseklik`; döndürme eğilmeden çalışır |
+
+- **Ayak noktası = sim konumu.** Çarpışma ve hasar ayaktan ölçülür; gövde ayağın `yarıçap × 0,6` üstünde durur, gölge tam ayakta. Oyuncu gölgeye bakarak nerede olduğunu okur.
+- **Gölge:** her gövdenin altında yumuşak koyu elips (tek doku, tek ParticleContainer). Işıma tam değilken (orta/düşük efekt basamağı) yalnız oyuncu, elit, boss ve sandık gölgeli; yazılım GPU ölçümünde 450 gölge ~%15 kare süresi tutuyordu.
+- **Y-sıralama:** düşman katında ekranda aşağıda (önde) olan üstte; 8 birimlik bant (kova) sıralaması, kare başına O(n), ayırma yok. Okunabilirlik gereği **oyuncu her zaman düşmanların üstünde** çizilir (önde duran düşman oyuncuyu örtmez).
+- **Yükseklik:** gövde merkezi yarıçap × 0,6; mermi, kıvılcım 10 birim; taşlar 5–7 birim (nabızla hafif süzülür); sandık 10 ± 3 (süzülür).
+- **Görüş:** eğim dikeyde 1/TILT kat daha çok dünya gösterir. Dikey telefonda görünen yarı yükseklik en çok 800 birim (gerekirse hafif yakınlaşır); kısa kenar kuralı (640 birim) aynı.
+- **Girdi:** joystick ve klavye yönü ekranda itilen yöne gider (dikey bileşen eğimle düzeltilir, hız aynı).
+- **Sis:** ekranın üst kenarı harita zemin renginde koyulaşır (ufuk), alt kenar hafifçe; oyuncudan 620–820 birim uzaktaki düşmanlar %35'e kadar söner (doğma halkası ekran kenarında belirerek gelir). Boss sönmez.
+
 ## 4. Renk dili
 
 ### 4.1 Arayüz paleti (`UI` / CSS `--…`)
