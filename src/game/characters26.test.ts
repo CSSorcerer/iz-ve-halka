@@ -72,6 +72,28 @@ describe('S26 karakterler: Sürat Ruhu, Mühürcü, Çift Gölge', () => {
     expect(mk('gezgin').mech.shadowOn).toBe(false);
   });
 
+  it('S48: Çift Gölge küçük gidip gelmeyle halka kapatmaz; iki gölge halkası arasında bekleme var', () => {
+    const sh = CHARACTERS.find((c) => c.id === 'ciftgolge')!.shadow!;
+    expect(sh.split).toBeGreaterThan(sh.meetR * 1.6);
+    expect(sh.cd).toBeGreaterThan(0);
+    const loop = (s: Sim, out: number) => { // sağa `out` adım, aşağı, sola buluşana dek
+      for (let t = 0; t < out; t++) s.step(STEP, 1, 0);
+      for (let t = 0; t < 50; t++) s.step(STEP, 0, 1);
+      for (let t = 0; t < 160 && s.mech.apart; t++) s.step(STEP, -1, 0);
+    };
+    const a = mk('ciftgolge');
+    loop(a, 8); // gölge ile arası split'e varmadan döner
+    expect(a.mech.shadowRings).toBe(0);
+    const b = mk('ciftgolge');
+    loop(b, 40);
+    expect(b.mech.shadowRings).toBe(1);
+    loop(b, 40); // hemen ikinci tur: bekleme sürüyor
+    expect(b.mech.shadowRings).toBe(1);
+    for (let t = 0; t < Math.ceil(sh.cd! / STEP); t++) b.step(STEP, 0, 0);
+    loop(b, 40);
+    expect(b.mech.shadowRings).toBe(2);
+  });
+
   it('determinizm ve kayıt: Çift Gölge ve Mühürcü dalgalı run aynı tohumda aynı; anlık görüntüden devam', () => {
     const go = (ch: string) => {
       const s = new Sim({ seed: 31, enemies: 0, waves: true, mortal: true, character: ch });

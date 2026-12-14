@@ -37,6 +37,10 @@ export class CharMech {
   /** Yol başı (süresi dolan noktalar atılır). */
   pathS = 0;
   apart = false;
+  /** Bu ayrılıkta `split` eşiği aşıldı mı (S48). */
+  far = false;
+  /** Son gölge halkasının zamanı (sn). */
+  lastClose = -1e9;
   /** Gölge buluşmasıyla kapanan halka sayısı. */
   shadowRings = 0;
 
@@ -48,7 +52,7 @@ export class CharMech {
     if (ch.seals) this.slowDef.power = ch.seals.slow;
   }
 
-  reset(x: number) { this.ax = x; this.pathN = this.pathS = 0; this.apart = false; }
+  reset(x: number) { this.lastClose = -1e9; this.ax = x; this.pathN = this.pathS = 0; this.apart = false; }
 
   /** Halka kapandı (Sim.resolveRing): Mühürcü için en eski mührün yerine yazar. */
   onRing(xs: Float32Array, ys: Float32Array, n: number, cx: number, cy: number, r: number, elem: number, color: number, baseDmg: number) {
@@ -93,14 +97,15 @@ export class CharMech {
     // süresi dolan noktaları at
     while (this.pathS < this.pathN && now - this.pT[this.pathS] > prm.life) this.pathS++;
     if (!this.apart) {
-      if (gap > sh.meetR * 1.6) { this.apart = true; this.pathN = this.pathS = 0; this.push(pl.x, pl.y, now); }
+      if (gap > sh.meetR * 1.6) { this.apart = true; this.far = false; this.pathN = this.pathS = 0; this.push(pl.x, pl.y, now); }
       return;
     }
+    if (gap > (sh.split ?? sh.meetR * 1.6)) this.far = true;
     const lx = this.pX[this.pathN - 1], ly = this.pY[this.pathN - 1];
     if (this.pathN === 0 || Math.hypot(pl.x - lx, pl.y - ly) >= prm.pointStep) this.push(pl.x, pl.y, now);
-    if (gap < sh.meetR) { // buluşma: iki iz birleşir
+    if (gap < sh.meetR) { // buluşma: iki iz birleşir (yeterince ayrıldıysa)
       this.apart = false;
-      this.close();
+      if (this.far && now - this.lastClose >= (sh.cd ?? 0)) this.close();
     }
   }
 
@@ -126,6 +131,7 @@ export class CharMech {
     if (area < tr.prm.minArea) return;
     tr.polyN = n; tr.polyArea = area; tr.closeKind = CloseKind.Cross;
     this.shadowRings++;
+    this.lastClose = sim.time;
     this.pathN = this.pathS = 0;
     sim.queueRing();
   }

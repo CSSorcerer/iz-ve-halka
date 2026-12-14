@@ -30,7 +30,7 @@ export const WEAPONS: readonly WeaponDef[] = [
     range: 480, aoe: 85, count: 2, countEvery: 2, status: { kind: 'stun', chance: 1, dur: 0.6, power: 1 }, dmgPerLevel: 0.25 },
   { id: 'sacma', name: 'Buz Saçması', behavior: 'aim', dmgType: 'ice', rate: 1.8, speed: 520, life: 0.42, dmg: 3, radius: 6, maxLevel: 5,
     range: 260, count: 5, spread: 0.9, countEvery: 2, status: { kind: 'freeze', chance: 0.5, dur: 1.2, power: 0.5 }, dmgPerLevel: 0.25 },
-  { id: 'mayin', name: 'Yıldırım Mayını', behavior: 'mine', dmgType: 'lightning', rate: 1.6, speed: 0, life: 9, dmg: 8, radius: 34, maxLevel: 5,
+  { id: 'mayin', name: 'Yıldırım Mayını', behavior: 'mine', dmgType: 'lightning', rate: 1.5, speed: 0, life: 9, dmg: 8, radius: 34, maxLevel: 5,
     aoe: 90, count: 4, countEvery: 2, status: { kind: 'stun', chance: 1, dur: 0.9, power: 1 }, dmgPerLevel: 0.25 },
   { id: 'sis', name: 'Sis Halesi', behavior: 'aura', dmgType: 'void', rate: 0.5, speed: 0, life: 0.5, dmg: 1.2, radius: 85, maxLevel: 5,
     status: { kind: 'weaken', chance: 1, dur: 1, power: 0.15 }, dmgPerLevel: 0.3 },

@@ -514,8 +514,9 @@ export interface CharacterDef {
   trailBurn?: { dpsMult: number; dur: number };
   /** Mühürcü (S26): kapanan halkalar kalıcı tuzak olur (en çok `max`); `every` sn'de bir halka temeli × dmgMult hasar + `slow` yavaşlatma. */
   seals?: { max: number; dmgMult: number; every: number; slow: number };
-  /** Çift Gölge (S26): ayna gölge; ayrılıp `meetR` içinde buluşunca iki iz halka olur. Ayna ekseni oyuncuya `drift`/sn ile kayar. */
-  shadow?: { meetR: number; drift: number };
+  /** Çift Gölge (S26): ayna gölge; en az `split` ayrılıp `meetR` içinde buluşunca iki iz halka olur. Ayna ekseni oyuncuya `drift`/sn ile kayar.
+   *  `split` yoksa meetR × 1.6. `cd`: iki gölge halkası arasında en az bu kadar sn (S48). */
+  shadow?: { meetR: number; drift: number; split?: number; cd?: number };
   /** Açılma koşulu: kayıt istatistiği (`stats`) en az `value`. Yoksa baştan açık. */
   unlock?: UnlockDef;
 }
