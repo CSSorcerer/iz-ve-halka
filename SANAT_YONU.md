@@ -76,18 +76,24 @@ Kontrast (test edilir, `src/ui/theme.test.ts`): metin rolleri tüm yüzeylerde �
 - **Can çubuğu**: yeşil `#5ee6a8` > %50, turuncu `#ffb347` > %25, kırmızı `#ff4a4a`.
 - **Karakterler**: her biri kendi elementine yakın tek renk (Gezgin kor, Kor Rahibe amber, Buz Çizeri mavi, Sürat Ruhu sarı, Mühürcü pembe, Çift Gölge mor). Oyuncu bedeni her zaman beyaz-leylak; karakter rengi iç nokta, iz ve aksesuarda.
 
-### 4.3 Haritalar
+### 4.3 Haritalar (Y2/S59: dokulu zemin + yükseklikli dekor)
 
-Her harita **tek bir baskın ton** + aynı tonda ızgara. Zemin çok koyu (parlaklık < %8) ki iz parlasın.
+Her harita **tek bir baskın ton**, ama artık düz renk + nokta ızgarası değil, **kodla üretilmiş malzeme** (`src/game/ground.ts`):
+periyodik değer gürültüsü (512'lik kesintisiz döşeme, dikiş yok) + ayrı periyotlu (640) büyük leke katmanı, birlikte 2560'ta bir tekrar.
+Zemin hâlâ koyu: en parlak zemin pikseline karşı her düşman ve element ≥ 3:1, düşman mermisi taban tona karşı ≥ 4,5:1 (test: `y2ground.test.ts`).
+Eski düz zeminden biraz açık ki gölgeler seçilsin.
 
-| Harita | Zemin / ızgara | Ton | Dekor fikri (S39) |
+| Harita | Malzeme | Dekor objeleri (dik, gölgeli, y-sıralı) | Arazi |
 |---|---|---|---|
-| Gece Bozkırı | `#0e0c1a` / `#2d2748` | gece moru | seyrek çimen çizgileri, uzak yıldızlar, ay ışığı lekesi |
-| Sütunlar Tapınağı | `#14111f` / `#3a3352` | taş grisi-mor | yıkık sütun tabanları, döşeme çizgileri, mühür kazıları |
-| Lav Ovası | `#170b09` / `#47201a` | kor kahve | çatlak ağları (yavaş parlayan), kül parçacıkları |
-| Buz Gölü | `#0a121d` / `#24374d` | derin mavi | buz çatlakları, kar tozu, yansıma parıltısı |
+| Gece Bozkırı | mor-kahve toprak + koyu çimen yamaları, çakıl | kaya, kuru ağaç, kemik | — |
+| Sütunlar Tapınağı | şaşırtmalı taş döşeme (128), aşınmış derz, yıpranma lekesi; mühür kazıları | kırık sütun kütüğü, kaya, kemik | dik taş sütunlar (kaide, yivli gövde, başlık; üstten ışık) |
+| Lav Ovası | koyu bazalt, soğumuş çatlak ağı (kızgın kenarlı), parlayan çatlak katmanı (nefes alır) | bazalt kaya, köz kristali, kemik | lav göleti: yanık hale, kabuk kenarı, kızgın iç, kabuk adacıkları |
+| Buz Gölü | buz levhaları (hücre başına ton), ince levha çizgisi, kar birikintisi | buz kristali, kaya, donmuş ağaç | buz levhası: kenar gölgesi, üst kenar ışığı, çatlak, yansıma |
 
-Dekor **hareketsiz ya da çok yavaş**, düşük kontrast, oyuncu katmanının altında; çarpışma etkisi olanlar (sütun, gölet) arazi çizimiyle aynı dili konuşur.
+- **Dekor objeleri** (`src/game/decorArt.ts`): düşman atlasına nötr gri tonlarda bir kez çizilir, harita tonu parçacık rengiyle verilir; üstten ışık (açık üst yüz, koyu alt kenar, sol üst kenar ışığı). Hücre (190 birim) başına deterministik; gölet/sütun üstüne düşmez; çarpışma yok. Düşmanlarla aynı katta y-sıralanır (arkasından geçen düşman örtülür). Ton sönük: en koyu düşman renginin %60'ından koyu (test).
+- **Sütunlar** artık dik: gövde dekorla aynı katta (y-sıralı), zeminde yalnız oturma izi.
+- Ortam parçacıkları (ateş böceği, toz, köz, kar) aynı kaldı.
+- Bütçe: zemin + dekor çizgileri tek dokuya pişirilir (ekranı kaplayan katman: zemin, leke, lavda parlama); leke katmanı düşük kademede yok. Doku üretimi run başında bir kez (~70–160 ms masaüstü).
 
 ## 5. Şekil dili
 
@@ -143,7 +149,7 @@ Kod: `src/ui/theme.ts`. Örnekler: `?rehber=1`.
 
 ## 10. Yapılmayacaklar
 
-- Gerçekçi doku, gölgelendirme, gradyanlı arka plan resmi.
+- Dış görselden alınmış ya da fotoğraf gerçekçiliğinde doku; zemin dokusu kodla, koyu ve düşük kontrastlı kalır (Y2).
 - Neon pembe/yeşil gibi rolü olmayan "havalı" renkler.
 - Oyuncu efektini düşman efektinden daha konturlu çizmek.
 - Ekranın ortasını kaplayan kalıcı arayüz (duyurular geçici, köşeler küçük).

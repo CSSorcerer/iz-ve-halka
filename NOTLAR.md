@@ -936,3 +936,19 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 - Eğim miktarı (0,8) yeterli mi, daha eğik mi olsun (0,75)? Gövdelerin yerden yüksekliği (gölge ile beden arası) doğal mı?
 - Dikey ekranda üst kenar sisi ve uzak düşmanların sönük gelmesi rahatsız ediyor mu; düşmanlar geç mi fark ediliyor?
 - 400+ düşmanlı sahnede FPS (otomatik kalite): Y1 öncesine göre belirgin düşüş var mı?
+
+## S59 (Y2: zemin malzemesi)
+- **Dokulu zemin** (`game/ground.ts`, saf piksel üretici; `mapArt.ts` tuvale basar): nokta ızgarası kapandı. Periyodik değer gürültüsü + fbm, Voronoi (lav çatlağı, buz levhası). Malzemeler: bozkır toprak + çimen yaması + çakıl; tapınak şaşırtmalı 128'lik taş döşeme, aşınmış derz, yıpranma; lav bazalt + kızgın kenarlı soğumuş çatlak; buz levha + kar birikintisi. Palet `groundPalette` (harita zemini/ızgarasından + malzeme tonu), hiçbir piksel `light` tonunu aşmaz.
+- **Varyasyon**: 512 kesintisiz döşeme + 128 px/640 birimlik "büyük leke" (yalnız koyulaştırır) → tekrar 2560'ta bir. Leke katmanı düşük kademede (ışıma 0) kapalı.
+- **Dekor objeleri** (`game/decorArt.ts`): kaya, kırık sütun, kemik, kristal, kuru ağaç; düşman atlasına nötr gri + üstten ışıkla çizilir, harita tonu tint. 190'lık hücre başına deterministik karma, gölet/sütun üstüne düşmez, çarpışma yok. `DecorField` yalnız görünen hücre aralığı değişince yeniden hesaplar. Düşmanlarla aynı ParticleContainer'da, birlikte bant sıralaması (indeks ≥ n → dekor); gölgeli.
+- **Arazi**: sütunlar dik (atlasın 128'lik hücresi, kaide/yivli gövde/başlık), y-sıralı; zeminde oturma izi. Lav göleti (hale, kabuk, kızgın iç, adacık) ve buz levhası (kenar gölgesi, üst kenar ışığı, çatlak, yansıma) yeni dilde.
+- **Bütçe**: ilk denemede zemin + leke + dekor üç tam ekran döşeme yazılım GPU'da otomatik 40 → 35 FPS'e indirdi; zemin ve dekor çizgileri tek dokuya pişirilince geri geldi.
+- Test: `game/y2ground.test.ts` (10 test: periyodiklik, kenar dikişi, determinizm, düşman/element/mermi kontrastı en parlak piksele karşı, zemin aralığı, leke katmanı, dekor hücre sınırı, yerleşim yoğunluğu, dekor sönüklüğü, gölet/sütun dışlama). 438 test geçiyor, build temiz.
+- `telefon-perf.cjs 1` (yazılım GPU): Y1 sonrası 19 / 40 / 59 / 60 → Y2 sonrası 18 / 41 / 60 / 60 FPS (yüksek / otomatik / düşük / düşük+30). JS düşman aşaması 0,15 ms.
+- Görüntü: 4 harita × dikey/yatay, konsol hatası yok.
+
+### KULLANICI ONAYI BEKLİYOR (S59 / Y2)
+- Gerçek telefonda zemin dokuları: harita karakteri belli mi, fazla mı "gürültülü"? Düşmanlar ve mermiler zeminden hâlâ ilk bakışta ayrılıyor mu (özellikle Buz Gölü ve Tapınak)?
+- Dekor objeleri (kaya, kemik, kristal, ağaç, kırık sütun) sıklığı ve boyu uygun mu? Kemikler fazla dikkat çekiyor mu?
+- Run başında (harita yüklenirken) takılma oluyor mu? Doku üretimi telefonda birkaç yüz ms sürebilir.
+- Döşeme tekrarı (aynı desenin tekrar ettiği) fark ediliyor mu?

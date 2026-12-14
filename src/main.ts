@@ -31,6 +31,7 @@ import { ScreenFx } from './game/screenFx';
 import { setLook } from './game/look';
 import { TILT, UPRIGHT_SY, tiltedScale, viewBounds, screenDirToWorld } from './game/depth';
 import { Horizon } from './game/horizon';
+import { DecorField } from './game/decorArt';
 import type { ShakeKind } from './core/camera';
 import { AudioEngine } from './core/audio';
 import { MusicPlayer, type MusicInput } from './core/music';
@@ -217,6 +218,7 @@ async function boot() {
   app.renderer.background.color = sim.map.background;
   grid.texture = app.renderer.generateTexture({ target: new Graphics().rect(0, 0, 64, 64).fill({ color: sim.map.background, alpha: 0.001 }).circle(32, 32, 2).fill(sim.map.grid), resolution: 2 });
   const view = new SimView(app.renderer);
+  view.decor = new DecorField(sim.map.id); // Y2: yükseklikli dekor + sütunlar (düşmanlarla y-sıralı)
   const rings = new RingView();
   rings.showHint = save.data.settings.ringHint;
   const bossView = new BossView();
@@ -232,6 +234,7 @@ async function boot() {
   const screenFx = new ScreenFx(); // G1: vurulma vinyeti, kısa flaş, düşük can nabzı
   grid.alpha = 0.8; // G1: zemin ızgarası sönük (parlaklık hiyerarşisi)
   view.particles.pc.blendMode = 'add'; // kıvılcımlar toplamalı (parlak)
+  grid.visible = false; // Y2: nokta ızgarası yerine dokulu zemin (mapArt/ground.ts)
   world.addChild(grid, mapView.under, terrainView.g, mapView.ambient, fxView.under, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, fusionView.under, bossView.under, ...view.containers, fxView.over, bossView.over, player, rings.over, fusionView.over, dmgView.g);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
@@ -447,6 +450,7 @@ async function boot() {
     terrainView.sync(sim.terrain, gx, gy, gx + gw + 64, gy + gh + 64);
     // S39 dekor ve ortam parçacıkları (görünen alan, gerçek zaman)
     const vb = viewBounds(cx, cy, w, h, scale, 16);
+    view.decor?.update(vb.x0, vb.y0 - 120, vb.x1, vb.y1 + 40, sim.terrain); // üstte pay: uzun objelerin tepesi ekrana girer
     mapView.sync(vb.x0, vb.y0, vb.x1, vb.y1, performance.now() / 1000, view.fxDensity);
   };
 

@@ -12,6 +12,7 @@ import { CAP } from './components';
 import { DAMAGE_TYPES } from '../content';
 import { PAL, STATUS_TINTS, STATUS_TINTS_CB } from '../ui/theme';
 import { LOOK, lw } from './look';
+import { DECOR_BASE, DECOR_KINDS, DECOR_MAX, PILLAR_BASE, PILLAR_CELL, drawDecorObj, drawPillar, type DecorField } from './decorArt';
 import { FLY_H, LIFT, UPRIGHT_SY, bandSort, fogAlpha, screenAngle, shadowAll, standY } from './depth';
 
 /** RGB → Pixi parçacık rengi (BGR + alfa üst baytta). */
@@ -76,8 +77,12 @@ export class SimView {
   /** Y1: dik duran nesneler (sandık), dik katta çizilir. */
   readonly props = new Graphics();
   /** Y1: y-sıralama tamponları (ayırma yok). */
-  private readonly sortY = new Float32Array(CAP.enemies);
-  private readonly sortOrder = new Int32Array(CAP.enemies);
+  private readonly sortY = new Float32Array(CAP.enemies + DECOR_MAX);
+  private readonly sortOrder = new Int32Array(CAP.enemies + DECOR_MAX);
+  /** Y2: görünür dekor/sütun listesi (main.ts günceller); düşmanlarla birlikte sıralanır. */
+  decor: DecorField | null = null;
+  private decorTex: Texture[] = [];
+  private pillarTex!: Texture;
   private readonly sortCounts = new Int32Array(400);
   /** Şimşek çizgileri ve nova dalgaları (az sayıda, Graphics). */
   readonly fx = new Graphics();
@@ -92,8 +97,10 @@ export class SimView {
   constructor(renderer: Renderer) {
     // Siluet atlası (S38): her tür 64×64 hücrede, tek doku kaynağı → tek draw call
     const ids = ['?', ...CONTENT.enemies.map((e) => e.id), ...CONTENT.bosses.map((b) => b.id)];
+    const decorIds = DECOR_KINDS.map((d) => `decor:${d}`);
+    ids.push(...decorIds);
     const CELL = 64, COLS = 8, rows = Math.ceil(ids.length / COLS);
-    const ag = new Graphics().rect(0, 0, CELL * COLS, CELL * rows).fill({ color: PAL.outline, alpha: 0.001 });
+    const ag = new Graphics().rect(0, 0, CELL * COLS, CELL * rows + PILLAR_CELL).fill({ color: PAL.outline, alpha: 0.001 });
     const pen = pixiPen(ag);
     ids.forEach((id, k) => {
       const cx = (k % COLS) * CELL + CELL / 2, cy = Math.floor(k / COLS) * CELL + CELL / 2;
@@ -102,11 +109,19 @@ export class SimView {
         ring: (x: number, y: number, r: number, w: number, c: number, al?: number) => pen.ring(x + cx, y + cy, r, w, c, al),
         poly: (pts: number[], f: number, al?: number) => pen.poly(pts.map((v, q) => v + (q % 2 ? cy : cx)), f, al),
         line: (pts: number[], w: number, c: number, al?: number, cl?: boolean) => pen.line(pts.map((v, q) => v + (q % 2 ? cy : cx)), w, c, al, cl) };
-      drawEnemy(off, id === '?' ? '' : id);
+      if (id.startsWith('decor:')) drawDecorObj(off, id.slice(6) as (typeof DECOR_KINDS)[number]); // Y2: dekor objeleri (nötr gri, tint ile boyanır)
+      else drawEnemy(off, id === '?' ? '' : id);
     });
+    { // Y2: arazi sütunu: atlasın altındaki 128'lik hücre
+      const cx = PILLAR_CELL / 2, cy = CELL * rows + PILLAR_CELL / 2;
+      drawPillar({ circle: (x, y, r, f, al) => pen.circle(x + cx, y + cy, r, f, al), ring: (x, y, r, w, c, al) => pen.ring(x + cx, y + cy, r, w, c, al),
+        poly: (pts, f, al) => pen.poly(pts.map((v, q) => v + (q % 2 ? cy : cx)), f, al), line: (pts, w, c, al, cl) => pen.line(pts.map((v, q) => v + (q % 2 ? cy : cx)), w, c, al, cl) });
+    }
     const atlas = renderer.generateTexture({ target: ag, resolution: 2, antialias: true });
     ag.destroy();
     ids.forEach((id, k) => this.art.set(id, new Texture({ source: atlas.source, frame: new Rectangle((k % COLS) * CELL, Math.floor(k / COLS) * CELL, CELL, CELL) })));
+    this.decorTex = decorIds.map((id) => this.art.get(id)!);
+    this.pillarTex = new Texture({ source: atlas.source, frame: new Rectangle(0, CELL * rows, PILLAR_CELL, PILLAR_CELL) });
     const enemyTex = this.art.get('?')!;
     const bulletTex = tex(renderer, new Graphics()
       .circle(0, 0, 6).fill({ color: PAL.bulletGlow, alpha: 0.35 })
@@ -117,7 +132,7 @@ export class SimView {
       .poly([0, -7, 5, 0, 0, 7, -5, 0]).stroke({ width: 1.5, color: PAL.outline, alpha: 0.6 }));
     this.particles = new Layer(partTex, CAP.particles, true, true);
     this.gems = new Layer(gemTex, CAP.gems, true, true);
-    this.enemies = new Layer(enemyTex, CAP.enemies, true, true, true, true);
+    this.enemies = new Layer(enemyTex, CAP.enemies + DECOR_MAX, true, true, true, true); // Y2: dekor ve sütunlar da bu katta (y-sıralama)
     this.bullets = new Layer(bulletTex, CAP.bullets, true, true);
     const spike = (r0: number, r1: number) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((k) => { const a = (k / 8) * Math.PI * 2, r = k % 2 ? r0 : r1; return [Math.cos(a) * r, Math.sin(a) * r]; });
     const shotTex = tex(renderer, new Graphics()
@@ -128,7 +143,7 @@ export class SimView {
     // Y1: gölge: yumuşak kenarlı koyu elips (iç içe 5 halka); zemin katında ayrıca TILT ile basıklaşır
     const sg = new Graphics();
     for (let k = 0; k < 5; k++) sg.ellipse(0, 0, 32 * (1 - k * 0.15), 18 * (1 - k * 0.15)).fill({ color: PAL.ink, alpha: 0.2 });
-    this.shadows = new Layer(tex(renderer, sg), CAP.enemies + SHADOW_EXTRA, true, true);
+    this.shadows = new Layer(tex(renderer, sg), CAP.enemies + DECOR_MAX + SHADOW_EXTRA, true, true);
     // Dik kat: sıkışmayı geri al (konumlar standY ile)
     for (const pc of [this.enemies.pc, this.bullets.pc, this.shots.pc, this.gems.pc, this.particles.pc]) pc.scale.set(1, UPRIGHT_SY);
     this.props.scale.set(1, UPRIGHT_SY);
@@ -141,7 +156,7 @@ export class SimView {
     const tints = this.colorBlind ? STATUS_TINTS_CB : STATUS_TINTS;
     // Düşmanlar
     {
-      const pool = sim.p.enemies, c = pool.c, ps = this.enemies.use(pool.count);
+      const pool = sim.p.enemies, c = pool.c, df = this.decor, dn = df ? df.n : 0, ps = this.enemies.use(pool.count + dn);
       const inv = 1 / this.enemyTexR, enemies = sim.table;
       if (this.tableRef !== enemies) { // tür → siluet eşlemesi
         this.tableRef = enemies;
@@ -151,12 +166,26 @@ export class SimView {
       const pl = sim.player, bp = sim.boss.phase;
       const plx = pl.px + (pl.x - pl.px) * a, ply = pl.py + (pl.y - pl.py) * a;
       // Y1: önde (aşağıda) olan üstte: bant sıralaması, parçacık j ← düşman order[j]
-      const ys = this.sortY, order = this.sortOrder, n = pool.count;
+      // Y2: indeks ≥ n → dekor/sütun (i − n)
+      const ys = this.sortY, order = this.sortOrder, n = pool.count, N = n + dn;
       for (let i = 0; i < n; i++) ys[i] = c.py[i] + (c.y[i] - c.py[i]) * a;
-      bandSort(ys, n, order, this.sortCounts);
-      const sh = this.shadows.use(n + SHADOW_EXTRA), all = shadowAll(LOOK.glow);
-      for (let j = 0; j < n; j++) {
-        const i = order[j], p = ps[j], k = c.kind[i];
+      for (let q = 0; q < dn; q++) ys[n + q] = df!.y[q];
+      bandSort(ys, N, order, this.sortCounts);
+      const sh = this.shadows.use(N + SHADOW_EXTRA), all = shadowAll(LOOK.glow);
+      for (let j = 0; j < N; j++) {
+        const i = order[j], p = ps[j];
+        if (i >= n) { // dekor / sütun: tabanı ayak noktasında, tint harita tonu
+          const q = i - n, kd = df!.kind[q], sc = df!.scale[q], s = sh[j];
+          p.x = df!.x[q];
+          p.y = standY(ys[i], (kd < 0 ? PILLAR_BASE : DECOR_BASE) * sc);
+          p.texture = kd < 0 ? this.pillarTex : this.decorTex[kd];
+          p.scaleX = df!.flip[q] ? -sc : sc; p.scaleY = sc; p.rotation = 0;
+          p.color = packColor(df!.tint[q], 1);
+          s.x = df!.x[q] + 4 * sc; s.y = ys[i] + 2 * sc; s.scaleX = s.scaleY = (kd < 0 ? 1.15 : kd === 2 ? 0.5 : 0.62) * sc;
+          s.color = packColor(PAL.ink, 1);
+          continue;
+        }
+        const k = c.kind[i];
         const ex = c.px[i] + (c.x[i] - c.px[i]) * a, ey = ys[i];
         p.x = ex;
         p.y = standY(ey, c.r[i] * LIFT);
@@ -182,10 +211,10 @@ export class SimView {
         p.color = packColor(col, c.boss[i] ? 1 : fogAlpha(ex - plx, ey - ply)); // uzak sis: doğma halkası kenarda belirerek gelir
       }
       // Oyuncu ve sandık gölgeleri (son yuvalar)
-      for (let q = 0; q < SHADOW_EXTRA; q++) sh[n + q].scaleX = sh[n + q].scaleY = 0;
-      if (!(sim.ended === 'dead')) { const s = sh[n]; s.x = plx; s.y = ply; s.scaleX = s.scaleY = 0.62; s.color = packColor(PAL.ink, 1); }
+      for (let q = 0; q < SHADOW_EXTRA; q++) sh[N + q].scaleX = sh[N + q].scaleY = 0;
+      if (!(sim.ended === 'dead')) { const s = sh[N]; s.x = plx; s.y = ply; s.scaleX = s.scaleY = 0.62; s.color = packColor(PAL.ink, 1); }
       const wv = sim.wave;
-      for (let q = 0; q < Math.min(wv.chestN, SHADOW_EXTRA - 1); q++) { const s = sh[n + 1 + q]; s.x = wv.chestX[q]; s.y = wv.chestY[q] + 2; s.scaleX = s.scaleY = 0.5; s.color = packColor(PAL.ink, 1); }
+      for (let q = 0; q < Math.min(wv.chestN, SHADOW_EXTRA - 1); q++) { const s = sh[N + 1 + q]; s.x = wv.chestX[q]; s.y = wv.chestY[q] + 2; s.scaleX = s.scaleY = 0.5; s.color = packColor(PAL.ink, 1); }
     }
     // Mermiler
     {

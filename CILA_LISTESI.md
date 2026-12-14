@@ -36,10 +36,10 @@ Her grup ayrı commit; bitince `[x]`, NOTLAR.md'ye not, `SANAT_YONU.md` ilgili b
 - [x] Ufuk/kenar sisi: ekranın üst kenarına doğru hafif koyulaşma (derinlik hissi)
 
 ### Y2. Zemin malzemesi (S59) — `mapArt.ts`, `terrainView.ts`
-- [ ] Nokta ızgarası yerine kodla üretilmiş dokulu zemin: değer gürültüsü (value noise) ile renk/parlaklık varyasyonu, harita başına malzeme (bozkır: toprak+çimen yamaları; tapınak: taş döşeme, aşınmış derz; lav: koyu bazalt + kızgın çatlak; buz: buz levha + kar birikintisi)
-- [ ] Döşeme dikişi görünmesin (512 kesintisiz döşeme), harita başına 1–2 döşeme varyasyonu
-- [ ] Dekor objeleri yükseklikli ve gölgeli (kaya, kırık sütun, kemik, kristal, kuru ağaç), y-sıralamaya katılır; çarpışma yok (yalnız görsel)
-- [ ] Arazi (lav/buz/sütun) yeni malzemeyle aynı dilde; okunabilirlik testi (düşman/mermi kontrastı) yeni zeminde de geçsin
+- [x] Nokta ızgarası yerine kodla üretilmiş dokulu zemin: değer gürültüsü (value noise) ile renk/parlaklık varyasyonu, harita başına malzeme (bozkır: toprak+çimen yamaları; tapınak: taş döşeme, aşınmış derz; lav: koyu bazalt + kızgın çatlak; buz: buz levha + kar birikintisi)
+- [x] Döşeme dikişi görünmesin (512 kesintisiz döşeme), harita başına 1–2 döşeme varyasyonu
+- [x] Dekor objeleri yükseklikli ve gölgeli (kaya, kırık sütun, kemik, kristal, kuru ağaç), y-sıralamaya katılır; çarpışma yok (yalnız görsel)
+- [x] Arazi (lav/buz/sütun) yeni malzemeyle aynı dilde; okunabilirlik testi (düşman/mermi kontrastı) yeni zeminde de geçsin
 
 ### Y3. Dolgun gövdeler (S60) — `charArt.ts`, `enemyArt.ts`, `bossView.ts`
 - [ ] Kontur-çizim yerine dolgu + üstten ışık gölgelendirmesi (açık üst, koyu alt kenar, kenar ışığı/rim), atlasa bir kez çizilir; tür rengi korunur
