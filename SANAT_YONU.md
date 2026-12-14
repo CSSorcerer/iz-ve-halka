@@ -1,5 +1,7 @@
 # İz ve Halka — Sanat Yönü ve Stil Rehberi (S36)
 
+> **2026-12-14: yön değişiyor.** Kullanıcı düz neon/vektör yerine "sahte 3D" + gösteriş yönünü seçti (eğik bakış, gölge, dokulu zemin, dolgun gövdeler, büyük parlak büyüler, karanlık fantastik ton). Plan ve sıra: `CILA_LISTESI.md` bölüm Y. Y oturumları bu belgenin ilgili bölümlerini yeniden yazar; okunabilirlik ilkeleri (§2) ve renk rolleri mantığı geçerli kalır.
+>
 > Durum: **taslak, onay bekliyor.** Kod karşılığı `src/ui/theme.ts` (palet, yazı, bileşenler); canlı örnek sayfası `?rehber=1`.
 > Görsel oturumlar (S37 karakterler, S38 düşmanlar, S39 haritalar, S40 efektler, S43 arayüz cilası) bu belgeye göre çalışır.
 

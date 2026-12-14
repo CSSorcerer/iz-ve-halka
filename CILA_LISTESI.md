@@ -6,7 +6,7 @@ Kural: kod ile üretim (dosya/varlık yok), FPS hedefi bozulmasın (`core/qualit
 Ölçüm: önce/sonra ekran görüntüsü (Playwright `scripts/telefon-tur.cjs`), ses için `?debug` ile olay sırası.
 
 ## Önerilen oturum sırası
-S57 görsel temel → S58 oyuncu/düşman → S59 efektler → S60 ses efektleri → S61 müzik → S62 arayüz → S63 boss/harita → S64 son pas.
+S57 görsel temel → **Y1–Y5 görsel yön değişimi (S58–S62)** → oyuncu/düşman → S59 efektler → S60 ses efektleri → S61 müzik → S62 arayüz → S63 boss/harita → S64 son pas.
 
 ---
 
@@ -21,6 +21,46 @@ S57 görsel temel → S58 oyuncu/düşman → S59 efektler → S60 ses efektleri
 - [x] Ekran sarsıntısı şiddet/süre standardı (vuruş, boss, ölüm); "azaltılmış hareket" ayarı hepsini kıssın
 - [x] Parlama (glow) tek yerden: ucuz sahte glow (üst üste ek mod) ve kalite kademesine göre kapanma
 - [x] Piksel/çizgi kalınlığı DPR'a göre ölçeklensin (3x telefonda ince çizgiler kaybolmasın)
+
+## Y. Görsel yön değişimi: "sahte 3D" + gösteriş (S58–S62, kullanıcı kararı 2026-12-14)
+Neden: oyun düz 2D neon/vektör görünüyor; kullanıcı türün (Soulstone Survivors benzeri survivor oyunları) derinlik ve gösteriş hissini istiyor.
+Sınır: başka bir oyunun karakterleri, sanatı, arayüzü ya da görünüşü kopyalanmaz; yalnız türün genel hissi (derinlik, dolgun gövdeler, dokulu zemin, büyük parlak büyüler, karanlık fantastik ton).
+Kurallar aynı: Pixi kalır, her şey kodla üretilir (dosya/varlık yok), sim'e dokunulmaz (yalnız çizim), `core/quality.ts` kademeleri + `game/look.ts` ışıma kademesi, telefon dikey+yatay, `telefon-perf.cjs` önce/sonra, Playwright önce/sonra görüntü, test + build.
+Her grup ayrı commit; bitince `[x]`, NOTLAR.md'ye not, `SANAT_YONU.md` ilgili bölümü yeni yöne göre yeniden yazılır. Y bitince G2–G8 bu dile göre sürer.
+
+### Y1. Perspektif ve derinlik (S58)
+- [ ] Eğik kamera: dünya katmanında dikey sıkıştırma (~0,75–0,8) ile yukarıdan eğik bakış; gövdeler (oyuncu, düşman, boss, sandık, dekor objeleri) ters ölçekle dik durur, zemin/halka/iz/alan efektleri yere yatar
+- [ ] Girdi ve kamera uyumu: joystick yönü, önden bakış, ekran kenarı/görünür alan hesapları (`placeGrid`, mapView.sync) eğime göre
+- [ ] Y-sıralama (önde olan üstte) gövde katmanlarında; ParticleContainer içinde ucuz sıralama ya da bant yaklaşımı, maliyeti ölç
+- [ ] Gölge: her gövdenin altında yumuşak elips (tek doku, ParticleContainer), boyuta göre; düşük kademede sade
+- [ ] Ufuk/kenar sisi: ekranın üst kenarına doğru hafif koyulaşma (derinlik hissi)
+
+### Y2. Zemin malzemesi (S59) — `mapArt.ts`, `terrainView.ts`
+- [ ] Nokta ızgarası yerine kodla üretilmiş dokulu zemin: değer gürültüsü (value noise) ile renk/parlaklık varyasyonu, harita başına malzeme (bozkır: toprak+çimen yamaları; tapınak: taş döşeme, aşınmış derz; lav: koyu bazalt + kızgın çatlak; buz: buz levha + kar birikintisi)
+- [ ] Döşeme dikişi görünmesin (512 kesintisiz döşeme), harita başına 1–2 döşeme varyasyonu
+- [ ] Dekor objeleri yükseklikli ve gölgeli (kaya, kırık sütun, kemik, kristal, kuru ağaç), y-sıralamaya katılır; çarpışma yok (yalnız görsel)
+- [ ] Arazi (lav/buz/sütun) yeni malzemeyle aynı dilde; okunabilirlik testi (düşman/mermi kontrastı) yeni zeminde de geçsin
+
+### Y3. Dolgun gövdeler (S60) — `charArt.ts`, `enemyArt.ts`, `bossView.ts`
+- [ ] Kontur-çizim yerine dolgu + üstten ışık gölgelendirmesi (açık üst, koyu alt kenar, kenar ışığı/rim), atlasa bir kez çizilir; tür rengi korunur
+- [ ] Oyuncu karakterleri: belirgin silüet, pelerin/başlık/silah gibi kodla parçalar, yürüyüşte basit sekme (bob) ve eğilme
+- [ ] Düşmanlar: tür başına okunaklı gövde; tehlike hâlâ ilk bakışta okunsun (kırmızı-pembe kenar vurgusu korunur); elit büyük + hale
+- [ ] Boss: katmanlı, büyük, evreye göre değişen gövde; zemine düşen büyük gölge
+
+### Y4. Gösteriş: büyü ve ışık efektleri (S61) — `fxView.ts`, `ringView.ts`, `fusionView.ts`, `view.ts`
+- [ ] Gerçek bloom yalnız yüksek kademede (parlak katman düşük çözünürlüklü dokuya çizilip bulanıklaştırılır, toplamalı geri eklenir); diğer kademelerde mevcut sahte ışıma
+- [ ] Halka kapanışı: yere işlenen parlak rünlü daire + yükselen ışık sütunu + şok dalgası; büyüklükle ölçeklenir
+- [ ] Silah/element efektleri dolgun: ateş alevi dili, buz parça yağmuru, şimşek dallanması, boşluk girdabı (yere yatan + dik parçalar)
+- [ ] Zemine ışık lekeleri (toplamalı radyal doku): mermiler, patlamalar, lav, oyuncu ışığı zemini aydınlatır
+- [ ] Parçacık yoğunluğu ve boyutu artırılır, kalite kademesine bağlı (düşükte %50), havuz sınırı korunur
+
+### Y5. Ton ve ortam ışığı (S62) — `ui/theme.ts`, `content/maps.ts`, `mapArt.ts`
+- [ ] Karanlık fantastik palet: PAL oyun alanı rolleri ve harita zemin tonları yeni yöne göre (kontrast testleri güncellenir, geçmeli)
+- [ ] Harita başına ortam ışığı rengi ve sis tonu; oyuncu çevresinde ışık (karanlık örtü + ışık deliği, yalnız orta/yüksek kademe)
+- [ ] HUD (can/XP çubuğu, element çipi, boss çubuğu) yeni tonla uyumlu, okunabilirlik ≥ 4,5
+- [ ] Son kontrol: 4 harita × dikey/yatay önce/sonra görüntü seti, `telefon-perf.cjs` tablosu NOTLAR.md'ye
+
+---
 
 ## G2. Oyuncu ve karakterler (S58)
 - [ ] Her karakter için ayırt edici silüet + renk; idle nefes alma animasyonu
