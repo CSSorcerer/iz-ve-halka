@@ -24,6 +24,8 @@ export interface SaveData {
   stats: { runs: number; kills: number; bestTime: number; wins: number };
   /** Kaydedilmiş yarım run (game/snapshot.ts RunSnapshot) ya da null. Eski kayıtta yoksa null. */
   run: unknown | null;
+  /** İlk açılış eğitimi tamamlandı ya da atlandı (S16). Eski kayıtta yoksa false. */
+  tutorialDone: boolean;
 }
 
 export function defaultSave(): SaveData {
@@ -33,6 +35,7 @@ export function defaultSave(): SaveData {
     settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2 },
     stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
     run: null,
+    tutorialDone: false,
   };
 }
 
@@ -66,6 +69,7 @@ export function upgrade(raw: unknown): SaveData | null {
     settings: sanitizeSettings({ ...def.settings, ...(isObj(d.settings) ? d.settings : {}) }),
     stats: { ...def.stats, ...(isObj(d.stats) ? d.stats : {}) },
     run: isObj(d.run) ? d.run : null,
+    tutorialDone: d.tutorialDone === true,
   };
 }
 

@@ -183,3 +183,12 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S15: "tüm ayarlar çalışıyor")
 - Sabit joystick konumu (sol alt, kenardan 90 px, alttan 110 px) ve yoğunluk oranları telefonda denenmeli.
 - Sonraki: S16 (Sonnet / medium): 60 saniyelik ilk açılış eğitimi.
+
+## S16 (60 saniyelik ilk açılış eğitimi)
+- Yapıldı: `game/tutorial.ts` (`Tutorial`: sim'i yalnız okuyan adım makinesi) + `ui/tutorial.ts` (üstte ipucu şeridi, adım sayacı, "Eğitimi geç"). 4 adım: yürü (260 birim) → halka kapat → zincir (2 zincir ya da 3 halka) → seviye atla; her adımın azami süresi var (12/20/16/12 sn, takılırsa ilerler), sonra 3 sn "Hazırsın". Eğitim boyunca oyuncu ölümsüz (`sim.god`, bitince eski değer). Yalnız ilk kez, yeni run'da (kayıttan devamda, `?n=`/`?menu=0` ile çıkmaz). `SaveData.tutorialDone` (SAVE_VERSION artmadı; eski kayıtta false). Metinler `strings.ts` `tut.*`. 166 test geçiyor (+6 `tutorial.test.ts`), build temiz, Playwright'ta adım geçişi, geç düğmesi ve kayıt hatasız.
+- Eksik: eğitimi ayarlardan yeniden başlatma yok (kayıt silince döner); eğitimde zorlanmayı kolaylaştıran özel düşman dizilimi yok (normal dalga akıyor, ölümsüz olduğu için güvenli); ekranda ok/vurgu çizimi yok, yalnız metin.
+- Dikkat: yeni adım = `TUTORIAL_STEPS` + `update` içindeki switch + `strings.ts` anahtarı.
+
+### KULLANICI ONAYI BEKLİYOR (S16: "yeni oyuncu eğitimsiz de anlıyor mu")
+- Son testte: eğitimi ilk açılışta (kaydı sil → Oyna) dene; metinler yeterince açık mı, süreler (`TUTORIAL_STEPS.maxSec`) uygun mu? Beğenmezsen eğitimsiz anlaşılırlık için halka ipucu çizgisi ve metinler ayarlanır.
+- Sonraki: S17 (Sonnet / medium): erişilebilirlik (renk körlüğü, basit halka, sol el, yazı boyutu).

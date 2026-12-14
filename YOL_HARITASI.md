@@ -190,7 +190,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Tek elle oynanabilen dikey düzen, önemli butonlar başparmak bölgesinde
 - [ ] Yatay mod desteği
 - [x] Seviye atlama kartları: büyük, okunaklı, yanlış dokunmaya karşı kısa kilit (S11)
-- [ ] **İlk açılış eğitimi** (60 saniye)
+- [x] **İlk açılış eğitimi** (60 saniye) (S16: 4 adım, atlanabilir, yalnız ilk run)
 - [x] Ayarlar: ses, müzik, titreşim, ekran sarsıntısı, hasar sayıları, efekt yoğunluğu, FPS (30/60), joystick tipi (S15; ses/müzik değeri kayıtlı, motor S41; hasar sayıları ayarı S43)
 - [x] Dil: **Türkçe** (metinler dosyadan okunur, İngilizce sonradan eklenebilir)
 - [ ] Erişilebilirlik: renk körlüğü modu (elementlerde şekil farkı), yazı boyutu, sol el modu

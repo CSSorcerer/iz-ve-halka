@@ -16,6 +16,8 @@ import { MenuUi } from './ui/menu';
 import { sanitizeSettings } from './core/save';
 import { takeSnapshot, restoreSnapshot } from './game/snapshot';
 import { validateContent } from './content';
+import { Tutorial } from './game/tutorial';
+import { TutorialUi } from './ui/tutorial';
 
 /** Görüş: kısa kenar her zaman bu kadar dünya birimi gösterir (dikey/yatayda aynı his). */
 const VIEW_SHORT = 640;
@@ -220,6 +222,22 @@ async function boot() {
   };
   window.addEventListener('resize', applyJoystick);
 
+  // İlk açılış eğitimi (S16): yalnız ilk kez, yeni run'da; eğitim boyunca ölümsüz
+  let tutorial: Tutorial | null = null;
+  let tutorialUi: TutorialUi | null = null;
+  let godBefore = sim.god;
+  const endTutorial = () => {
+    if (!tutorial) return;
+    sim.god = godBefore;
+    save.data.tutorialDone = true; save.save();
+    tutorialUi?.destroy(); tutorialUi = null; tutorial = null;
+  };
+  if (!save.data.tutorialDone && !resumed && !skipMenu && sim.cfg.mortal) {
+    tutorial = new Tutorial(sim);
+    godBefore = sim.god; sim.god = true;
+    tutorialUi = new TutorialUi(tutorial, () => { tutorial?.skip(); endTutorial(); });
+  }
+
   const time = new TimeScale();
   const debug = new DebugPanel(sim, time, {
     onResetCamera: () => camera.snap(0, 0),
@@ -286,7 +304,8 @@ async function boot() {
       if (sim.offer || runUi.blocking || menu.isOpen) joy.release();
       const t0 = performance.now();
       const n = runUi.blocking || menu.isOpen ? 0 : time.steps(); // debug: duraklatma / hız
-      for (let k = 0; k < n; k++) sim.step(dt, ix, iy);
+      for (let k = 0; k < n; k++) { sim.step(dt, ix, iy); tutorial?.update(sim, dt); }
+      if (tutorial?.finished) endTutorial();
       if (sim.ended && !endHandled) onEnded();
       simMs = simMs * 0.95 + (performance.now() - t0) * 0.05;
       const pl = sim.player;
@@ -379,6 +398,7 @@ async function boot() {
         if (debug.isOpen) debug.refresh();
       }
       cardsUi.sync();
+      tutorialUi?.sync();
       app.render();
       drawMs = drawMs * 0.95 + (performance.now() - r0) * 0.05;
     },

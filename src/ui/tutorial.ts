@@ -1,0 +1,46 @@
+/** Eğitim ipucu şeridi (DOM, S16): üstte kısa metin + adım sayacı + "Geç" düğmesi. Dokunuşları oyuna geçirir (yalnız düğme tutar). */
+import { t } from '../content/strings';
+import type { Tutorial } from '../game/tutorial';
+
+const CSS = `
+.tut{position:fixed;left:50%;transform:translateX(-50%);top:calc(86px + env(safe-area-inset-top));z-index:20;width:min(440px,calc(100% - 24px));
+  box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(20,16,42,.9);border:2px solid #5ad1ff;color:#f6f3ff;
+  font:700 16px/1.35 system-ui,sans-serif;display:none;pointer-events:none;text-align:center}
+.tut.open{display:block}
+.tut small{display:block;color:#b9b1d8;font-weight:600;font-size:12px;margin-top:4px}
+.tut button{pointer-events:auto;margin-top:8px;font:700 13px system-ui,sans-serif;color:#b9b1d8;background:#2a2450;border:2px solid #4a4280;border-radius:10px;padding:8px 14px;min-height:40px}
+`;
+
+export class TutorialUi {
+  private readonly el = document.createElement('div');
+  private readonly txt = document.createElement('div');
+  private readonly cnt = document.createElement('small');
+  private shown = '';
+
+  constructor(private readonly tut: Tutorial, onSkip: () => void) {
+    const st = document.createElement('style');
+    st.textContent = CSS;
+    document.head.appendChild(st);
+    this.el.className = 'tut';
+    const b = document.createElement('button');
+    b.textContent = t('tut.skip');
+    b.addEventListener('click', onSkip);
+    this.el.append(this.txt, this.cnt, b);
+    document.body.appendChild(this.el);
+  }
+
+  /** Her karede çağrılır; yalnız metin değişince DOM'a yazar. */
+  sync() {
+    const k = this.tut.key;
+    if (!k) { this.el.classList.remove('open'); return; }
+    const s = `${k}${this.tut.step}`;
+    if (s !== this.shown) {
+      this.shown = s;
+      this.txt.textContent = t(k);
+      this.cnt.textContent = this.tut.step < this.tut.total ? t('tut.step', { n: this.tut.step + 1, total: this.tut.total }) : '';
+      this.el.classList.add('open');
+    }
+  }
+
+  destroy() { this.el.remove(); }
+}

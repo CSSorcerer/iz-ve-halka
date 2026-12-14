@@ -45,6 +45,13 @@ const TR = {
   'settings.off': 'Kapalı',
   'settings.reset': 'Kaydı sil',
   'settings.resetAsk': 'Tüm kayıt (ayarlar, istatistik, yarım run) silinsin mi?',
+  'tut.move': 'Parmağını sürükle: karakter yürür.',
+  'tut.ring': 'Bir daire çiz: izin kendi ucuna değince halka kapanır ve içindekiler patlar.',
+  'tut.chain': 'Güzel! Kısa sürede art arda halka kapat: ZİNCİR hasarı büyütür.',
+  'tut.xp': 'Düşmanlardan düşen mavi taşları topla: seviye atlayınca kart seçersin.',
+  'tut.done': 'Hazırsın. İyi şanslar!',
+  'tut.skip': 'Eğitimi geç',
+  'tut.step': '{n}/{total}',
 } as const;
 
 export type StringKey = keyof typeof TR;
