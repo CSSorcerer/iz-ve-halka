@@ -110,7 +110,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**
 - [x] Ara boss (dakika 5) ve final boss (dakika 9–10) (S30: her haritada bir ara + bir final; Bozkır: Mühür Bekçisi / Kadim, Tapınak: Taş Muhafız / Silgi Kraliçe, Lav: Magma Ana / Sonsuz Yılan, Buz: Kırağı Devi / Ayna)
 - [x] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı (S11)
-- [ ] Sandıklar: elit düşmandan düşer, yükseltme verir
+- [x] Sandıklar: elit düşmandan düşer, yükseltme verir (S23: gerçek elit kesin, birleşme eliti %15; açılınca "SANDIK" kart seçimi)
 - [x] Run sonu ekranı: hangi yetenek ne kadar hasar verdi, istatistikler (S13)
 - [x] Duraklatma, sekmeden çıkınca otomatik duraklatma, run'ı kaydedip devam etme (S13)
 
@@ -230,7 +230,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 
 ## AŞAMA 8: Test ve cila
 
-- [ ] Birim testler: halka tespiti, hasar formülleri, kayıt geçişleri
+- [x] Birim testler: halka tespiti, hasar formülleri, kayıt geçişleri (`game/trail.test.ts`, `game/combat.test.ts`, `core/save.test.ts` + `save46.test.ts`; toplam 374 test)
 - [x] Bot oyuncu testi: her güncellemede otomatik 10 dakikalık run
 - [ ] **Senin oynaman**: her aşamadan sonra telefonda test, geri bildirim, düzeltme
 - [x] Kesinti testleri: arama gelmesi, sekme değiştirme, ekran kapanması, düşük pil (S46: tarayıcıda benzetimle; gerçek telefonda arama testi sende)

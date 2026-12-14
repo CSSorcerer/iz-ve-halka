@@ -749,3 +749,37 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S49: "liste temiz")
 - Telefonda oynarken gördüğün hataları yaz. Ekran görüntüsü ya da `?debug=1` paneli işe yarar. Liste gelince bu tur tamamlanır.
 - Sonraki: S50 (Sonnet / medium): son oynanış turu ve tam sürüm kontrolü.
+
+## S50 (Son oynanış turu ve tam sürüm kontrolü)
+- Tam sürüm kontrolü:
+  - 374 test geçiyor, build temiz.
+  - Ana JS 642 KB (gzip 205 KB). Pixi çiziciler ayrı parçalarda.
+  - Tarayıcı taramasında hata yok (S49).
+  - Bot ölçümünde her harita ve her final boss en az bir kez yenildi (S48).
+- Yol haritasında kapanan maddeler:
+  - **Sandıklar** (S23'te yapılmış, işaretlenmemişti);
+  - **Birim testler** (halka, hasar, kayıt geçişleri).
+- **Açık kalan 11 madde.** Hepsi ya senin telefonunu/oynamanı ya da yeni bir özellik kararını bekliyor:
+  - **Senin telefonun ya da oynaman gerekiyor:**
+    - telefonda sabit 60 FPS;
+    - hızlı yükleme (telefonda ölçülecek);
+    - tek elle dikey düzen hissi;
+    - yatay mod (kart ekranı ve yerleşim uyumlu, telefonda denenmedi);
+    - "Senin oynaman";
+    - hata düzeltme turu (S49 listen);
+    - son oynanış turu (tüm harita, boss ve karakterler).
+  - **Yeni özellik kararı gerekiyor:**
+    - **5 dk hızlı mod**: şu an run, 9. dakikadaki final boss yenilince biter.
+    - **İzi koruyan yükseltme**: Silgi ve Silgi Kraliçe izi siliyor, buna karşı kart yok.
+    - **Birleşime özel ses**: şu an tüm birleşimlerde ortak ses var.
+    - **Harita ortam sesi**: zemin, dekor ve renk var; ses S42'de ortak.
+- Kod değişikliği yok (yalnız yol haritası ve notlar).
+
+### KULLANICI ONAYI BEKLİYOR (S50: "yol haritası tam")
+- Telefonda baştan sona oyna: 4 harita, tüm bosslar, 6 karakter. Bulduğun hataları ve hissini yaz.
+- Şu 4 özelliği istiyor musun? İstersen her biri için yeni oturum açılır:
+  - 5 dk hızlı mod;
+  - izi koruyan yükseltme kartı;
+  - birleşime özel sesler;
+  - haritaya özel ortam sesi.
+- Sonraki: plan bitti (S50 son oturum). Yeni oturumlar senin listene ve bu kararlara göre açılır.
