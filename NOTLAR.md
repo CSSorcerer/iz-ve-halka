@@ -896,3 +896,23 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 ### S56 devir notu (ikinci tur)
 - `npm ci`, 405 test, `npm run build` temiz. `telefon-tur.cjs` (dikey/ölüm, yatay/zafer) yeniden koşuldu: konsol hatası/taşma yok, yeni hata bulunamadı; bu yüzden kod/test değişikliği yok.
 - "KULLANICI ONAYI BEKLİYOR (S56)" maddeleri gerçek telefon gerektirdiği için atlandı; açık kalıyor.
+
+## S57 (G1: görsel temel ve okunabilirlik, `CILA_LISTESI.md`)
+- **Palet:** oyun alanı rolleri `ui/theme.ts` `PAL`a eklendi (kontur, HUD zemini, tehlike ailesi, boss, ödül, taş, durum tonları `STATUS_TINTS`). `main.ts` ve tüm çizim dosyaları (`view`, `playerView`, `fxView`, `bossView`, `ringView`, `fusionView`, `ghostView`, `dmgView`, `shapes`, `charView`, `screenFx`) artık sabit renk içermiyor; test bunu kilitliyor. Kapsam dışı (bilerek): içerik verisi (`content/*`), harita/karakter/düşman malzeme çizimleri (`mapArt`, `terrainView`, `charArt`, `enemyArt`), sim içindeki hasar türü renkleri.
+- **Parlaklık hiyerarşisi:** zemin dekoru `DECOR_ALPHA` 0,7, ortam parçacıkları 0,7, ızgara 0,8 saydamlıkta. Test: her harita × her düşman rengi zeminde ≥ 3:1 ve dekorun en parlak tonundan belirgin parlak.
+- **Düşman mermisi:** yuvarlak yerine koyu çerçeveli, dönen dört köşeli sivri yıldız; renk türden değil tehlike ailesinden (düz `shot` kırmızı, güdümlü `shotHoming` turuncu). Oyuncu mermisi yuvarlak + yumuşak hale kaldı (renk körlüğünde şekil ayırır). Oyuncunun **göktaşı hedef işareti kırmızıdan altına** çekildi (kırmızı/turuncu yalnız tehlike).
+- **Oyuncu halesi:** karakter renginde yumuşak ışık (toplamalı, 4 katman) + ince halka, r 48, hafif nabız; yalnız renk/kademe değişince yeniden çizilir.
+- **Vurulma:** kırmızı kenar vinyeti (0,45 sn), 80 ms kırmızı renk flaşı, standart `hit` sarsıntısı (titreşim önceden vardı). Vinyet tek doku + tek Sprite (`game/screenFx.ts`).
+- **Düşük can (< %30):** kenar kalp atışı ritmiyle nabız atar (can azaldıkça hızlanır ve koyulaşır) + yeni `heartbeat` sesi (alçak "lub-dub", müziği hafif kısar). Ritim tek yerde: `game/lowHp.ts`. Ölümsüzde (eğitim) ve run bitince yok.
+- **Kamera:** `Camera.follow`: yumuşak takip + yumuşatılmış, en çok 60 birimlik önden bakış (ani yön değişiminde kamera savrulmaz).
+- **Sarsıntı standardı:** `core/camera.ts` `SHAKE` tablosu (halka küçük/büyük, vuruş, boss uyarı/evre/ölüm, oyuncu ölümü; genlik + süre). Boss evresi/ölümü ve oyuncu ölümü artık sarsar (ses olaylarından).
+- **Azaltılmış hareket:** yeni ayar (Ayarlar → Erişilebilirlik) ya da sistemin `prefers-reduced-motion` tercihi: sarsıntı ×0,3, önden bakış yarım, kırmızı ve beyaz ekran flaşı yok, düşük can nabzı sabit kenar. `settings.reduceMotion` (eski kayıtta yok → kapalı).
+- **Işıma tek yerden:** `game/look.ts` `glowLevel(fx)`: efekt yoğunluğu ≥ 0,9 tam, ≥ 0,5 yarım, altı kapalı (düşük kalite basamağı ve "düşük efekt" ayarı). İz ışıması, halka halesi, lav parlaması, oyuncu halesinin ışık katmanı, ışın halesi buna bağlı.
+- **Çizgi kalınlığı:** `lw()` ince çizgileri (≤ 2,5) en az 1,5 cihaz pikseline çeker (dünya ölçeği × çözünürlük); 3x telefonda 1–1,25x basamağında ince halkalar/uyarı çizgileri kaybolmuyor. Her karede `setLook` ile güncellenir.
+- Test: `game/g1look.test.ts` (15 test). 420 test geçiyor, build temiz.
+- Playwright (390×844 ve 844×390, DPR 2; 76 düşman, okçu/büyücü mermileri): önce/sonra görüntüleri karşılaştırıldı, konsol hatası yok. `telefon-perf.cjs 1` (yazılım GPU): yüksek 23 → 21 FPS (ölçüm gürültüsü sınırında), otomatik 53 → 55, düşük 60 → 60; JS aşamaları < 0,15 ms.
+
+### KULLANICI ONAYI BEKLİYOR (S57)
+- Gerçek telefonda: düşman mermileri (kırmızı/turuncu yıldız) kendi mermilerinden ilk bakışta ayrılıyor mu? Oyuncu halesi kalabalıkta yeterli mi, fazla mı?
+- Vurulma vinyeti/flaşı ve düşük can nabzı + kalp sesi rahatsız edici mi, yeterince fark ediliyor mu? "Azaltılmış hareket" ayarıyla da dene.
+- Zemin dekoru fazla mı söndü (harita karakteri kayboldu mu)? Önden bakan kamera baş döndürüyor mu?

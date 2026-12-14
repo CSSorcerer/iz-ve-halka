@@ -2,6 +2,8 @@
 import { Graphics } from 'pixi.js';
 import type { Sim } from './sim';
 import { drawCharacter, pixiPen } from './charArt';
+import { PAL } from '../ui/theme';
+import { lw } from './look';
 
 export class CharView {
   readonly g = new Graphics();
@@ -21,7 +23,7 @@ export class CharView {
       const step = Math.max(1, Math.floor(s.n / 8)), rot = sim.tick * 0.02;
       for (let k = 0; k < s.n; k += step) {
         const x = s.xs[k], y = s.ys[k], r = 5;
-        g.poly([x + Math.cos(rot) * r, y + Math.sin(rot) * r, x + Math.cos(rot + 2.1) * r, y + Math.sin(rot + 2.1) * r, x + Math.cos(rot + 4.2) * r, y + Math.sin(rot + 4.2) * r]).stroke({ width: 1.5, color: 0xffffff, alpha: 0.6 * pu });
+        g.poly([x + Math.cos(rot) * r, y + Math.sin(rot) * r, x + Math.cos(rot + 2.1) * r, y + Math.sin(rot + 2.1) * r, x + Math.cos(rot + 4.2) * r, y + Math.sin(rot + 4.2) * r]).stroke({ width: lw(1.5), color: PAL.white, alpha: 0.6 * pu });
       }
     }
     if (!m.shadowOn) return;
@@ -33,12 +35,12 @@ export class CharView {
       g.lineTo(m.shadowX, m.shadowY).stroke({ width: 5, color: col, alpha: 0.55, cap: 'round', join: 'round' });
       // buluşma ipucu: aynanın ekseni
       const py = pl.py + (pl.y - pl.py) * a;
-      g.moveTo(m.ax, py - 40).lineTo(m.ax, py + 40).stroke({ width: 1.5, color: col, alpha: 0.35 });
+      g.moveTo(m.ax, py - 40).lineTo(m.ax, py + 40).stroke({ width: lw(1.5), color: col, alpha: 0.35 });
     }
     const x = m.shadowX, y = m.shadowY;
     const pl2 = sim.player, dir = Math.atan2(pl2.vy, -pl2.vx); // ayna: yatay hız ters
     drawCharacter(this.pen, 'ciftgolge', col, { dir, speed: Math.min(1, Math.hypot(pl2.vx, pl2.vy) / 300), t: sim.tick / 60, body: col, alpha: 0.5 });
     this.shadow.position.set(x, y);
-    g.circle(x, y, 14).stroke({ width: 2, color: col, alpha: 0.8 });
+    g.circle(x, y, 14).stroke({ width: lw(2), color: col, alpha: 0.8 });
   }
 }

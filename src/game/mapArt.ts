@@ -5,8 +5,12 @@
  */
 import { Container, Graphics, Particle, ParticleContainer, Rectangle, TilingSprite, type Renderer, type Texture } from 'pixi.js';
 import type { MapDef } from '../content';
+import { LOOK } from './look';
 
 export const DECOR_TILE = 512;
+/** G1/S57 parlaklık hiyerarşisi: zemin dekoru ve ortam parçacıkları sönük (düşman/mermi/iz öne çıksın). */
+export const DECOR_ALPHA = 0.7;
+export const AMBIENT_ALPHA = 0.7;
 
 export interface Ambient { color: number; n: number; vx: number; vy: number; size: number; twinkle: boolean }
 
@@ -122,6 +126,7 @@ export class MapView {
       return t;
     };
     this.decor = new TilingSprite({ texture: make(false), width: 100, height: 100 });
+    this.decor.alpha = DECOR_ALPHA;
     this.under.addChild(this.decor);
     this.glow = map.id === 'lav-ovasi' ? new TilingSprite({ texture: make(true), width: 100, height: 100 }) : null;
     if (this.glow) { this.glow.blendMode = 'add'; this.under.addChild(this.glow); }
@@ -144,7 +149,10 @@ export class MapView {
       sp.position.set(gx, gy);
       sp.width = Math.ceil((x1 - gx) / S + 1) * S; sp.height = Math.ceil((y1 - gy) / S + 1) * S;
     }
-    if (this.glow) this.glow.alpha = 0.45 + 0.35 * Math.sin(tSec * 0.9); // lav nefesi
+    if (this.glow) { // lav nefesi; ışıma kapalı kademede yok (look.ts)
+      this.glow.visible = LOOK.glow > 0;
+      this.glow.alpha = (0.45 + 0.35 * Math.sin(tSec * 0.9)) * DECOR_ALPHA;
+    }
     // Ortam: görünen alan içinde sarmalanan sabit tohumlu noktalar
     const a = this.amb, w = x1 - x0, h = y1 - y0, pc = this.ambient;
     const n = Math.round(a.n * density);
@@ -156,7 +164,7 @@ export class MapView {
       const x = x0 + (((wx - x0) % w) + w) % w, y = y0 + (((wy - y0) % h) + h) % h;
       const al = a.twinkle ? 0.25 + 0.55 * Math.max(0, Math.sin(tSec * (1.5 + s2 * 2) + s0 * 20)) : 0.45;
       const d = this.dots[k];
-      d.x = x; d.y = y; d.alpha = al;
+      d.x = x; d.y = y; d.alpha = al * AMBIENT_ALPHA;
     }
   }
 }

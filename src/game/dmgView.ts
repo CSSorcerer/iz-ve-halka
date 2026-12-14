@@ -103,7 +103,7 @@ export class DmgView {
     if (!BitmapFont.install) return;
     BitmapFont.install({
       name: FONT, chars: [['0', '9'], 'B,'],
-      style: { fontFamily: 'system-ui, sans-serif', fontWeight: '900', fontSize: 48, fill: 0xffffff, stroke: { color: 0x0b0915, width: 7, join: 'round' } },
+      style: { fontFamily: 'system-ui, sans-serif', fontWeight: '900', fontSize: 48, fill: PAL.white, stroke: { color: PAL.ink, width: 7, join: 'round' } },
       resolution: 1,
     });
     for (let i = 0; i < MAX_LABELS; i++) {

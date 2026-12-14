@@ -52,6 +52,7 @@ Kontrast (test edilir, `src/ui/theme.test.ts`): metin rolleri tüm yüzeylerde �
 - **Elementler** (`content/ring.ts`): Ateş turuncu `#ff7a2f` ▲, Buz açık mavi `#8fe3ff` ■, Şimşek sarı `#fff36b` ◆, Boşluk mor `#c08bff` ●. Renk körü paleti Okabe-Ito. Birbirinden ve her harita zemininden ayrılır (test).
 - **Birleşimler**: iki elementin karışımı değil, **açık/beyazımsı** tonlar (patlama hissi); sembolleriyle.
 - **Hasar türleri**: fiziksel beyaz, ateş turuncu, buz mavi, şimşek sarı, boşluk mor (`DMG_COLOR`).
+- **Düşman mermisi (G1)**: her zaman tehlike ailesi (düz `shot #ff3b5c`, güdümlü `shotHoming #ff8a3d`), koyu çerçeveli dört köşeli sivri yıldız; oyuncu mermisi yuvarlak ve yumuşak haleli. Kırmızı/turuncu yalnız tehlikeye ayrılır (dost göktaşı işareti altın).
 - **Tehlike**: `danger #ff3b5c` (düşman konturu vurgusu, boss saldırı alanının kenarı), `warn #ffb347` (yaklaşan saldırı, orta can). Boss saldırı uyarısı: önce soluk dolgu + kesikli kenar, ateşlenince parlak dolgu.
 - **Can çubuğu**: yeşil `#5ee6a8` > %50, turuncu `#ffb347` > %25, kırmızı `#ff4a4a`.
 - **Karakterler**: her biri kendi elementine yakın tek renk (Gezgin kor, Kor Rahibe amber, Buz Çizeri mavi, Sürat Ruhu sarı, Mühürcü pembe, Çift Gölge mor). Oyuncu bedeni her zaman beyaz-leylak; karakter rengi iç nokta, iz ve aksesuarda.

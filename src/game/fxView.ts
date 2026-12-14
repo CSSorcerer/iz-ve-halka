@@ -5,11 +5,14 @@
  * - İz ışıması: izin altında geniş, soluk element rengi.
  * - Donma: güçlü yavaşlamış düşmanların üstünde buz kristali; donma çözülürken kristal küçülür.
  * - Boşluk bükülmesi: boşluk halkası ve boşluklu birleşim alanlarında koyu çekirdek, içe dönen spiral kollar, büzülen halkalar.
- * Sim'i yalnız okur. `density` (efekt yoğunluğu) çizim sayısını keser.
+ * Sim'i yalnız okur. `density` (efekt yoğunluğu) çizim sayısını keser. G1: ışıma saydamlığı `LOOK.glowK` (look.ts) ile
+ * tek yerden ölçeklenir; ışıma kapalı kademede iz ışıması ve geniş hale çizilmez (yalnız ince beyaz kenar kalır).
  */
 import { Container, Graphics } from 'pixi.js';
 import { RING_FX_SLOTS, type Sim } from './sim';
 import { STEP } from '../core/loop';
+import { PAL } from '../ui/theme';
+import { LOOK, lw } from './look';
 
 const GLOW_LIFE = 0.45; // sn
 const FLASH_LIFE = 0.12;
@@ -37,11 +40,11 @@ export class FxView {
     const voidIdx = ct.ring.elements.findIndex((e) => e.id === VOID_ELEM);
     // İz ışıması
     const tr = sim.trail, n = tr.end - tr.start;
-    if (n > 2 && this.density > 0.3) {
+    if (n > 2 && LOOK.glow > 0) {
       const col = sim.elemColor(sim.ringElem);
       g.moveTo(tr.x[tr.start], tr.y[tr.start]);
       for (let i = tr.start + 1; i < tr.end; i++) g.lineTo(tr.x[i], tr.y[i]);
-      g.stroke({ width: 16, color: col, alpha: 0.1, cap: 'round', join: 'round' });
+      g.stroke({ width: 16, color: col, alpha: 0.1 * LOOK.glowK, cap: 'round', join: 'round' });
     }
     // Halka halesi ve boşluk bükülmesi
     for (let k = 0; k < RING_FX_SLOTS; k++) {
@@ -49,14 +52,16 @@ export class FxView {
       if (age < 0 || ev.n < 3) continue;
       if (age < GLOW_LIFE) {
         const u = age / GLOW_LIFE, a = 1 - u, big = Math.min(1, ev.caught / 12);
+        if (LOOK.glow > 0) {
+          g.moveTo(ev.xs[0], ev.ys[0]);
+          for (let i = 1; i < ev.n; i++) g.lineTo(ev.xs[i], ev.ys[i]);
+          g.closePath();
+          g.stroke({ width: (14 + 26 * u) * (1 + big * 0.6), color: ev.color, alpha: 0.32 * a * a * LOOK.glowK, join: 'round' });
+        }
         g.moveTo(ev.xs[0], ev.ys[0]);
         for (let i = 1; i < ev.n; i++) g.lineTo(ev.xs[i], ev.ys[i]);
         g.closePath();
-        g.stroke({ width: (14 + 26 * u) * (1 + big * 0.6), color: ev.color, alpha: 0.32 * a * a, join: 'round' });
-        g.moveTo(ev.xs[0], ev.ys[0]);
-        for (let i = 1; i < ev.n; i++) g.lineTo(ev.xs[i], ev.ys[i]);
-        g.closePath();
-        g.stroke({ width: 7, color: 0xffffff, alpha: 0.35 * a * a * a, join: 'round' });
+        g.stroke({ width: 7, color: PAL.white, alpha: 0.35 * a * a * a, join: 'round' });
       }
       if (ev.elem === voidIdx && age < 0.9) this.warp(ev.cx, ev.cy, Math.max(30, ev.r || 60), age / 0.9, ev.color, now);
     }
@@ -82,8 +87,8 @@ export class FxView {
         const a = rot + (q / 3) * Math.PI;
         o.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r).lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
       }
-      o.stroke({ width: 2, color: 0xbff4ff, alpha: 0.75 * Math.min(1, c.slowT[i] / 0.3) });
-      o.circle(x, y, c.r[i] + 3).stroke({ width: 1.5, color: 0x9fe8ff, alpha: 0.35 });
+      o.stroke({ width: lw(2), color: PAL.frost, alpha: 0.75 * Math.min(1, c.slowT[i] / 0.3) });
+      o.circle(x, y, c.r[i] + 3).stroke({ width: lw(1.5), color: PAL.frostRing, alpha: 0.35 });
     }
   }
 
@@ -91,17 +96,17 @@ export class FxView {
   private warp(x: number, y: number, R: number, u: number, color: number, now: number, fade = 1) {
     const a = (1 - u) * fade;
     if (a <= 0.01) return;
-    this.dark.circle(x, y, R * (0.35 + 0.15 * (1 - u))).fill({ color: 0x05030c, alpha: 0.55 * a });
+    this.dark.circle(x, y, R * (0.35 + 0.15 * (1 - u))).fill({ color: PAL.abyss, alpha: 0.55 * a });
     const g = this.glow, spin = now * 0.06;
     for (let arm = 0; arm < 3; arm++) {
       const base = spin + (arm / 3) * Math.PI * 2;
       g.moveTo(x + Math.cos(base) * R, y + Math.sin(base) * R);
       for (let s = 1; s <= 8; s++) { const t = s / 8, rr = R * (1 - t * 0.85), aa = base + t * 2.4; g.lineTo(x + Math.cos(aa) * rr, y + Math.sin(aa) * rr); }
-      g.stroke({ width: 2.5, color, alpha: 0.55 * a, cap: 'round' });
+      g.stroke({ width: lw(2.5), color, alpha: 0.55 * a, cap: 'round' });
     }
     for (let q = 0; q < 2; q++) {
       const k = ((now * 0.02 + q * 0.5) % 1);
-      g.circle(x, y, R * (1 - k) + 2).stroke({ width: 2, color, alpha: 0.4 * a * k });
+      g.circle(x, y, R * (1 - k) + 2).stroke({ width: lw(2), color, alpha: 0.4 * a * k });
     }
   }
 

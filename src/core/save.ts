@@ -39,6 +39,8 @@ export interface SaveData {
     dmgNumbers: 0 | 1 | 2;
     /** Geliştirici istatistik yazısı (FPS, sim/çizim ms, sayılar). Varsayılan kapalı; `?debug=1` da açar. */
     showFps: boolean;
+    /** G1/S57: azaltılmış hareket (sarsıntı kısık, flaş yok, nabız sabit). Sistemin `prefers-reduced-motion` tercihi de açar. */
+    reduceMotion: boolean;
     /** Görüntü kalitesi (S45): otomatik (kare hızına göre düşer/yükselir), yüksek, düşük. */
     quality: 'auto' | 'high' | 'low';
   };
@@ -66,7 +68,7 @@ export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
     meta: { souls: 0, unlocked: [], tree: [], elem: '', soulsEarned: 0, sealMax: 0, seen: [], ach: [] },
-    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0, ghost: true, dmgNumbers: 1, quality: 'auto', showFps: false },
+    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0, ghost: true, dmgNumbers: 1, quality: 'auto', showFps: false, reduceMotion: false },
     stats: { runs: 0, kills: 0, bestTime: 0, wins: 0, quickBest: 0, quickWins: 0 },
     run: null,
     tutorialDone: false,
@@ -150,6 +152,7 @@ export function sanitizeSettings(s: SaveData['settings']): SaveData['settings'] 
     ghost: bool(s.ghost, def.ghost),
     quality: s.quality === 'high' || s.quality === 'low' ? s.quality : 'auto',
     showFps: bool(s.showFps, def.showFps),
+    reduceMotion: bool(s.reduceMotion, def.reduceMotion),
     dmgNumbers: s.dmgNumbers === 0 || s.dmgNumbers === 1 || s.dmgNumbers === 2 ? s.dmgNumbers : def.dmgNumbers,
   };
 }

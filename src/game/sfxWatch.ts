@@ -3,9 +3,10 @@
  * Her karede `poll(sim)` çağrılır; önceki kareden bu yana olanlar döner.
  */
 import type { Sim } from './sim';
+import { heartInterval, lowHpDepth } from './lowHp';
 
 export type SfxKind = 'ring' | 'combo' | 'fusion' | 'hit' | 'hurt' | 'kill' | 'gem' | 'level' | 'card' | 'evolve'
-  | 'bossAlert' | 'bossPhase' | 'bossDown' | 'revive' | 'death' | 'win' | 'chest' | 'crit';
+  | 'bossAlert' | 'bossPhase' | 'bossDown' | 'revive' | 'death' | 'win' | 'chest' | 'crit' | 'heartbeat';
 
 export interface SfxEvent {
   kind: SfxKind;
@@ -19,12 +20,14 @@ export class SfxWatch {
   private rings = 0; private level = 1; private kills = 0; private gems = 0; private hit = -1e9; private evo = -1e9;
   private alert = 0; private picks = 0; private revive = -1e9; private ended: string | null = null; private fusions = 0; private crits = 0;
   private dmg = 0;
+  /** Sıradaki kalp atışı (oyun saniyesi, G1/S57); düşük can değilken -1. */
+  private beatAt = -1;
 
   /** Sim baştan başlarken (ya da devam ederken) mevcut durumu taban alır: geçmiş olaylar çalmaz. */
   reset(sim: Sim) {
     this.rings = sim.rings; this.level = sim.level; this.kills = sim.kills; this.gems = sim.gemsCollected; this.hit = sim.hitTick;
     this.evo = sim.evolvedTick; this.alert = sim.boss.alertSeq; this.picks = sim.picks; this.revive = sim.reviveTick;
-    this.ended = sim.ended; this.fusions = sim.fusion.count; this.crits = sim.crits; this.dmg = this.totalDmg(sim);
+    this.ended = sim.ended; this.fusions = sim.fusion.count; this.crits = sim.crits; this.dmg = this.totalDmg(sim); this.beatAt = -1;
   }
 
   private totalDmg(sim: Sim) { let t = 0; for (let k = 0; k < sim.dmgBy.length; k++) if (k !== sim.ringSrc) t += sim.dmgBy[k]; return t; }
@@ -62,6 +65,11 @@ export class SfxWatch {
       const t = sim.boss.alertText;
       ev(t === 'YENİLDİ' ? 'bossDown' : t.startsWith('FAZ') ? 'bossPhase' : 'bossAlert');
     }
+    // Düşük can: kalp atışı (v = derinlik %, 0–100); eşiğe girince hemen ilk atış
+    const hpf = sim.hpMax > 0 ? sim.hp / sim.hpMax : 1;
+    if (sim.cfg.mortal && !sim.ended && !sim.god && sim.hp > 0 && lowHpDepth(hpf) > 0) {
+      if (this.beatAt < 0 || sim.time >= this.beatAt) { ev('heartbeat', Math.round(lowHpDepth(hpf) * 100)); this.beatAt = sim.time + heartInterval(hpf); }
+    } else this.beatAt = -1;
     if (sim.ended && sim.ended !== this.ended) ev(sim.ended === 'won' ? 'win' : 'death');
     this.ended = sim.ended;
     return out;

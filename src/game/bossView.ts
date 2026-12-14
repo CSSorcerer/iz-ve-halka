@@ -5,6 +5,8 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { ZONE_AFTER, ZONE_ERASE, ZONE_MIRROR, ZONE_NOVA, ZONE_SLAM, ZONE_SLOTS, ZONE_SUMMON, type BossZone } from './boss';
 import type { Sim } from './sim';
+import { PAL } from '../ui/theme';
+import { lw } from './look';
 
 function mixColor(a: number, b: number, t: number): number {
   const ch = (sh: number) => Math.round(((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * t) & 255;
@@ -12,8 +14,8 @@ function mixColor(a: number, b: number, t: number): number {
 }
 
 const ALERT_LIFE = 150; // tick (2,5 sn)
-const DANGER = 0xff3b3b;
-const ERASE = 0xe8e8ff, MIRROR = 0x9fd4ff;
+const DANGER = PAL.bossZone;
+const ERASE = PAL.bossErase, MIRROR = PAL.bossMirror;
 
 export class BossView {
   /** Dünya katmanı: bölgeler düşmanların altında, mühür boss'un üstünde. */
@@ -35,10 +37,10 @@ export class BossView {
   constructor() {
     this.under.addChild(this.zones);
     this.over.addChild(this.seal);
-    const st = { fontFamily: 'system-ui, sans-serif', fontWeight: '800', fill: 0xffffff, stroke: { color: 0x0e0c1a, width: 5 } } as const;
+    const st = { fontFamily: 'system-ui, sans-serif', fontWeight: '800', fill: PAL.white, stroke: { color: PAL.outline, width: 5 } } as const;
     this.name = new Text({ text: '', style: { ...st, fontSize: 14 } });
     this.name.anchor.set(0.5, 1);
-    this.banner = new Text({ text: '', style: { ...st, fontSize: 30, align: 'center', stroke: { color: 0x0e0c1a, width: 7 } } });
+    this.banner = new Text({ text: '', style: { ...st, fontSize: 30, align: 'center', stroke: { color: PAL.outline, width: 7 } } });
     this.banner.anchor.set(0.5);
     this.banner.visible = false;
     this.hud.addChild(this.bar, this.name, this.banner);
@@ -54,10 +56,10 @@ export class BossView {
       // İçe doğru küçülen kopya: vuruşa kalan süre
       const sp: number[] = [];
       for (let k = 0; k < z.pn; k++) sp.push(z.x + (z.px[k] - z.x) * p, z.y + (z.py[k] - z.y) * p);
-      if (p > 0.05) g.poly(sp, true).stroke({ width: 2, color: 0xffffff, alpha: 0.5 });
+      if (p > 0.05) g.poly(sp, true).stroke({ width: lw(2), color: PAL.white, alpha: 0.5 });
     } else {
       const t = 1 - Math.min(1, (now - z.t1) / ZONE_AFTER);
-      g.poly(pts, true).fill({ color: z.hit ? 0xff2a2a : 0xffffff, alpha: 0.5 * t }).stroke({ width: 6 * t + 1, color: MIRROR, alpha: t });
+      g.poly(pts, true).fill({ color: z.hit ? PAL.bossHit : PAL.white, alpha: 0.5 * t }).stroke({ width: 6 * t + 1, color: MIRROR, alpha: t });
     }
   }
 
@@ -75,21 +77,21 @@ export class BossView {
       if (z.kind === ZONE_MIRROR) { this.mirror(g, z, now, p); continue; }
       if (!z.fired || now < z.t1) {
         // Uyarı: dolgu giderek koyulaşır, içte büyüyen halka vuruşa kalan süreyi gösterir, dış kontur sabit
-        const tint = z.kind === ZONE_SUMMON ? 0x5ee6a8 : z.kind === ZONE_ERASE ? ERASE : DANGER;
+        const tint = z.kind === ZONE_SUMMON ? PAL.hpHigh : z.kind === ZONE_ERASE ? ERASE : DANGER;
         const pulse = 0.5 + 0.5 * Math.sin(now * 0.45);
         g.circle(z.x, z.y, z.r).fill({ color: tint, alpha: 0.08 + 0.22 * p });
         g.circle(z.x, z.y, z.r * Math.max(0.05, p)).fill({ color: tint, alpha: 0.12 + 0.18 * p });
         g.circle(z.x, z.y, z.r).stroke({ width: 4, color: tint, alpha: 0.7 + 0.3 * pulse });
-        if (z.kind === ZONE_SLAM) g.circle(z.x, z.y, 6).fill({ color: 0xffffff, alpha: 0.9 });
+        if (z.kind === ZONE_SLAM) g.circle(z.x, z.y, 6).fill({ color: PAL.white, alpha: 0.9 });
         if (z.kind === ZONE_ERASE) { // silgi: çapraz çizgi (izin silineceğini anlatır)
           const d = z.r * 0.4;
-          g.moveTo(z.x - d, z.y - d).lineTo(z.x + d, z.y + d).moveTo(z.x + d, z.y - d).lineTo(z.x - d, z.y + d).stroke({ width: 5, color: 0xffffff, alpha: 0.6 });
+          g.moveTo(z.x - d, z.y - d).lineTo(z.x + d, z.y + d).moveTo(z.x + d, z.y - d).lineTo(z.x - d, z.y + d).stroke({ width: 5, color: PAL.white, alpha: 0.6 });
         }
       } else {
         // Vuruş: kısa beyaz flaş, vurduysa kırmızı
         const t = 1 - Math.min(1, (now - z.t1) / ZONE_AFTER);
-        g.circle(z.x, z.y, z.r * (1 + 0.08 * (1 - t))).fill({ color: z.hit ? 0xff2a2a : 0xffffff, alpha: 0.5 * t })
-          .stroke({ width: 6 * t + 1, color: z.kind === ZONE_NOVA ? 0xffb0b0 : 0xffffff, alpha: t });
+        g.circle(z.x, z.y, z.r * (1 + 0.08 * (1 - t))).fill({ color: z.hit ? PAL.bossHit : PAL.white, alpha: 0.5 * t })
+          .stroke({ width: 6 * t + 1, color: z.kind === ZONE_NOVA ? PAL.bossNova : PAL.white, alpha: t });
       }
     }
     // Sonsuz Yılan gövdesi: kuyruğa doğru küçülen halkalar; sersemken soluk (zararsız)
@@ -98,14 +100,14 @@ export class BossView {
       const stun = bd.stunT > 0, r0 = bdef.body.r;
       for (let m = bd.bodyN - 1; m >= 0; m--) {
         const f = 1 - (m / bd.bodyN) * 0.45, r = r0 * f, x = bd.bodyX[m], y = bd.bodyY[m];
-        g.circle(x, y, r).fill({ color: stun ? 0x2a2418 : 0x24140e, alpha: stun ? 0.5 : 0.92 })
-          .stroke({ width: 3, color: stun ? 0x6b5a3a : bdef.color, alpha: stun ? 0.5 : 0.95 });
+        g.circle(x, y, r).fill({ color: stun ? PAL.bossStunFill : PAL.bossFill, alpha: stun ? 0.5 : 0.92 })
+          .stroke({ width: 3, color: stun ? PAL.bossStun : bdef.color, alpha: stun ? 0.5 : 0.95 });
         // pul oku: bir önceki parçaya (başa) doğru
         const px = m > 0 ? bd.bodyX[m - 1] : x, py = m > 0 ? bd.bodyY[m - 1] : y, a = Math.atan2(py - y, px - x);
         if (m % 2 === 0 && m > 0) {
           const ca = Math.cos(a), sa = Math.sin(a), q = r * 0.55;
           g.moveTo(x - ca * q * 0.4 - sa * q, y - sa * q * 0.4 + ca * q).lineTo(x + ca * q * 0.6, y + sa * q * 0.6).lineTo(x - ca * q * 0.4 + sa * q, y - sa * q * 0.4 - ca * q)
-            .stroke({ width: 2, color: stun ? 0x6b5a3a : bdef.color, alpha: stun ? 0.4 : 0.8, cap: 'round', join: 'round' });
+            .stroke({ width: lw(2), color: stun ? PAL.bossStun : bdef.color, alpha: stun ? 0.4 : 0.8, cap: 'round', join: 'round' });
         }
       }
     }
@@ -114,7 +116,7 @@ export class BossView {
     if (er > 0 && bd.index >= 0) {
       const c = sim.p.enemies.c, j = bd.index;
       const x = c.px[j] + (c.x[j] - c.px[j]) * alpha, y = c.py[j] + (c.y[j] - c.py[j]) * alpha;
-      g.circle(x, y, er).fill({ color: ERASE, alpha: 0.07 }).stroke({ width: 2, color: ERASE, alpha: 0.35 + 0.15 * Math.sin(now * 0.2) });
+      g.circle(x, y, er).fill({ color: ERASE, alpha: 0.07 }).stroke({ width: lw(2), color: ERASE, alpha: 0.35 + 0.15 * Math.sin(now * 0.2) });
     }
         // Mühür: boss'un çevresinde dönen kesikli halka. Halka dışı hasar azalırken soluk, dokunulmazken dolu.
     const s = this.seal;
@@ -125,17 +127,17 @@ export class BossView {
       const x = c.px[i] + (c.x[i] - c.px[i]) * alpha, y = c.py[i] + (c.y[i] - c.py[i]) * alpha, r = c.r[i] + 10;
       // Evreler (S38): her evrede mühür parçası artar, dönüş hızlanır, renk ısınır
       const ph = bd.phase, spin = now * 0.02 * (1 + ph * 0.6), segs = 10 + ph * 3, shield = bd.shield > 0;
-      const col = ph > 0 ? mixColor(def.color, 0xff5a3a, Math.min(0.5, ph * 0.22)) : def.color;
+      const col = ph > 0 ? mixColor(def.color, PAL.heat, Math.min(0.5, ph * 0.22)) : def.color;
       for (let q = 0; q < segs; q++) {
         const a0 = spin + (q / segs) * Math.PI * 2, a1 = a0 + (Math.PI * 2) / segs * 0.55;
-        s.arc(x, y, r, a0, a1).stroke({ width: shield ? 6 : 4, color: shield ? 0xffffff : col, alpha: shield ? 0.95 : 0.65 });
+        s.arc(x, y, r, a0, a1).stroke({ width: shield ? 6 : 4, color: shield ? PAL.white : col, alpha: shield ? 0.95 : 0.65 });
       }
-      if (ph > 0) s.circle(x, y, r + 7).stroke({ width: 1.5, color: col, alpha: 0.25 + 0.15 * Math.sin(now * 0.15) });
+      if (ph > 0) s.circle(x, y, r + 7).stroke({ width: lw(1.5), color: col, alpha: 0.25 + 0.15 * Math.sin(now * 0.15) });
       if (bd.casting) s.circle(x, y, c.r[i] + 22 + 4 * Math.sin(now * 0.5)).stroke({ width: 3, color: DANGER, alpha: 0.8 });
       if (bd.stunT > 0) { // sersem: başın üstünde dönen yıldızlar
         for (let q = 0; q < 4; q++) {
           const a = now * 0.08 + (q / 4) * Math.PI * 2, sx = x + Math.cos(a) * (c.r[i] + 6), sy = y - c.r[i] - 10 + Math.sin(a) * 6;
-          s.star(sx, sy, 5, 7, 3).fill({ color: 0xfff3b0, alpha: 0.95 });
+          s.star(sx, sy, 5, 7, 3).fill({ color: PAL.cream, alpha: 0.95 });
         }
       }
     }
@@ -145,10 +147,10 @@ export class BossView {
     if (def && i >= 0) {
       const bw = Math.min(this.w * 0.82, 440), x0 = (this.w - bw) / 2, y0 = this.top + 24, hh = 12;
       const f = bd.hpFrac;
-      b.roundRect(x0 - 2, y0 - 2, bw + 4, hh + 4, 7).fill({ color: 0x0e0c1a, alpha: 0.85 });
-      b.roundRect(x0, y0, bw * f, hh, 5).fill({ color: bd.shield > 0 ? 0xffffff : def.color });
+      b.roundRect(x0 - 2, y0 - 2, bw + 4, hh + 4, 7).fill({ color: PAL.outline, alpha: 0.85 });
+      b.roundRect(x0, y0, bw * f, hh, 5).fill({ color: bd.shield > 0 ? PAL.white : def.color });
       // Evre işaretleri
-      for (let q = 1; q < def.phases.length; q++) b.rect(x0 + bw * def.phases[q].hpBelow - 1, y0 - 3, 2, hh + 6).fill({ color: 0xffffff, alpha: 0.8 });
+      for (let q = 1; q < def.phases.length; q++) b.rect(x0 + bw * def.phases[q].hpBelow - 1, y0 - 3, 2, hh + 6).fill({ color: PAL.white, alpha: 0.8 });
       if (this.shownName !== def.name) { this.shownName = def.name; this.name.text = def.name; }
       this.name.visible = true;
       this.name.position.set(this.w / 2, y0 - 4);
@@ -161,7 +163,7 @@ export class BossView {
       this.banner.visible = true;
       this.banner.alpha = a;
       this.banner.scale.set(1 + 0.25 * Math.max(0, 1 - t * 6));
-      this.banner.style.fill = bd.alertText === 'YENİLDİ' ? 0x7dff8a : bd.alertText === 'BOSS YAKLAŞIYOR' ? 0xffd27a : 0xff5a5a;
+      this.banner.style.fill = bd.alertText === 'YENİLDİ' ? PAL.bossDownText : bd.alertText === 'BOSS YAKLAŞIYOR' ? PAL.gold : PAL.bossWarnText;
       this.banner.position.set(this.w / 2, this.h * 0.3);
     } else this.banner.visible = false;
   }

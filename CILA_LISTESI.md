@@ -11,16 +11,16 @@ S57 görsel temel → S58 oyuncu/düşman → S59 efektler → S60 ses efektleri
 ---
 
 ## G1. Görsel temel ve okunabilirlik (S57)
-- [ ] Renk paleti denetimi: `ui/theme.ts` dışındaki sabit renkleri bul, tek paletten çek; düşman/oyuncu/mermi/zemin kontrastı
-- [ ] Arka plan–ön plan ayrımı: zemin dekorları daha sönük, düşman ve mermi daha parlak (parlaklık hiyerarşisi)
-- [ ] Düşman mermileri oyuncu mermilerinden belirgin ayrışsın (renk + şekil); tehlikeli şeyler hep kırmızı/turuncu ailesi
-- [ ] Oyuncu etrafında hafif ışık halkası / konum işareti (kalabalıkta kaybolmasın)
-- [ ] Hasar alma geri bildirimi: ekran kenarı kırmızı vinyet, kısa renk flaşı, kısa kamera sarsıntısı (ayarlardan kapatılabilir)
-- [ ] Düşük can uyarısı: kenar nabzı + kalp atışı sesi
-- [ ] Kamera: oyuncuyu yumuşak takip (lerp), hareket yönüne hafif önden bakma
-- [ ] Ekran sarsıntısı şiddet/süre standardı (vuruş, boss, ölüm); "azaltılmış hareket" ayarı hepsini kıssın
-- [ ] Parlama (glow) tek yerden: ucuz sahte glow (üst üste ek mod) ve kalite kademesine göre kapanma
-- [ ] Piksel/çizgi kalınlığı DPR'a göre ölçeklensin (3x telefonda ince çizgiler kaybolmasın)
+- [x] Renk paleti denetimi: `ui/theme.ts` dışındaki sabit renkleri bul, tek paletten çek; düşman/oyuncu/mermi/zemin kontrastı
+- [x] Arka plan–ön plan ayrımı: zemin dekorları daha sönük, düşman ve mermi daha parlak (parlaklık hiyerarşisi)
+- [x] Düşman mermileri oyuncu mermilerinden belirgin ayrışsın (renk + şekil); tehlikeli şeyler hep kırmızı/turuncu ailesi
+- [x] Oyuncu etrafında hafif ışık halkası / konum işareti (kalabalıkta kaybolmasın)
+- [x] Hasar alma geri bildirimi: ekran kenarı kırmızı vinyet, kısa renk flaşı, kısa kamera sarsıntısı (ayarlardan kapatılabilir)
+- [x] Düşük can uyarısı: kenar nabzı + kalp atışı sesi
+- [x] Kamera: oyuncuyu yumuşak takip (lerp), hareket yönüne hafif önden bakma
+- [x] Ekran sarsıntısı şiddet/süre standardı (vuruş, boss, ölüm); "azaltılmış hareket" ayarı hepsini kıssın
+- [x] Parlama (glow) tek yerden: ucuz sahte glow (üst üste ek mod) ve kalite kademesine göre kapanma
+- [x] Piksel/çizgi kalınlığı DPR'a göre ölçeklensin (3x telefonda ince çizgiler kaybolmasın)
 
 ## G2. Oyuncu ve karakterler (S58)
 - [ ] Her karakter için ayırt edici silüet + renk; idle nefes alma animasyonu

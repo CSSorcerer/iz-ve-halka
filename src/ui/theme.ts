@@ -48,7 +48,28 @@ export const PAL = {
   hpHigh: 0x5ee6a8, hpMid: 0xffb347, hpLow: 0xff4a4a,
   /** Düşman tehlike konturu ve boss saldırı uyarısı. */
   danger: 0xff3b5c, warn: 0xffb347,
+  // ---- Oyun alanı rolleri (G1/S57): çizim dosyalarında sabit renk yok, buradan okunur ----
+  /** Nötr: beyaz vurgu/flaş, koyu kontur (= zemin), en koyu çekirdek (bükülme, boşluk). */
+  white: 0xffffff, outline: 0x0e0c1a, abyss: 0x07040c, ink: 0x0b0915,
+  /** HUD: can/tecrübe çubuğu zemini, element çipi zemini, joystick. */
+  track: 0x1d1833, chipBg: 0x14102a,
+  /** Oyuncu: vurulunca beden rengi. */
+  playerHurt: 0xff6a6a,
+  /** Tehlike ailesi (kırmızı/turuncu): düşman mermisi (düz / güdümlü), patlama uyarısı, boss alanı, ısınma. */
+  shot: 0xff3b5c, shotHoming: 0xff8a3d, blast: 0xff5a1f, bossZone: 0xff3b3b, bossHit: 0xff2a2a, bossNova: 0xffb0b0, heat: 0xff5a3a, haste: 0xff8c3a,
+  /** Boss: silme ve ayna saldırıları (tehlike ama "soğuk" mekanik), sersemlemiş gövde, gövde iç dolgusu. */
+  bossErase: 0xe8e8ff, bossMirror: 0x9fd4ff, bossStun: 0x6b5a3a, bossStunFill: 0x2a2418, bossFill: 0x24140e, bossDownText: 0x7dff8a, bossWarnText: 0xff5a5a,
+  /** Ödül: sandık gövdesi/şeridi, krem vurgu (elit, kilit), oyuncu silah mermisi halesi, dost hedef işareti (göktaşı). */
+  chest: 0xc8862a, chestHi: 0xffd34d, cream: 0xfff3b0, bulletGlow: 0xffe9a8, friendly: 0xffd27a,
+  /** Tecrübe taşları (küçükten büyüğe). */
+  gem1: 0x7fb8ff, gem3: 0x5ad1ff, gem5: 0x7dff8a, gem20: 0xff6bd6,
+  /** Durum: donma kristali ve halkası, kalkan, yankı (hayalet) bedeni. */
+  frost: 0xbff4ff, frostRing: 0x9fe8ff, shield: 0xdde6ff, ghost: 0xd8d2f2,
 } as const;
+
+/** Durum etkisi renkleri (düşman rengine karışır): [donma, yanma, sersemleme, zayıflama]; renk körlüğü modu Okabe-Ito. */
+export const STATUS_TINTS = [0x9fe8ff, 0xff8a3d, 0xfff36b, 0xc08bff] as const;
+export const STATUS_TINTS_CB = [0x56b4e9, 0xe69f00, 0xf0e442, 0xcc79a7] as const;
 
 /** Yazı ölçeği (px, `--uiz` ile büyür). Tek yazı ailesi: sistem fontu (indirme yok, çevrimdışı çalışır). */
 export const TYPE = {

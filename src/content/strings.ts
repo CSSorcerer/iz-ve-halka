@@ -110,6 +110,7 @@ const TR = {
   'settings.audioNote': 'Ses ve müzik ilk dokunuşta açılır. Müzik kalabalık arttıkça katman ekler.',
   'settings.vibration': 'Titreşim',
   'settings.shake': 'Ekran sarsıntısı',
+  'settings.reduceMotion': 'Azaltılmış hareket (sarsıntı ve flaş kısık)',
   'settings.fps': 'Kare hızı',
   'settings.fps60': '60 FPS',
   'settings.fps30': '30 FPS (pil dostu)',

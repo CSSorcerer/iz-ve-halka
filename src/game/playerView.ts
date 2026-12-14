@@ -4,11 +4,17 @@
  * - Vurulma: beden kırmızılaşır, beyaz halka dışa açılır.  - Seviye: gök mavisi halka dalgası.
  * - Diriliş: altın halka dalgaları.  - Ölüm: büzülüp söner, parçalar dağılır (gerçek zamanla; sim durmuştur).
  * - Zafer: altın nabız.
+ * - G1/S57: konum halesi (kalabalıkta kaybolmasın): zeminde karakter renginde yumuşak ışık + ince halka; toplamalı karışım,
+ *   ışıma kademesiyle (look.ts) söner, düşük kademede yalnız ince halka kalır.
  */
 import { Container, Graphics } from 'pixi.js';
 import type { Sim } from './sim';
 import { drawCharacter, pixiPen, BODY, CORE_R } from './charArt';
 import { PAL } from '../ui/theme';
+import { LOOK, lw } from './look';
+
+/** Hale yarıçapı (dünya birimi): halka göstergesinin (r 26) dışına taşar. */
+export const HALO_R = 48;
 
 const HIT_TICKS = 24;
 
@@ -24,8 +30,20 @@ export class PlayerView {
   private levelMs = -1e9;
   private endMs = -1;
   private readonly pen = pixiPen(this.g);
+  /** Konum halesi (dönmez; oyuncu kabının en altında). */
+  readonly halo = new Graphics();
+  private haloColor = -1; private haloGlow = -1; private haloLine = -1;
 
-  constructor() { this.body.addChild(this.g); }
+  constructor() { this.body.addChild(this.g); this.halo.blendMode = 'add'; }
+
+  /** Hale yalnız renk ya da ışıma kademesi değişince yeniden çizilir; nabız saydamlıkla. */
+  private drawHalo(color: number) {
+    if (color === this.haloColor && LOOK.glow === this.haloGlow && LOOK.minLine === this.haloLine) return; // kare başına ayırma yok
+    this.haloColor = color; this.haloGlow = LOOK.glow; this.haloLine = LOOK.minLine;
+    const h = this.halo.clear();
+    if (LOOK.glow > 0) for (let k = 0; k < 4; k++) h.circle(0, 0, HALO_R * (1 - k * 0.18)).fill({ color, alpha: 0.05 * LOOK.glowK });
+    h.circle(0, 0, HALO_R).stroke({ width: lw(1.5), color, alpha: 0.35 });
+  }
 
   sync(sim: Sim, nowMs: number) {
     const pl = sim.player, t = nowMs / 1000;
@@ -47,9 +65,14 @@ export class PlayerView {
     if (sim.ended === 'dead') { const k = Math.min(1, (nowMs - this.endMs) / 900); scale = 1 - 0.85 * k; alpha = 1 - k; }
     const breathe = 1 + 0.035 * Math.sin(t * 3) * (1 - s);
     this.g.clear();
-    drawCharacter(this.pen, sim.char.id, sim.char.color, { dir: 0, speed: s, t, body: hit ? 0xff6a6a : BODY, alpha });
+    drawCharacter(this.pen, sim.char.id, sim.char.color, { dir: 0, speed: s, t, body: hit ? PAL.playerHurt : BODY, alpha });
     this.body.rotation = this.dir;
     this.body.scale.set(scale * breathe * (1 + 0.12 * s), scale * breathe * (1 - 0.07 * s));
+
+    // Konum halesi: ölümde söner
+    this.drawHalo(sim.char.color);
+    this.halo.alpha = sim.ended === 'dead' ? alpha : 0.8 + 0.2 * Math.sin(t * 2.4);
+    this.halo.scale.set(1 + 0.04 * Math.sin(t * 2.4));
 
     // Efektler
     const f = this.fx;
@@ -57,9 +80,9 @@ export class PlayerView {
     const wave = (ageS: number, dur: number, r0: number, r1: number, color: number, w = 3) => {
       if (ageS < 0 || ageS > dur) return;
       const k = ageS / dur;
-      f.circle(0, 0, r0 + (r1 - r0) * (1 - (1 - k) * (1 - k))).stroke({ width: w * (1 - k) + 1, color, alpha: 0.9 * (1 - k) });
+      f.circle(0, 0, r0 + (r1 - r0) * (1 - (1 - k) * (1 - k))).stroke({ width: lw(w * (1 - k) + 1), color, alpha: 0.9 * (1 - k) });
     };
-    if (hit && sim.ended !== 'dead') wave((sim.tick - sim.hitTick) / 60, HIT_TICKS / 60, CORE_R, CORE_R + 22, 0xffffff, 3);
+    if (hit && sim.ended !== 'dead') wave((sim.tick - sim.hitTick) / 60, HIT_TICKS / 60, CORE_R, CORE_R + 22, PAL.white, 3);
     wave((nowMs - this.levelMs) / 1000, 0.6, CORE_R + 4, CORE_R + 46, PAL.info, 4);
     const rv = (sim.tick - sim.reviveTick) / 60;
     if (sim.reviveTick > 0) for (let k = 0; k < 3; k++) wave(rv - k * 0.25, 0.9, CORE_R, CORE_R + 70, PAL.gold, 4);

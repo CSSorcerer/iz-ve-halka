@@ -14,7 +14,7 @@ export const SFX_RULES: Record<SfxKind, Rule> = {
   hit: { gap: 0.07, prio: 1 }, crit: { gap: 0.12, prio: 2 }, kill: { gap: 0.06, prio: 2 }, gem: { gap: 0.05, prio: 1 },
   hurt: { gap: 0.25, prio: 7 }, level: { gap: 0.3, prio: 6 }, card: { gap: 0.1, prio: 5 }, evolve: { gap: 0.5, prio: 9 },
   bossAlert: { gap: 1, prio: 9 }, bossPhase: { gap: 1, prio: 9 }, bossDown: { gap: 1, prio: 10 }, revive: { gap: 1, prio: 10 },
-  death: { gap: 1, prio: 10 }, win: { gap: 1, prio: 10 }, chest: { gap: 0.3, prio: 6 },
+  death: { gap: 1, prio: 10 }, win: { gap: 1, prio: 10 }, chest: { gap: 0.3, prio: 6 }, heartbeat: { gap: 0.4, prio: 7 },
 };
 
 /** Karar mantığı (Web Audio'dan bağımsız, test edilir): çalınsın mı? */
@@ -164,6 +164,12 @@ export class AudioEngine {
       case 'death': this.tone(t, 330, 60, 1.1, 0.2 * g, 'triangle', 0.02); this.hiss(t, 0.8, 0.08 * g, 300, 0.5); break;
       case 'win': [0, 4, 7, 12, 16, 19, 24].forEach((n, k) => this.tone(t + k * 0.09, 392 * st(n), 392 * st(n), 0.45, 0.08 * g, 'triangle')); break;
       case 'chest': this.tone(t, 660, 990, 0.12, 0.08 * g, 'square'); break;
+      case 'heartbeat': { // G1/S57 düşük can: alçak "lub-dub"; can azaldıkça biraz yükselir
+        const k = 0.7 + 0.3 * Math.min(1, e.v / 100);
+        this.tone(t, 62, 44, 0.13, 0.32 * g * k, 'sine', 0.01);
+        this.tone(t + 0.17, 56, 40, 0.11, 0.2 * g * k, 'sine', 0.01);
+        break;
+      }
     }
   }
 }
@@ -181,7 +187,7 @@ export const FUSION_VOICES: readonly FusionVoice[] = [
 ];
 
 /** Olay türlerinin yaklaşık süresi (karışım sayımı için). */
-const DUR: Partial<Record<SfxKind, number>> = { ring: 0.5, combo: 0.3, fusion: 0.5, hit: 0.05, crit: 0.08, kill: 0.08, gem: 0.06, hurt: 0.25, level: 0.4, card: 0.08, evolve: 0.7, bossAlert: 1.2, bossPhase: 0.5, bossDown: 1, revive: 0.6, death: 1.1, win: 1, chest: 0.15 };
+const DUR: Partial<Record<SfxKind, number>> = { ring: 0.5, combo: 0.3, fusion: 0.5, hit: 0.05, crit: 0.08, kill: 0.08, gem: 0.06, hurt: 0.25, level: 0.4, card: 0.08, evolve: 0.7, bossAlert: 1.2, bossPhase: 0.5, bossDown: 1, revive: 0.6, death: 1.1, win: 1, chest: 0.15, heartbeat: 0.3 };
 
 /** Müziği kısan olaylar: [kalan düzey, toparlanma sn] (S42). */
-const DUCK: Partial<Record<SfxKind, [number, number]>> = { ring: [0.6, 0.5], fusion: [0.55, 0.6], evolve: [0.4, 1], bossAlert: [0.35, 1.5], bossDown: [0.3, 1.5], level: [0.7, 0.5], hurt: [0.7, 0.4] };
+const DUCK: Partial<Record<SfxKind, [number, number]>> = { ring: [0.6, 0.5], fusion: [0.55, 0.6], evolve: [0.4, 1], bossAlert: [0.35, 1.5], bossDown: [0.3, 1.5], level: [0.7, 0.5], hurt: [0.7, 0.4], heartbeat: [0.8, 0.5] };
