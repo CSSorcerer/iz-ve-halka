@@ -223,7 +223,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Sprite batching, draw call ölçümü (S44: oyunda kare başına 8–14 draw call; düşman/mermi/partikül/ortam tek ParticleContainer çağrısı)
 - [x] Oyun sırasında sıfır bellek ayırma (S44: oyun kodu ayırmayı neredeyse sıfıra indirdi; kalan ~30 KB/sn Pixi içi, birkaç dakikada bir küçük GC)
 - [x] Isınma ve pil: 30 FPS modu, otomatik kalite düşürme (S45: `core/quality.ts`; çözünürlük → efekt → 30 FPS basamakları, düşük pilde 30 FPS, 90/120 Hz ekranda 60 üstü çizim yok)
-- [ ] Hızlı yükleme, küçük dosya boyutu
+- [x] Hızlı yükleme, küçük dosya boyutu (S55: ölçüldü; WebGL tercihi ile WebGPU parçası inmiyor, gerisi zaten bölünmüş; bkz. NOTLAR)
 - [x] Telefonda FPS ölçüm göstergesi (S44: `?debug=1` yazısında FPS, %95 kare süresi, takılma sayısı ve en pahalı iki aşama)
 
 ---

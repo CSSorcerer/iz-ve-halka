@@ -845,3 +845,14 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere göre) uygunluğu ve harita başına ayırt edilebilirliği kullanıcı tarafından denenmeli.
 
 **Sonraki:** Faz H bitti. Kullanıcının telefonda testi ve hata listesi bekleniyor.
+
+## Hızlı yükleme, küçük dosya boyutu
+- **Önce** (`npm run build`): `dist` 956 KB. Ana paket `index` 648,7 KB / 207,3 KB gzip. Pixi'nin tembel parçaları: WebGL 21, RenderTarget 15, browserAll 11, webworkerAll 5, getTexel 3 KB gzip; WebGPU 17,6 KB gzip; stil rehberi 2,7 KB.
+- **Bulgu**: ana paketin yarısından fazlası Pixi çekirdeği; oyun içeriği ~100 KB gzip. Bot/denge kodu ppakete girmiyor, kullanılmayan varlık yok (`public` yalnız simge + manifest, ses ve görsel kodla üretiliyor). Pixi'nin renderer parçaları ve stil rehberi zaten tembel.
+- **Yapılan**:
+  - `Application.init` → `preference: 'webgl'`. WebGPU'lu telefonlarda 62 KB (17,6 KB gzip) renderer parçası artık indirilmiyor ve daha az açılış işi var; daha olgun yol. (Masaüstü headless Chromium'da WebGPU yok, orada fark görünmez.)
+  - `vite.config.ts`: `legalComments: 'none'`, `drop: ['debugger']` (çok küçük kazanç).
+- **Denenip bırakılan**: Pixi'yi `manualChunks` ile ayrı parça yapmak. Tembel renderer parçalarını da içine kattığı için ilk açılış gzip'i ~263 → 281 KB'a çıktı; yalnız önbellek kazancı var. Bırakıldı.
+- **Sonra**: `dist` 937 KB; `index` 648,6 KB / 207,2 KB gzip. Açılışta inen JS (WebGL yolu) ≈ 263 KB gzip (Playwright'ta 7 istek). Gerçek açılış kazancı telefon WebGPU'suna bağlı; paket küçülmesi mütevazı çünkü Pixi çekirdeği kaçınılmaz.
+- Sıkıştırma ve önbellek başlıkları (gzip/brotli, `immutable` + hash'li dosya adı) barındırma sunucusuna ait; dosya adları zaten içerik hash'li.
+- Test: 388 test geçiyor, build temiz. Playwright (`?menu=0&mortal=0&cards=0&seed=1`): canvas ~1,2 sn'de geliyor, konsol hatası yok.

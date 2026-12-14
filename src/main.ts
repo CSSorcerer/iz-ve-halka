@@ -102,6 +102,7 @@ async function boot() {
     resolution: Math.min(2, window.devicePixelRatio || 1),
     autoDensity: true,
     autoStart: false,
+    preference: 'webgl', // WebGPU parçası (~62 KB) hiç indirilmesin; WebGL daha olgun yol
   });
   host.appendChild(app.canvas);
 
