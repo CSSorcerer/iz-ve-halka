@@ -1,0 +1,124 @@
+# Görsel ve ses cila listesi (S57+)
+
+Amaç: oyun "kötü" görünüyor/duyuluyor; vektör/neon stili tutarlı, tatmin edici ve okunaklı hale getirmek.
+Her oturum: 1 grup al, bitirince `[x]` işaretle, NOTLAR.md'ye kısa not yaz, test + build geçsin, aynı dala push et.
+Kural: kod ile üretim (dosya/varlık yok), FPS hedefi bozulmasın (`core/quality.ts` kademeleri), telefon dikey+yatay denensin.
+Ölçüm: önce/sonra ekran görüntüsü (Playwright `scripts/telefon-tur.cjs`), ses için `?debug` ile olay sırası.
+
+## Önerilen oturum sırası
+S57 görsel temel → S58 oyuncu/düşman → S59 efektler → S60 ses efektleri → S61 müzik → S62 arayüz → S63 boss/harita → S64 son pas.
+
+---
+
+## G1. Görsel temel ve okunabilirlik (S57)
+- [ ] Renk paleti denetimi: `ui/theme.ts` dışındaki sabit renkleri bul, tek paletten çek; düşman/oyuncu/mermi/zemin kontrastı
+- [ ] Arka plan–ön plan ayrımı: zemin dekorları daha sönük, düşman ve mermi daha parlak (parlaklık hiyerarşisi)
+- [ ] Düşman mermileri oyuncu mermilerinden belirgin ayrışsın (renk + şekil); tehlikeli şeyler hep kırmızı/turuncu ailesi
+- [ ] Oyuncu etrafında hafif ışık halkası / konum işareti (kalabalıkta kaybolmasın)
+- [ ] Hasar alma geri bildirimi: ekran kenarı kırmızı vinyet, kısa renk flaşı, kısa kamera sarsıntısı (ayarlardan kapatılabilir)
+- [ ] Düşük can uyarısı: kenar nabzı + kalp atışı sesi
+- [ ] Kamera: oyuncuyu yumuşak takip (lerp), hareket yönüne hafif önden bakma
+- [ ] Ekran sarsıntısı şiddet/süre standardı (vuruş, boss, ölüm); "azaltılmış hareket" ayarı hepsini kıssın
+- [ ] Parlama (glow) tek yerden: ucuz sahte glow (üst üste ek mod) ve kalite kademesine göre kapanma
+- [ ] Piksel/çizgi kalınlığı DPR'a göre ölçeklensin (3x telefonda ince çizgiler kaybolmasın)
+
+## G2. Oyuncu ve karakterler (S58)
+- [ ] Her karakter için ayırt edici silüet + renk; idle nefes alma animasyonu
+- [ ] Hareket animasyonu: yön eğimi (squash/stretch), hızlanma/duruşta küçük esneme
+- [ ] Hareket izi (trail) tutarlılığı: `game/trail.ts` rengi karaktere göre, hıza bağlı uzunluk
+- [ ] Dokunulmazlık (iframe) yanıp sönmesi daha okunaklı
+- [ ] Seviye atlama: oyuncu çevresinde genişleyen halka + parıltı, sönük zemin pulsu
+- [ ] Silah/halka yükseltme göstergeleri oyuncu etrafında görünsün (evrim hissi)
+- [ ] Ölüm animasyonu: parçalanma/dağılma, yavaşlama (kısa slow-mo), sonra ekran
+- [ ] Yeniden doğma (revive) efekti: ışık patlaması + sesli vurgu
+
+## G3. Düşmanlar (S58–S59)
+- [ ] Düşman türü başına net silüet ve renk kodu; elit/miniboss ayrı hale ve boyut
+- [ ] Doğma (spawn) animasyonu: sönükten belirme + halka; aniden belirme olmasın
+- [ ] Vuruş geri bildirimi: kısa beyaz flaş, geri itme hissi, küçük titreşim
+- [ ] Ölüm efekti türüne göre: parçacık patlaması, renk, kısa kalıntı lekesi (zeminde kısa süre)
+- [ ] Saldırı öncesi uyarı (telegraph) çizgisi/dairesi her güçlü saldırıda aynı dilde
+- [ ] Zehir/donma/yanma durum efektlerinin düşman üstünde ikon veya renk tonu
+- [ ] Kalabalıkta üst üste binme: z-sıralama (yakın alt, uzak üst) ve çok hafif gölge
+- [ ] Düşman sağlık çubuğu yalnız hasar görünce/elitlerde
+
+## G4. Efektler ve partiküller (S59)
+- [ ] Mermi türü başına iz ve çarpma efekti (kıvılcım, dalga, buz kırılması, ateş)
+- [ ] Kritik vuruş: büyük sayı + kısa duraksama (hit-stop 40–60 ms), özel parıltı
+- [ ] Hasar sayıları (`dmgView.ts`): okunaklı font, yukarı süzülme + sönme, birikme/birleştirme, kritik rengi, taşma yok
+- [ ] Gem/XP toplama: mıknatıs çekimi hissi, toplanınca küçük parıltı, kombo zinciri görseli
+- [ ] Kombo sayacı: büyüdükçe renk/boyut, kopunca yumuşak sönme
+- [ ] Halka (ring) efekt dili: ateş/buz/boşluk/yıldırım ayrı doku hissi (`ringView.ts`)
+- [ ] Füzyon (`fusionView.ts`): birleşme anında zaman yavaşlaması + ışık patlaması
+- [ ] Parçacık havuzu sınırı ve kalite kademesine bağlı yoğunluk (düşük kademede %50)
+- [ ] Çarpışma/patlama alan etkisi için yarıçapı gösteren geçici halka
+- [ ] Sandık açılma, evrim, kart seçimi için ödül efekti (konfeti/kıvılcım)
+
+## G5. Ses efektleri (S60) — `core/audio.ts`, `game/sfxWatch.ts`
+- [ ] Her olay için ses denetimi: dinle-kıyasla tablosu (vuruş, ölüm, gem, kritik, kombo, seviye, kart, sandık, hasar, boss)
+- [ ] Vuruş sesine rastgele perde/süre değişimi (tekrar yorgunluğu), ağır/hafif silah ayrımı
+- [ ] Kombo perdesi: yükselen ölçekte, tavan ve yumuşak sıfırlama
+- [ ] Gem toplama: hızlı toplamada yükselen arpej
+- [ ] Hasar alma: kısa alçak darbe + hafif filtre kapanması ("boğuk" an)
+- [ ] Düşük can: kalp atışı döngüsü, sesin diğer katmanları hafif kısılsın
+- [ ] Seviye atlama ve kart açılışı: net "ödül" sesi, kısa ve temiz (kulakta tıkırtı olmasın)
+- [ ] Boss uyarı/faz/ölüm: ayrı, uzun, sinematik sesler; boss ölümünde sessizlik + patlama
+- [ ] Menü/buton tık sesleri, geri tuşu, açılır panel, kilit/başarım açılışı
+- [ ] Stereo konum: sesin ekrandaki yatay konuma göre pan'i (hafif)
+- [ ] Ses sınırlayıcı (limiter/compressor) ile patlamalarda çatlama olmasın; ana ses seviyesi ayarı gözden geçirilsin
+- [ ] Ses ayarları: efekt/müzik ayrı kaydırıcı, titreşim (haptic) tercihi
+- [ ] Telefonda ses kilidi: ilk dokunuşta açılış, sekme arka plana gidince susma, dönüşte devam
+
+## G6. Müzik (S61) — `core/music.ts`, `core/ambience.ts`
+- [ ] Parçaların ayrı dinlenip melodi/armoni kalitesi: tekrar eden, sıkıcı kalıpları çeşitlendir (varyasyon ölçüleri)
+- [ ] Her harita için ayırt edici ton, tempo, enstrüman (bozkır/tapınak/lav/buz)
+- [ ] Dinamik katman geçişleri: sürü yoğunluğu + boss + düşük canla yumuşak
+- [ ] Boss ve final müziğine giriş (build-up) ve çıkış geçişi
+- [ ] Menü müziği: sakin, döngü dikişi duyulmasın
+- [ ] Zafer/yenilgi parçaları: kısa, duygulu, ardından sessizlik
+- [ ] Ortam sesi (`ambience.ts`): rüzgar, lav çıtırtısı, buz çatlağı; müzikle çakışmasın
+- [ ] Müzik ses seviyesi efektlere göre ducking (boss ölümü, seviye atlama anında düşsün)
+- [ ] Müzik CPU maliyeti ölçümü; düşük kademede arpej/davul katmanını sadeleştir
+
+## G7. Arayüz ve geçişler (S62) — `ui/*`, `ui/theme.ts`
+- [ ] Menü görsel yenileme: arka plana yavaş hareketli parçacık/yıldız, logo parıltısı
+- [ ] Menü geçişleri: panel kayma/solma animasyonları, süreler tutarlı (150–250 ms), easing standardı
+- [ ] Buton durumları: basılı, devre dışı, odak; basınca küçük ölçek animasyonu + ses
+- [ ] HUD sadeleştirme: can/XP çubuğu stili, sayı yazı tipi, kenar boşlukları, çentik güvenli alan
+- [ ] XP çubuğu dolunca parıldama; seviye numarası değişim animasyonu
+- [ ] Kart seçimi: kartların giriş animasyonu (sırayla), nadirlik rengi/çerçeve/parıltı, seçilen kartın büyüyüp sönmesi
+- [ ] Run sonu ekranı: sayıların sayarak artması, rekor vurgusu, kazanılan ödüllerin sırayla açılması
+- [ ] Başarım/kilit açılış bildirimi (toast) tutarlı stil
+- [ ] Duraklatma paneli: bulanık/karartılmış arka plan, net düğme boyutları (≥44 px)
+- [ ] Yazı tipi hiyerarşisi (başlık/gövde/sayı), okunabilirlik (küçük ekran, kontrast ≥ 4.5)
+- [ ] Ayarlar sayfası düzeni, grup başlıkları, "azaltılmış hareket/titreşim" bölümü
+- [ ] Yükleme/ilk açılış: kısa logo animasyonu, tutarlı geçiş
+- [ ] Öğretici (tutorial) ipuçlarının görsel dili ve zamanlaması
+
+## G8. Boss ve harita (S63)
+- [ ] Boss girişi: ekran kararması, isim şeridi, kısa kamera zoom, uyarı sesiyle senkron
+- [ ] Boss can çubuğu: faz işaretleri, hasar alınca beyaz iz
+- [ ] Boss faz geçişi: gövde renk/şekil değişimi + dalga efekti
+- [ ] Boss ölümü: yavaşlatma, zincirleme patlamalar, ödül yağmuru
+- [ ] Harita zemini (`mapArt.ts`, `terrainView.ts`): hafif paralaks/derinlik, hareketli detaylar (yıldız, kıvılcım, kar), döşeme dikişi görünmesin
+- [ ] Harita tehlikeleri (lav, buz) net sınır, yaklaşınca uyarı rengi, hafif animasyon
+- [ ] Harita sınırı ve dışı: sis/karartma ile bitiş hissi
+- [ ] Gün/gece veya dalga ilerlemesine göre ışık/renk tonu kayması (sakin)
+
+## G9. Performans ve erişilebilirlik (her oturumda kontrol)
+- [ ] Yeni efektler `quality.ts` kademelerine bağlı (yüksek/orta/düşük); düşükte kapalı/sade
+- [ ] `telefon-perf.cjs` önce/sonra; JS aşaması < 1 ms hedefi bozulmasın, nesne ayırma (GC) olmasın (havuz)
+- [ ] Renk körlüğü: düşman/oyuncu mermisi yalnız renkle ayrılmasın (şekil/parlaklık farkı)
+- [ ] "Azaltılmış hareket" ve "titreşim kapalı" ayarları tüm yeni efektlere uygulansın
+- [ ] Sesi kapalı oynanabilirlik: kritik uyarıların görsel karşılığı var mı kontrol et
+
+## G10. Son pas (S64)
+- [ ] Baştan sona tam run (dikey+yatay, 4 harita, her boss) görsel/ses tutarlılık turu
+- [ ] Ses seviyesi dengesi: efekt/müzik/ortam/arayüz tek karışım tablosu
+- [ ] Küçük hatalar listesi: titreme, kesilen animasyon, yanlış z-sırası, kalıcı kalan efekt
+- [ ] Yol haritası maddelerini `[x]` yap, NOTLAR.md'ye özet, gerçek telefon onay listesi hazırla
+
+---
+
+## Gerçek telefon onay listesi (kullanıcıya)
+- [ ] Her grup sonunda: görünüm net mi, ses çatlıyor mu, ısınma/pil, akıcılık (orta seviye Android dahil)
