@@ -587,3 +587,38 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S44: "hedef FPS tutuyor")
 - Telefonunda `?debug=1` ile bir run oyna. Geç dakikalarda üst yazıdaki FPS, "%95" ve "takılma" değerlerini yaz; hedefi buna göre koyarız.
 - Sonraki: S45 (Sonnet / high): ısınma/pil, 30 FPS modu, otomatik kalite düşürme.
+
+## S45 (Isınma, pil, otomatik kalite)
+- **Otomatik kalite** (`core/quality.ts`): 2 sn'lik pencerelerde kare süresini ölçer. Arka arkaya 2 pencere hedefi %20 aşarsa bir basamak düşer. 5 basamak:
+  1. Tam (çözünürlük 2x).
+  2. 1,5x.
+  3. 1,25x, efekt orta.
+  4. 1x, efekt düşük.
+  5. 30 FPS.
+- Geri yükselme:
+  - 16 sn rahat geçince bir basamak yukarı dener.
+  - İki kez tutmayan basamak bir daha denenmez; kalite gidip gelmez.
+  - 30 → 60 denemesi yalnız JS yükü düşükse yapılır.
+- Ölçmediği durumlar: açılıştan sonraki ilk 3 sn, sekme dönüşü, menü, duraklatma, kart seçimi. Tek uzun kareler (> 250 ms) sayılmaz.
+- **Pil**: pil durumunu veren tarayıcılarda (Chrome/Android) pil ≤ %20 ve şarj olmuyorsa otomatik kip 30 FPS'e iner. Şarja takınca geri döner.
+- **Isınma**: 90/120 Hz ekranlarda kare 60'ın üstünde çizilmiyor; önceden ekran ne kadar hızlıysa o kadar çiziliyordu.
+- Ayarlar:
+  - Yeni "Görüntü kalitesi": Otomatik (varsayılan) / Yüksek (sabit tam) / Düşük (sabit 1x, efekt düşük).
+  - "30 FPS (pil dostu)" her kipte geçerli.
+  - Efekt ayarı üst sınır olarak korunuyor.
+- Debug yazısında anlık kalite basamağı ve çözünürlük görünüyor.
+- Doğrulama: başsız tarayıcıda CPU 6 kat yavaşlatılınca çözünürlük 2 → 1,5 → 1,25 → 1'e indi, hata yok.
+- Test: 363 test geçiyor. 8 test yeni (`core/quality.test.ts`):
+  - basamak sırası;
+  - ısınma;
+  - adım adım düşüş;
+  - tek takılmaya dayanıklılık;
+  - yükselme ve gidip gelme koruması;
+  - 30 → 60;
+  - pil tabanı;
+  - ayar çözümü.
+- Build temiz.
+
+### KULLANICI ONAYI BEKLİYOR (S45: "düşük güç modu çalışıyor")
+- Telefonunda uzun bir run oyna (Otomatik). Isınma ya da takılma oluyor mu? `?debug=1` ile "kalite" değerini izleyebilirsin.
+- Sonraki: S46 (Sonnet / medium): kesinti testleri ve kayıt güvenliği (arama, sekme değiştirme).

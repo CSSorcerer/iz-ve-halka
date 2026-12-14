@@ -528,6 +528,8 @@ export class MenuUi {
     toggle('settings.vibration', 'vibration');
     toggle('settings.shake', 'shake');
     seg<number>('settings.fps', [[60, 'settings.fps60'], [30, 'settings.fps30']], () => s.fps, (v) => { s.fps = v as 30 | 60; });
+    seg<string>('settings.quality', [['auto', 'settings.qAuto'], ['high', 'settings.qHigh'], ['low', 'settings.qLow']], () => s.quality, (v) => { s.quality = v as 'auto' | 'high' | 'low'; });
+    { const qn = document.createElement('div'); qn.className = 'sub'; qn.textContent = t('settings.qualityNote'); body.appendChild(qn); }
     seg<string>('settings.joystick', [['floating', 'settings.joyFloating'], ['fixed', 'settings.joyFixed']], () => s.joystick, (v) => { s.joystick = v as 'floating' | 'fixed'; });
     seg<number>('settings.effects', [[0, 'settings.fxLow'], [1, 'settings.fxMid'], [2, 'settings.fxHigh']], () => s.effects, (v) => { s.effects = v as 0 | 1 | 2; });
     toggle('settings.ringHint', 'ringHint');

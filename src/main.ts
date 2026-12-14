@@ -15,6 +15,7 @@ import { ghostFromRun, ghostLife } from './game/ghost';
 import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
 import { Perf } from './core/perf';
+import { AutoQuality, resolveQuality, lowBattery, SAVER_LEVEL } from './core/quality';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
 import { TimeScale } from './core/timescale';
@@ -312,6 +313,25 @@ async function boot() {
   camera.snap(sim.player.x, sim.player.y);
   const FX_DENSITY = [0.3, 0.65, 1];
   let minFrameMs = 0;
+  // Otomatik kalite (S45): kare süresi tutmazsa çözünürlük → efekt → 30 FPS; düşük pilde 30 FPS
+  const autoQ = new AutoQuality();
+  let qualityNow = { level: 0, res: 1, fx: 1, fps: 60 as 30 | 60 };
+  const applyQuality = () => {
+    const st = save.data.settings;
+    qualityNow = resolveQuality(st.quality, autoQ.level, st.fps, FX_DENSITY[st.effects], window.devicePixelRatio || 1);
+    if (Math.abs(app.renderer.resolution - qualityNow.res) > 0.01) app.renderer.resize(app.screen.width, app.screen.height, qualityNow.res);
+    view.fxDensity = qualityNow.fx;
+    // 30 FPS: ~33 ms'den sık çizme; 60: yüksek tazeleme hızlı ekranda (90/120 Hz) 60'ın üstünde çizme (ısınma)
+    minFrameMs = qualityNow.fps === 30 ? 30 : 12;
+  };
+  try { // Pil durumu (yalnız destekleyen tarayıcılarda)
+    const nav = navigator as Navigator & { getBattery?: () => Promise<{ level: number; charging: boolean; addEventListener(t: string, f: () => void): void }> };
+    void nav.getBattery?.().then((b) => {
+      const upd = () => { autoQ.setFloor(lowBattery(b) ? SAVER_LEVEL : 0); applyQuality(); };
+      b.addEventListener('levelchange', upd); b.addEventListener('chargingchange', upd); upd();
+    }).catch(() => {});
+  } catch { /* destek yok */ }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) autoQ.hold(performance.now()); });
   applySettings = () => {
     save.data.settings = sanitizeSettings(save.data.settings);
     const st = save.data.settings;
@@ -320,7 +340,7 @@ async function boot() {
     music.setVolume(st.music);
     rings.showHint = st.ringHint;
     sim.setSimpleRing(st.simpleRing);
-    view.fxDensity = FX_DENSITY[st.effects];
+    applyQuality();
     // Erişilebilirlik (S17)
     sim.elemColors = st.colorBlind ? sim.cfg.content.ring.elements.map((e) => e.cbColor) : null;
     view.colorBlind = rings.shapes = st.colorBlind;
@@ -331,7 +351,6 @@ async function boot() {
     leftHand = st.leftHand;
     document.body.classList.toggle('lefthand', leftHand);
     layout();
-    minFrameMs = st.fps === 30 ? 30 : 0; // 30 FPS: ~33 ms'den sık çizme
     applyJoystick();
   };
   const applyJoystick = () => {
@@ -463,6 +482,7 @@ async function boot() {
     render(alpha) {
       const nowMs = performance.now();
       if (minFrameMs && nowMs - lastRenderMs < minFrameMs) return;
+      const frameGap = nowMs - lastRenderMs;
       lastRenderMs = nowMs;
       const { width: w, height: h } = app.screen;
       const pl = sim.player;
@@ -571,7 +591,7 @@ async function boot() {
         const p = sim.p;
         const fs = perf.frameStats();
         fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms\n` +
-          `%95 ${fs.p95.toFixed(0)} ms · takılma ${fs.hitches} · ${perf.top(2)}\n` +
+          `%95 ${fs.p95.toFixed(0)} ms · takılma ${fs.hitches} · kalite ${qualityNow.level} (${qualityNow.res}x) · ${perf.top(1)}\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
           (sim.cfg.waves ? `dalga ${Math.floor(sim.wave.t / 60)}:${String(Math.floor(sim.wave.t % 60)).padStart(2, '0')} · evre ${sim.wave.phase + 1} · hedef ${Math.round(sim.wave.targetNow())} · elite ${sim.wave.elites}\n` : '') +
           (sim.cfg.mortal ? `can ${Math.ceil(sim.hp)}/${sim.hpMax}${sim.ended ? ` · ${sim.ended === 'won' ? 'KAZANDI' : 'ÖLDÜ'}` : ''}\n` : '') +
@@ -584,6 +604,10 @@ async function boot() {
       perf.lap('yazı');
       app.render(); perf.lap('gpu');
       drawMs = drawMs * 0.95 + (performance.now() - r0) * 0.05;
+      // S45: oyun akarken kare süresini otomatik kaliteye ver; menü/duraklatma/kart seçiminde ölçme
+      if (save.data.settings.quality === 'auto' && !runUi.blocking && !menu.isOpen && !sim.offer && !sim.ended) {
+        if (autoQ.feed(nowMs, frameGap, performance.now() - r0 + simMs)) applyQuality();
+      } else autoQ.hold(nowMs, 1500);
     },
   });
   requestAnimationFrame(() => void veil(false)); // ilk kare çizildikten sonra açıl

@@ -36,6 +36,8 @@ export interface SaveData {
     ghost: boolean;
     /** Hasar sayıları (S43): 0 kapalı, 1 az (kritik/boss/halka), 2 hepsi. */
     dmgNumbers: 0 | 1 | 2;
+    /** Görüntü kalitesi (S45): otomatik (kare hızına göre düşer/yükselir), yüksek, düşük. */
+    quality: 'auto' | 'high' | 'low';
   };
   stats: { runs: number; kills: number; bestTime: number; wins: number };
   /** Kaydedilmiş yarım run (game/snapshot.ts RunSnapshot) ya da null. Eski kayıtta yoksa null. */
@@ -58,7 +60,7 @@ export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
     meta: { souls: 0, unlocked: [], tree: [], elem: '', soulsEarned: 0, sealMax: 0, seen: [], ach: [] },
-    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0, ghost: true, dmgNumbers: 1 },
+    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0, ghost: true, dmgNumbers: 1, quality: 'auto' },
     stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
     run: null,
     tutorialDone: false,
@@ -138,6 +140,7 @@ export function sanitizeSettings(s: SaveData['settings']): SaveData['settings'] 
     colorBlind: bool(s.colorBlind, def.colorBlind), leftHand: bool(s.leftHand, def.leftHand),
     textSize: s.textSize === 1 || s.textSize === 2 ? s.textSize : 0,
     ghost: bool(s.ghost, def.ghost),
+    quality: s.quality === 'high' || s.quality === 'low' ? s.quality : 'auto',
     dmgNumbers: s.dmgNumbers === 0 || s.dmgNumbers === 1 || s.dmgNumbers === 2 ? s.dmgNumbers : def.dmgNumbers,
   };
 }

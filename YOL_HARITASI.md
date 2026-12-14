@@ -222,7 +222,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Sahnede en fazla 400 düşman, 600 mermi, 1500 partikül (havuz sınırları 512/768/1500; S44: 500 düşman + saniyede 600 mermi yük testinde ölçüldü)
 - [x] Sprite batching, draw call ölçümü (S44: oyunda kare başına 8–14 draw call; düşman/mermi/partikül/ortam tek ParticleContainer çağrısı)
 - [x] Oyun sırasında sıfır bellek ayırma (S44: oyun kodu ayırmayı neredeyse sıfıra indirdi; kalan ~30 KB/sn Pixi içi, birkaç dakikada bir küçük GC)
-- [ ] Isınma ve pil: 30 FPS modu, otomatik kalite düşürme
+- [x] Isınma ve pil: 30 FPS modu, otomatik kalite düşürme (S45: `core/quality.ts`; çözünürlük → efekt → 30 FPS basamakları, düşük pilde 30 FPS, 90/120 Hz ekranda 60 üstü çizim yok)
 - [ ] Hızlı yükleme, küçük dosya boyutu
 - [x] Telefonda FPS ölçüm göstergesi (S44: `?debug=1` yazısında FPS, %95 kare süresi, takılma sayısı ve en pahalı iki aşama)
 
