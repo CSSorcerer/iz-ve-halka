@@ -22,7 +22,7 @@ export const WEAPONS: readonly WeaponDef[] = [
   // S19
   { id: 'yorunge', name: 'Yörünge Bıçakları', behavior: 'orbit', dmgType: 'physical', rate: 4.5, speed: 3.6, life: 4, dmg: 5, radius: 10, maxLevel: 5,
     range: 84, count: 3, countEvery: 2, critChance: 0.08, critMult: 2, dmgPerLevel: 0.2 },
-  { id: 'hilal', name: 'Gölge Hilali', behavior: 'boomerang', dmgType: 'void', rate: 2.6, speed: 700, life: 2.6, dmg: 3, radius: 11, maxLevel: 5,
+  { id: 'hilal', name: 'Gölge Hilali', behavior: 'boomerang', dmgType: 'void', rate: 2.6, speed: 700, life: 2.6, dmg: 2.7, radius: 11, maxLevel: 5,
     range: 360, count: 1, countEvery: 3, status: { kind: 'weaken', chance: 0.5, dur: 2, power: 0.2 }, dmgPerLevel: 0.25 },
   { id: 'isin', name: 'Güneş Mızrağı', behavior: 'beam', dmgType: 'fire', rate: 2.6, speed: 0, life: 0.25, dmg: 7, radius: 12, maxLevel: 5,
     range: 520, critChance: 0.1, critMult: 2, status: { kind: 'burn', chance: 1, dur: 2, power: 2 }, dmgPerLevel: 0.25 },
@@ -30,7 +30,7 @@ export const WEAPONS: readonly WeaponDef[] = [
     range: 480, aoe: 85, count: 2, countEvery: 2, status: { kind: 'stun', chance: 1, dur: 0.6, power: 1 }, dmgPerLevel: 0.25 },
   { id: 'sacma', name: 'Buz Saçması', behavior: 'aim', dmgType: 'ice', rate: 1.8, speed: 520, life: 0.42, dmg: 3, radius: 6, maxLevel: 5,
     range: 260, count: 5, spread: 0.9, countEvery: 2, status: { kind: 'freeze', chance: 0.5, dur: 1.2, power: 0.5 }, dmgPerLevel: 0.25 },
-  { id: 'mayin', name: 'Yıldırım Mayını', behavior: 'mine', dmgType: 'lightning', rate: 1.4, speed: 0, life: 9, dmg: 8, radius: 34, maxLevel: 5,
+  { id: 'mayin', name: 'Yıldırım Mayını', behavior: 'mine', dmgType: 'lightning', rate: 1.6, speed: 0, life: 9, dmg: 8, radius: 34, maxLevel: 5,
     aoe: 90, count: 4, countEvery: 2, status: { kind: 'stun', chance: 1, dur: 0.9, power: 1 }, dmgPerLevel: 0.25 },
   { id: 'sis', name: 'Sis Halesi', behavior: 'aura', dmgType: 'void', rate: 0.5, speed: 0, life: 0.5, dmg: 1.2, radius: 85, maxLevel: 5,
     status: { kind: 'weaken', chance: 1, dur: 1, power: 0.15 }, dmgPerLevel: 0.3 },
