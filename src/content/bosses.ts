@@ -61,7 +61,7 @@ export const BOSSES: readonly BossDef[] = [
     ],
   },
   {
-    id: 'silgi_kralice', name: 'Silgi Kraliçe', color: 0xf4f4ff, radius: 46, hp: 700, speed: 44, xp: 150,
+    id: 'silgi_kralice', name: 'Silgi Kraliçe', color: 0xf4f4ff, radius: 46, hp: 650, speed: 44, xp: 150,
     at: 540, warnLead: 6, final: true, mapOnly: true, ringMult: 2.5, otherMult: 0.4, crowd: 0.15, crowdFor: 120, scatter: 1, shieldDur: 1.8,
     phases: [
       {

@@ -48,9 +48,9 @@ export const CHARACTERS: readonly CharacterDef[] = [
   {
     id: 'ciftgolge', name: 'Çift Gölge', title: 'İki iz', color: 0x9d7bff, startWeapon: 'hilal', startElem: 'bosluk',
     desc: 'Yanında aynadaki gibi yürüyen bir gölge var. Ayrılıp yeniden buluşunca iki iz tek halka olur.',
-    passive: { name: 'Ayna', desc: 'Gölgeden uzaklaş ve geri dön: iki iz birleşip halka kapanır. İz −%25, halka −%30; gölge halkası en sık 8 sn\'de bir.' },
+    passive: { name: 'Ayna', desc: 'Gölgeden uzaklaş ve geri dön: iki iz birleşip halka kapanır. İz −%25, halka −%30; gölge halkası en sık 10 sn\'de bir.' },
     mul: { trail: 0.75, ring: 0.7 },
-    shadow: { meetR: 20, drift: 0.12, split: 90, cd: 8 },
+    shadow: { meetR: 20, drift: 0.12, split: 90, cd: 10 },
     unlock: { stat: 'bestTime', value: 480, text: 'Bir run\'da 8. dakikaya ulaş.' },
   },
 ];
