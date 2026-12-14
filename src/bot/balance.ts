@@ -145,6 +145,7 @@ function orbitDir(sim: Sim, st: BotState, t: number, g: [number, number]): [numb
 
 const DIRS = 16;
 const nearBuf = new Int32Array(512);
+const tmpP = { x: 0, y: 0 };
 
 /**
  * İstenen yöne en yakın güvenli yön: 16 yön + istenen yön denenir; her biri için kısa ileriye bakışta (oyuncunun
@@ -159,8 +160,8 @@ function steer(sim: Sim, want: [number, number], look: readonly number[], margin
     const dx = c.x[i] - pl.x, dy = c.y[i] - pl.y;
     if (dx * dx + dy * dy < (R + c.r[i]) * (R + c.r[i])) nearBuf[m++] = i;
   }
-  const sh = sim.p.shots, sc = sh.c;
-  if (m === 0 && sh.count === 0) return want;
+  const sh = sim.p.shots, sc = sh.c, ter = sim.terrain;
+  if (m === 0 && sh.count === 0 && !ter.any) return want;
   let bx = want[0], by = want[1], best = -Infinity;
   for (let k = 0; k <= DIRS; k++) {
     const ux = k === DIRS ? want[0] : Math.cos((k / DIRS) * Math.PI * 2), uy = k === DIRS ? want[1] : Math.sin((k / DIRS) * Math.PI * 2);
@@ -178,6 +179,8 @@ function steer(sim: Sim, want: [number, number], look: readonly number[], margin
         const L = c.r[j] + PLAYER_HURT_R + margin, dd = Math.hypot(qx - fx, qy - fy);
         if (dd < L) danger += (L - dd) / L / tau;
       }
+      // Sütunlar (S27): çarpacağı yönü cezalandır
+      if (ter.any && ter.pushOut(qx, qy, PLAYER_HURT_R + 10, tmpP)) danger += 0.6 / tau;
       // Düşman mermileri (S22): düz uçuş varsayımı
       for (let q = 0; q < sh.count; q++) {
         const fx = sc.x[q] + sc.vx[q] * tau, fy = sc.y[q] + sc.vy[q] * tau;

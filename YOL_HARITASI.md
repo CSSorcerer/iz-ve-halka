@@ -162,8 +162,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] Her boss: saldırı uyarısı, 2–3 faz, özel müzik (uyarı + faz sistemi S12'de hazır; müzik S42)
 
 ### Haritalar (4 adet, arazi mekaniğe etki eder)
-- [ ] **Gece Bozkırı**: açık alan, öğretici harita
-- [ ] **Sütunlar Tapınağı**: etrafında dönmesi kolay sütunlar
+- [x] **Gece Bozkırı**: açık alan, öğretici harita (S27)
+- [x] **Sütunlar Tapınağı**: etrafında dönmesi kolay sütunlar (S27)
 - [ ] **Lav Ovası**: lavda iz iki kat uzar ama hasar alırsın
 - [ ] **Buz Gölü**: kaygan zemin, kayarken büyük halkalar
 - [ ] Her harita: zemin, dekor, ortam sesi, renk paleti

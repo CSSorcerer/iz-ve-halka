@@ -5,13 +5,14 @@
 import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
-import { CONTENT, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef, type CharacterDef } from '../content';
+import { CONTENT, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef, type CharacterDef, type MapDef } from '../content';
 import { WaveDirector } from './waves';
 import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
 import { FusionSystem } from './fusion';
 import { EnemyAi } from './enemyAi';
 import { CharMech } from './charMech';
+import { Terrain } from './terrain';
 
 export const PLAYER_SPEED = 260; // birim/sn
 
@@ -94,6 +95,8 @@ export interface RingEvent {
   /** Alan eşdeğeri yarıçap (√(alan/π)) ve birleşime katıldı mı (S18). */
   r: number;
   fused: boolean;
+  /** İçine aldığı sütun sayısı (en çok 2, S27). */
+  pillars: number;
 }
 
 export interface SimConfig {
@@ -112,6 +115,8 @@ export interface SimConfig {
   weapons?: readonly string[];
   /** Karakter (CharacterDef.id, S25). Bilinmeyen id → ilk karakter. */
   character: string;
+  /** Harita (MapDef.id, S27). Bilinmeyen id → ilk harita. */
+  map: string;
   /** Dalga yöneticisi: açıkken düşmanlar `content.waves`'e göre çağrılır (`enemies` hedefi yok sayılır). */
   waves: boolean;
   /** Seviye atlama kartları: açıkken seçim bekleyen kart varsa `step` durur (arayüz `pickCard` çağırır). Kapalıyken `pendingLevelUps` birikir. */
@@ -120,7 +125,7 @@ export interface SimConfig {
   mortal: boolean;
 }
 
-export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, character: 'gezgin', waves: false, cards: false, mortal: false };
+export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, character: 'gezgin', map: 'gece-bozkiri', waves: false, cards: false, mortal: false };
 
 export class Sim {
   readonly cfg: SimConfig;
@@ -165,6 +170,14 @@ export class Sim {
   readonly wave: WaveDirector;
   /** Element birleşimleri (S18). */
   readonly fusion: FusionSystem;
+  /** Harita ve arazisi (S27). */
+  readonly map: MapDef;
+  readonly terrain: Terrain;
+  /** Sütunlu halka sayısı (istatistik). */
+  pillarRings = 0;
+  private readonly pilX = new Float32Array(32);
+  private readonly pilY = new Float32Array(32);
+  private readonly pilR = new Float32Array(32);
   /** Seçili karakter (S25). */
   readonly char: CharacterDef;
   /** Karaktere özgü halka mekanikleri (S26: Mühürcü mühürleri, Çift Gölge). */
@@ -273,6 +286,8 @@ export class Sim {
     this.fx = this.rng.fork('fx');
     this.cardRng = this.rng.fork('cards');
     this.p = createPools();
+    this.map = this.cfg.content.maps.find((m) => m.id === this.cfg.map) ?? this.cfg.content.maps[0];
+    this.terrain = new Terrain(this.map.terrain, this.cfg.seed);
     this.wave = new WaveDirector(this);
     this.boss = new BossDirector(this);
     this.fusion = new FusionSystem(this);
@@ -316,7 +331,7 @@ export class Sim {
     this.mech = new CharMech(this);
     for (let k = 0; k < ECHO_SLOTS; k++) this.echoes.push({ due: -1, fired: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), elem: 0, dmg: 0, color: 0 });
     for (let k = 0; k < RING_FX_SLOTS; k++) {
-      this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind, elem: 0, color: 0, combo: 0, comboMult: 1, r: 0, fused: false });
+      this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind, elem: 0, color: 0, combo: 0, comboMult: 1, r: 0, fused: false, pillars: 0 });
     }
   }
 
@@ -680,6 +695,7 @@ export class Sim {
     pl.vx += (ix * sp - pl.vx) * k;
     pl.vy += (iy * sp - pl.vy) * k;
     pl.x += pl.vx * dt; pl.y += pl.vy * dt;
+    if (this.terrain.any && this.terrain.pushOut(pl.x, pl.y, PLAYER_R * 0.75, this.tmp)) { pl.x = this.tmp.x; pl.y = this.tmp.y; }
   }
 
   /** Görüş dışındaki halkada (oyuncu yönüne ağırlıklı) konum seçer. */
@@ -831,7 +847,15 @@ export class Sim {
     this.comboT = r.comboWindow + this.mods.comboWindow;
     if (this.combo > this.bestCombo) this.bestCombo = this.combo;
     const cm = this.comboMultFor(this.combo);
-    const dmg = this.ringBase() * (1 + (r.perEnemyBonus + this.mods.perEnemy) * caught) * el.dmgMult * cm;
+    let pil = 0;
+    if (this.terrain.pillars) { // Sütunlar Tapınağı: sütunu içine alan halka daha sert vurur
+      const q = this.terrain.pillarsInRect(x0, y0, x1, y1, this.pilX, this.pilY, this.pilR);
+      for (let k = 0; k < q; k++) if (pointInPoly(this.pilX[k], this.pilY[k], xs, ys, n)) pil++;
+      if (pil > 0) this.pillarRings++;
+    }
+    ev.pillars = Math.min(2, pil);
+    const pm = 1 + (this.terrain.pillars?.ringBonus ?? 0) * ev.pillars;
+    const dmg = this.ringBase() * (1 + (r.perEnemyBonus + this.mods.perEnemy) * caught) * el.dmgMult * cm * pm;
     const ecx = ev.cx, ecy = ev.cy, bolts = el.bolts ?? 0, ecol = this.elemColor(ei);
     let kills = 0, boltN = 0;
     for (let k = 0; k < caught; k++) {
@@ -1009,6 +1033,7 @@ export class Sim {
       const sl = Math.hypot(sx, sy), maxPush = 6;
       const f = sl > maxPush / 0.4 ? maxPush / sl : 0.4;
       c.x[i] += vx * dt + sx * f; c.y[i] += vy * dt + sy * f;
+      if (this.terrain.any && this.terrain.pushOut(c.x[i], c.y[i], c.r[i], this.tmp)) { c.x[i] = this.tmp.x; c.y[i] = this.tmp.y; }
       // Oyuncunun içine girme
       dx = c.x[i] - pl.x; dy = c.y[i] - pl.y;
       const pd = Math.hypot(dx, dy), minD = c.r[i] + PLAYER_HURT_R;

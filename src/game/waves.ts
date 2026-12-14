@@ -37,10 +37,11 @@ export class WaveDirector {
     this.fGuard = Int32Array.from(ct.waves.formations, (f) => ids.indexOf(f.guard ?? f.enemy));
     const mc = ct.waves.elite.maxChests;
     this.chestX = new Float32Array(mc); this.chestY = new Float32Array(mc); this.chestMag = new Uint8Array(mc);
-    this.mixes = ct.waves.phases.map((ph) => {
+    const extra = sim.map.extraMix ?? {};
+    this.mixes = ct.waves.phases.map((ph, pk) => {
       const w = new Float64Array(ids.length);
       let sum = 0;
-      ids.forEach((id, k) => { w[k] = ph.mix[id] ?? 0; sum += w[k]; });
+      ids.forEach((id, k) => { w[k] = (ph.mix[id] ?? 0) + (pk > 0 ? extra[id] ?? 0 : 0); sum += w[k]; }); // harita karışımı (S27)
       if (sum > 0) for (let k = 0; k < w.length; k++) w[k] /= sum;
       return w;
     });

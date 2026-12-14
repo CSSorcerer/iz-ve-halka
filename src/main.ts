@@ -6,6 +6,7 @@ import { RingView } from './game/ringView';
 import { BossView } from './game/bossView';
 import { FusionView } from './game/fusionView';
 import { CharView } from './game/charView';
+import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
@@ -19,7 +20,7 @@ import { sanitizeSettings, TEXT_SCALES } from './core/save';
 import { shapeMark } from './game/shapes';
 import { takeSnapshot, restoreSnapshot } from './game/snapshot';
 import { validateContent, CONTENT } from './content';
-import { selectedCharacter, recordUnlocks } from './game/unlocks';
+import { selectedCharacter, recordUnlocks, selectedMap, recordMapUnlocks } from './game/unlocks';
 import { t } from './content/strings';
 import { Tutorial } from './game/tutorial';
 import { TutorialUi } from './ui/tutorial';
@@ -96,7 +97,8 @@ async function boot() {
   }
   const charParam = new URLSearchParams(location.search).get('char');
   const simCfg = { ...simConfigFromUrl(), simpleRing: save.data.settings.simpleRing, cards: new URLSearchParams(location.search).get('cards') !== '0',
-    character: charParam ?? selectedCharacter(CONTENT.characters, save.data).id };
+    character: charParam ?? selectedCharacter(CONTENT.characters, save.data).id,
+    map: new URLSearchParams(location.search).get('map') ?? selectedMap(CONTENT.maps, save.data).id };
   // Koşu arayüzü (duraklatma, kayıtlı run sorusu, run sonu)
   const restart = () => {
     save.data.run = null; save.save();
@@ -119,13 +121,17 @@ async function boot() {
   const sim = resumed ?? new Sim(simCfg);
   simRef = sim;
   playerCore.circle(0, 0, 6).fill(sim.char.color); // karakter rengi (S25)
+  // Harita zemini (S27): arka plan ve ızgara rengi
+  app.renderer.background.color = sim.map.background;
+  grid.texture = app.renderer.generateTexture({ target: new Graphics().rect(0, 0, 64, 64).fill({ color: sim.map.background, alpha: 0.001 }).circle(32, 32, 2).fill(sim.map.grid), resolution: 2 });
   const view = new SimView(app.renderer);
   const rings = new RingView();
   rings.showHint = save.data.settings.ringHint;
   const bossView = new BossView();
   const fusionView = new FusionView();
   const charView = new CharView();
-  world.addChild(grid, origin, charView.g, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
+  const terrainView = new TerrainView();
+  world.addChild(grid, origin, terrainView.g, charView.g, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
   const xpBar = new Graphics();
@@ -293,6 +299,7 @@ async function boot() {
     const gx = Math.floor((cx - gw / 2) / 64) * 64, gy = Math.floor((cy - gh / 2) / 64) * 64;
     grid.position.set(gx, gy);
     grid.width = gw + 64; grid.height = gh + 64;
+    terrainView.sync(sim.terrain, gx, gy, gx + gw + 64, gy + gh + 64);
   };
 
   // Kayıt: sekme gizlenince/kapanınca yaz (telefonda en güvenilir an)
@@ -317,9 +324,10 @@ async function boot() {
     st.runs++; if (sim.ended === 'won') st.wins++;
     st.bestTime = Math.max(st.bestTime, sim.time);
     const fresh = recordUnlocks(CONTENT.characters, save.data);
+    const freshMaps = recordMapUnlocks(CONTENT.maps, save.data);
     save.data.run = null; save.save();
     if (save.data.settings.vibration) try { navigator.vibrate?.(sim.ended === 'won' ? [40, 40, 40, 40, 120] : [200]); } catch { /* destek yok */ }
-    const notes = fresh.map((ch) => t('chars.newUnlock', { name: ch.name }));
+    const notes = [...fresh.map((ch) => t('chars.newUnlock', { name: ch.name })), ...freshMaps.map((m) => t('maps.newUnlock', { name: m.name }))];
     setTimeout(() => runUi.showEnd(sim, restart, notes), sim.ended === 'dead' ? 900 : 1400);
   };
 

@@ -5,7 +5,7 @@
 import { t, type StringKey } from '../content/strings';
 import type { SaveData } from '../core/save';
 import { CONTENT } from '../content';
-import { isCharacterUnlocked, selectedCharacter, unlockProgress } from '../game/unlocks';
+import { isCharacterUnlocked, selectedCharacter, unlockProgress, isMapUnlocked, selectedMap, progressOf } from '../game/unlocks';
 
 const CSS = `
 .mn{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
@@ -54,6 +54,7 @@ export class MenuUi {
   private readonly main: HTMLDivElement;
   private readonly settings: HTMLDivElement;
   private readonly chars: HTMLDivElement;
+  private readonly maps: HTMLDivElement;
   private charLine!: HTMLDivElement;
   private readonly setBody: HTMLDivElement;
   private back: () => void = () => {};
@@ -73,6 +74,7 @@ export class MenuUi {
     this.main = panel();
     this.settings = panel();
     this.chars = panel();
+    this.maps = panel();
     this.setBody = document.createElement('div');
     this.buildMain();
     this.buildSettings();
@@ -96,6 +98,7 @@ export class MenuUi {
     this.charLine.className = 'sub';
     bs.appendChild(this.charLine);
     this.btn(bs, 'menu.characters', () => this.openChars());
+    this.btn(bs, 'menu.maps', () => this.openMaps());
     for (const k of ['menu.souls', 'menu.codex'] as const) {
       const b = this.btn(bs, k, () => {});
       b.disabled = true;
@@ -121,13 +124,54 @@ export class MenuUi {
   openMain() {
     const d = this.data();
     this.statLine.textContent = t('menu.stats', { runs: d.stats.runs, wins: d.stats.wins, best: fmtTime(d.stats.bestTime) });
-    this.charLine.textContent = t('menu.charLine', { name: selectedCharacter(CONTENT.characters, d).name });
+    this.charLine.textContent = t('menu.charLine', { name: selectedCharacter(CONTENT.characters, d).name, map: selectedMap(CONTENT.maps, d).name });
     this.settings.classList.remove('open');
     this.chars.classList.remove('open');
+    this.maps.classList.remove('open');
     this.main.classList.add('open');
   }
 
-  get isOpen() { return [this.main, this.settings, this.chars].some((p) => p.classList.contains('open')); }
+  get isOpen() { return [this.main, this.settings, this.chars, this.maps].some((p) => p.classList.contains('open')); }
+
+  /** Harita seçimi (S27). */
+  openMaps() {
+    this.main.classList.remove('open');
+    this.renderMaps();
+    this.maps.classList.add('open');
+  }
+
+  private renderMaps() {
+    const d = this.data(), p = this.maps, sel = selectedMap(CONTENT.maps, d);
+    p.innerHTML = `<h2>${t('maps.title')}</h2>`;
+    const list = document.createElement('div');
+    list.className = 'chars';
+    for (const m of CONTENT.maps) {
+      const open = isMapUnlocked(m, d), b = document.createElement('button');
+      b.className = `ch${m.id === sel.id ? ' sel' : ''}${open ? '' : ' lock'}`;
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.style.background = `#${m.background.toString(16).padStart(6, '0')}`;
+      dot.style.borderColor = `#${m.grid.toString(16).padStart(6, '0')}`;
+      const txt = document.createElement('div');
+      const line = (cls: string, text: string) => { const e = document.createElement('div'); if (cls) e.className = cls; e.textContent = text; return e; };
+      const head = document.createElement('div');
+      const nm = document.createElement('b'); nm.textContent = m.name;
+      const tt = document.createElement('span'); tt.className = 'tt'; tt.textContent = m.id === sel.id ? t('chars.selected') : '';
+      head.append(nm, tt);
+      const names = (m.enemies ?? []).map((id) => CONTENT.enemies.find((e) => e.id === id)?.name ?? id).join(', ');
+      const [have, need] = progressOf(m, d);
+      txt.append(head, line('', m.desc), line('ps', t('maps.special', { list: names })));
+      if (!open) txt.append(line('sw', t('chars.locked', { text: m.unlock!.text, have, need })));
+      b.append(dot, txt);
+      b.addEventListener('click', () => { if (!open) return; d.map = m.id; this.hooks.onSettingsChanged(); this.renderMaps(); });
+      list.appendChild(b);
+    }
+    p.appendChild(list);
+    const bs = document.createElement('div');
+    bs.className = 'btns';
+    this.btn(bs, 'menu.back', () => this.openMain(), 'main');
+    p.appendChild(bs);
+  }
 
   /** Karakter seçimi (S25): açık karaktere dokununca seçilir ve kaydedilir; kilitliler koşulunu gösterir. */
   openChars() {

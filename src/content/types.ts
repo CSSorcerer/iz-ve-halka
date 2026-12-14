@@ -144,12 +144,32 @@ export interface AbilityDef {
   effect?: { stat: ModKey; add?: number; mul?: number };
 }
 
+/** Açılma koşulu (karakter ve harita): kayıt istatistiği (`stats`) en az `value`. */
+export interface UnlockDef { stat: 'runs' | 'kills' | 'bestTime' | 'wins'; value: number; text: string }
+
 export interface MapDef {
   id: string;
   name: string;
+  /** Seçim ekranında kısa açıklama. */
+  desc: string;
   background: number;
+  /** Zemin ızgara noktası rengi. */
+  grid: number;
   /** Haritanın özel düşmanları (3–4, EnemyDef.id; kodeks ve dalga karışımı için). */
   enemies?: readonly string[];
+  /** Dalga karışımına eklenen ağırlıklar (ilk evre hariç her evreye; EnemyDef.id → ağırlık). */
+  extraMix?: Readonly<Record<string, number>>;
+  terrain?: TerrainDef;
+  unlock?: UnlockDef;
+}
+
+/**
+ * Arazi (S27): sonsuz dünyada hücre başına deterministik yerleşim.
+ * pillars: `cell` boyutlu her hücrede `chance` olasılıkla bir sütun (yarıçap rMin–rMax); oyuncu, düşman ve düşman
+ * mermisi geçemez; başlangıçta `clear` yarıçapı boş. İçinde sütun olan halka `ringBonus` × sütun (en çok 2) fazla vurur.
+ */
+export interface TerrainDef {
+  pillars?: { cell: number; chance: number; rMin: number; rMax: number; clear: number; ringBonus: number; color: number };
 }
 
 /** Halka elementi: içerideki düşmanlara hasar tipi + durum etkileri uygular. */
@@ -468,7 +488,7 @@ export interface CharacterDef {
   /** Çift Gölge (S26): ayna gölge; ayrılıp `meetR` içinde buluşunca iki iz halka olur. Ayna ekseni oyuncuya `drift`/sn ile kayar. */
   shadow?: { meetR: number; drift: number };
   /** Açılma koşulu: kayıt istatistiği (`stats`) en az `value`. Yoksa baştan açık. */
-  unlock?: { stat: 'runs' | 'kills' | 'bestTime' | 'wins'; value: number; text: string };
+  unlock?: UnlockDef;
 }
 
 /** Kodeks kayıt türleri (S24). */

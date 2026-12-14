@@ -13,7 +13,7 @@ describe('S23 harita düşmanları ve elitler', () => {
   it('16 adlı düşman (Parça hariç), her harita 3–4 özel düşman, içerik geçerli', () => {
     expect(validateContent()).toEqual([]);
     expect(CONTENT.enemies.filter((e) => e.id !== 'parca').length).toBe(16);
-    const pools = [CONTENT.maps[0].enemies!, ...Object.values(PLANNED_MAP_ENEMIES)];
+    const pools = [...CONTENT.maps.map((m) => m.enemies!), ...Object.values(PLANNED_MAP_ENEMIES)];
     expect(pools.length).toBe(4);
     const ids = new Set(CONTENT.enemies.map((e) => e.id));
     for (const p of pools) {

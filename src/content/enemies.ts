@@ -29,7 +29,7 @@ export const ENEMIES: readonly EnemyDef[] = [
   { id: 'kurt', name: 'Gölge Kurt', color: 0x7a86ff, radius: 10, hp: 5, speedMin: 140, speedMax: 160, weight: 0, xp: 2, touch: 3, resist: { void: 0.3 },
     ai: { flank: 0.9 }, desc: 'Sürüyle yandan dolanır, seni kuşatmaya çalışır.' },
   { id: 'bekci', name: 'Taş Bekçi', color: 0xb8a98c, radius: 15, hp: 30, speedMin: 45, speedMax: 55, weight: 0, xp: 5, touch: 6, armor: 3, resist: { physical: 0.3 },
-    ai: { dormant: { wake: 230, sleepMult: 0.25, wakeMult: 2.6 } }, desc: 'Heykel gibi bekler; yaklaşırsan uyanıp üstüne atılır.' },
+    ai: { dormant: { wake: 230, sleepMult: 0.25, wakeMult: 2.2 } }, desc: 'Heykel gibi bekler; yaklaşırsan uyanıp üstüne atılır.' },
   { id: 'magma', name: 'Magma Böceği', color: 0xff5a1f, radius: 10, hp: 6, speedMin: 85, speedMax: 105, weight: 0, xp: 2, touch: 3, resist: { fire: 0.6, ice: -0.3 },
     ai: { blast: { r: 60, dmg: 7, delay: 0.8 } }, desc: 'Ölünce kısa bir uyarıdan sonra patlar; yakınından uzaklaş.' },
   { id: 'kayici', name: 'Buz Kayıcı', color: 0xa8f0ff, radius: 11, hp: 7, speedMin: 165, speedMax: 185, weight: 0, xp: 2, touch: 4, resist: { ice: 0.6, fire: -0.3 },

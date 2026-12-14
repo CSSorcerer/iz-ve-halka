@@ -15,6 +15,8 @@ export interface RunSnapshot {
   seed: number | string;
   /** S25 karakter; eski kayıtta yok (Gezgin). */
   character?: string;
+  /** S27 harita; eski kayıtta yok (Gece Bozkırı). */
+  map?: string;
   /** S23 bekleyen sandık kartları. */
   chests?: number;
   rng: RngState;
@@ -45,7 +47,7 @@ export function takeSnapshot(sim: Sim): RunSnapshot {
   return {
     v: RUN_SNAP_VERSION,
     seed: sim.cfg.seed,
-    character: sim.char.id, chests: sim.chestCards,
+    character: sim.char.id, map: sim.map.id, chests: sim.chestCards,
     rng: sim.rng.getState(),
     tick: sim.tick,
     x: sim.player.x, y: sim.player.y,
@@ -74,7 +76,8 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
   try {
     const s = raw as RunSnapshot;
     if (!s || typeof s !== 'object' || s.v !== RUN_SNAP_VERSION || !Array.isArray(s.rng) || s.rng.length !== 4) return null;
-    const sim = new Sim({ ...cfg, seed: s.seed, weapons: [], character: typeof s.character === 'string' ? s.character : 'gezgin' });
+    const sim = new Sim({ ...cfg, seed: s.seed, weapons: [], character: typeof s.character === 'string' ? s.character : 'gezgin',
+      map: typeof s.map === 'string' ? s.map : 'gece-bozkiri' });
     const ct = sim.cfg.content;
     sim.rng.setState(s.rng);
     sim.tick = Math.max(0, num(s.tick));

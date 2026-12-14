@@ -251,6 +251,7 @@ export class EnemyAi {
         c.vx[i] = Math.cos(a) * sp; c.vy[i] = Math.sin(a) * sp;
       }
       c.x[i] += c.vx[i] * dt; c.y[i] += c.vy[i] * dt;
+      if (sim.terrain.any && sim.terrain.blocked(c.x[i], c.y[i])) { sim.burst(c.x[i], c.y[i], 4, 0xcfc6b0, 120, 0.3); s.kill(i); continue; } // sütuna çarptı
       const dx = c.x[i] - pl.x, dy = c.y[i] - pl.y, rr = c.r[i] + PLAYER_HURT_R;
       if (dx * dx + dy * dy < rr * rr) {
         sim.hurtPlayer(c.dmg[i]);

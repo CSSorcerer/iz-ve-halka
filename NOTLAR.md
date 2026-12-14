@@ -306,3 +306,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S26: "6 karakter oynanabilir")
 - `?char=suratruhu`, `?char=muhurcu`, `?char=ciftgolge` ile dene. Çift Gölge'nin "ayrıl, geri dön" hissi anlaşılır mı?
 - Sonraki: S27 (Sonnet / medium): Harita 1 ve 2 (Gece Bozkırı, Sütunlar Tapınağı) ve harita seçimi.
+
+## S27 (Harita 1 ve 2, harita seçimi)
+- Yapıldı: `MapDef` genişledi (`desc`, `grid`, `extraMix`, `terrain`, `unlock`; ortak `UnlockDef`). **Gece Bozkırı** (açık alan; Gölge Kurt artık genel dalgadan çıkıp bu haritanın karışımına taşındı) ve **Sütunlar Tapınağı** (300'lük hücrelerde %55 olasılıkla 26–42 yarıçaplı taş sütun, başlangıçta 260 boş; oyuncu, düşman ve düşman mermisi geçemez; **sütunu içine alan halka +%25/sütun** (en çok 2); karışıma Taş Bekçi 0,3 + Kalkanlı 0,1; açılma: 2 run). Yalnız Lav/Buz özel düşman listeleri `PLANNED_MAP_ENEMIES`te kaldı (S28).
+- Kod: `game/terrain.ts` (`Terrain`: hücre karmasıyla deterministik, bellek tutmayan sütunlar; `pushOut`, `blocked`, `pillarsInRect`), `sim.map/terrain/pillarRings`, `RingEvent.pillars`. `game/terrainView.ts` (görünen hücreler değişince yeniden çizer). Zemin rengi ve ızgara haritaya göre. Dalga karışımı `extraMix` ilk evre hariç eklenir.
+- Seçim: menüde "Haritalar" (açıklama, özel düşmanlar, kilit koşulu ve ilerleme); ana menü satırı "Karakter: X · Harita: Y". Kayıt `SaveData.map` (sürüm artmadı), anlık görüntüde `map`. Açılan harita run sonunda kalıcı yazılır ve sonuç ekranında duyurulur. URL `?map=sutunlar-tapinagi`.
+- Bot: sütuna çarpacak yönleri cezalandırıyor. Ölçüm (halkacı, 4 tohum, sn): Tapınak 600/360/565/421, Bozkır 591/436/582/443 — ilk değerlerle Tapınak belirgin zordu → Bekçi uyanınca hız ×2,6 → ×2,2, karışım azaltıldı. `BALANCE=1` geçiyor.
+- Test: 239 test geçiyor (+6 `maps27.test.ts`), build temiz, Playwright'ta harita seçimi ve sütunlar hatasız.
+- Eksik: sütunlu halkada ekranda "SÜTUN" yazısı (S43), ortam sesi (S42), çizimler S39, haritaya özel bosslar S29/S30.
+
+### KULLANICI ONAYI BEKLİYOR (S27: "iki harita ve harita seçimi")
+- Menü → Haritalar. Sütun yoğunluğu ve bonus (`maps.ts` `terrain.pillars`) uygun mu?
+- Sonraki: S28 (Sonnet / high): Lav Ovası ve Buz Gölü (arazi mekanikleri).

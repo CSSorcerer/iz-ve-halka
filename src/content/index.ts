@@ -160,7 +160,16 @@ export function validateContent(c: Content = CONTENT): string[] {
   if (!(m.at > 0 && m.at <= 1 && m.every > 0 && m.perPass >= 1 && m.count >= 2 && m.radius > 0 && m.minDist >= 0 && m.hpKeep > 0 && m.radiusMult >= 1 && m.maxRadius >= 16 && m.maxRadius <= 28 && m.speedMult > 0)) errs.push('elite birleşme: değerler geçersiz (maxRadius 16–28)');
   const el = w.elite;
   if (!(el.hpMult >= 1 && el.radiusMult >= 1 && el.speedMult > 0 && el.xpMult >= 1 && el.chance >= 0 && el.chance <= 1 && el.from >= 0 && el.mergeChest >= 0 && el.mergeChest <= 1 && el.maxChests >= 1 && el.maxChests <= 16 && el.chestR > 0)) errs.push('elit: değerler geçersiz');
-  for (const mp of c.maps) for (const id of mp.enemies ?? []) if (!eIds.has(id)) errs.push(`harita ${mp.id}: bilinmeyen düşman "${id}"`);
+  if (!c.maps.length || c.maps[0].unlock) errs.push('harita: ilki baştan açık olmalı');
+  for (const mp of c.maps) {
+    for (const id of mp.enemies ?? []) if (!eIds.has(id)) errs.push(`harita ${mp.id}: bilinmeyen düşman "${id}"`);
+    if (mp.enemies && !(mp.enemies.length >= 3 && mp.enemies.length <= 4)) errs.push(`harita ${mp.id}: 3–4 özel düşman olmalı`);
+    for (const [id, v] of Object.entries(mp.extraMix ?? {})) if (!eIds.has(id) || !(v! >= 0)) errs.push(`harita ${mp.id}: karışım "${id}" geçersiz`);
+    const p = mp.terrain?.pillars;
+    if (p && !(p.cell >= 120 && p.chance > 0 && p.chance <= 1 && p.rMin > 0 && p.rMax >= p.rMin && 2 * (p.rMax + 8) < p.cell && p.clear >= 0 && p.ringBonus >= 0)) errs.push(`harita ${mp.id}: sütun değerleri geçersiz`);
+    if (mp.unlock && !(mp.unlock.value > 0 && mp.unlock.text)) errs.push(`harita ${mp.id}: açılma koşulu geçersiz`);
+    if (!mp.desc) errs.push(`harita ${mp.id}: açıklama yok`);
+  }
   ids('boss', c.bosses);
   errs.push(...validateCodex(c));
   ids('karakter', c.characters);

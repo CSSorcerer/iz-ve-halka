@@ -34,6 +34,8 @@ export interface SaveData {
   tutorialDone: boolean;
   /** Seçili karakter (S25, CharacterDef.id). Eski kayıtta yoksa Gezgin. */
   character: string;
+  /** Seçili harita (S27, MapDef.id). Eski kayıtta yoksa Gece Bozkırı. */
+  map: string;
 }
 
 export function defaultSave(): SaveData {
@@ -45,6 +47,7 @@ export function defaultSave(): SaveData {
     run: null,
     tutorialDone: false,
     character: 'gezgin',
+    map: 'gece-bozkiri',
   };
 }
 
@@ -80,6 +83,7 @@ export function upgrade(raw: unknown): SaveData | null {
     run: isObj(d.run) ? d.run : null,
     tutorialDone: d.tutorialDone === true,
     character: typeof d.character === 'string' && d.character ? d.character : def.character,
+    map: typeof d.map === 'string' && d.map ? d.map : def.map,
   };
 }
 
