@@ -1,13 +1,13 @@
-# İz ve Halka — Sanat Yönü ve Stil Rehberi (S36)
+# İz ve Halka — Sanat Yönü ve Stil Rehberi (S36; Y1–Y5 ile yeniden yazıldı)
 
-> **2026-12-14: yön değişiyor.** Kullanıcı düz neon/vektör yerine "sahte 3D" + gösteriş yönünü seçti (eğik bakış, gölge, dokulu zemin, dolgun gövdeler, büyük parlak büyüler, karanlık fantastik ton). Plan ve sıra: `CILA_LISTESI.md` bölüm Y. Y oturumları bu belgenin ilgili bölümlerini yeniden yazar; okunabilirlik ilkeleri (§2) ve renk rolleri mantığı geçerli kalır.
+> **2026-12-14: yön değişti.** Kullanıcı düz neon/vektör yerine "sahte 3D" + gösteriş yönünü seçti. Y1–Y5 (S58–S62) uygulandı: eğik bakış (§3b), dokulu zemin ve dekor (§4.3), dolgun gövdeler (§5), büyü ve ışık (§7), karanlık fantastik ton ve ortam ışığı (§4.1, §4.4). Okunabilirlik ilkeleri (§2) ve renk rolleri mantığı aynen geçerli. G2–G8 bu dille sürer.
+> Sınır: başka bir oyunun karakterleri, sanatı, arayüzü ya da görünüşü kopyalanmaz; yalnız türün genel hissi.
 >
-> Durum: **taslak, onay bekliyor.** Kod karşılığı `src/ui/theme.ts` (palet, yazı, bileşenler); canlı örnek sayfası `?rehber=1`.
-> Görsel oturumlar (S37 karakterler, S38 düşmanlar, S39 haritalar, S40 efektler, S43 arayüz cilası) bu belgeye göre çalışır.
+> Durum: **uygulandı, kullanıcı onayı bekliyor** (NOTLAR.md S58–S62). Kod karşılığı `src/ui/theme.ts` (palet, yazı, bileşenler), `src/game/depth.ts`, `ground.ts`, `decorArt.ts`, `spellFx.ts`, `lights.ts`, `bloom.ts`, `ambientLight.ts`; canlı örnek sayfası `?rehber=1`.
 
 ## 1. Tek cümle
 
-**Gece karanlığında parlayan ince çizgiler:** koyu, sakin bir zemin üstünde oyuncunun çizdiği iz ve halka oyunun en parlak şeyidir; düşmanlar keskin ve konturlu, ödüller sıcak ve yumuşak.
+**Karanlık bir fantastik diyarda, yukarıdan eğik bakılan bir sahnede parlayan büyü:** dokulu, koyu zemin üstünde dolgun, gölgeli gövdeler durur; oyuncunun çizdiği iz ve kapanan halka (rünlü daire, ışık sütunu) sahnenin en parlak şeyidir ve karanlığı deler; düşmanlar tür renginde dolgun ve keskin siluetli, ödüller sıcak ve yumuşak.
 
 ## 2. İlkeler (sırayla; çatışırsa üstteki kazanır)
 
@@ -54,10 +54,11 @@ Oyun tepeden değil, **hafif eğik yukarıdan** görünür (sahte 3D). Sim düz 
 
 | Rol | Renk | Kullanım |
 |---|---|---|
-| `bg` | `#0e0c1a` | zemin, tam ekran panel |
-| `surface` / `surface2` | `#1d1838` / `#2a2450` | kart / düğme |
-| `line` | `#4a4280` | kontur, ayraç |
-| `text` / `textSoft` / `textDim` / `textMute` | `#f6f3ff` / `#d8d2f2` / `#b9b1d8` / `#8a82b0` | başlık / gövde / ikincil / küçük etiket |
+| `bg` | `#0c0a12` | zemin, tam ekran panel (Y5: mor-kömür, neredeyse siyah) |
+| `surface` / `surface2` | `#1b1624` / `#282034` | kart / düğme (koyu, hafif sıcak mor) |
+| `line` | `#4d4058` | kontur, ayraç (sönük bronz-mor) |
+| `text` / `textSoft` / `textDim` / `textMute` | `#f5efe4` / `#ddd3c4` / `#bcb0a0` / `#94887a` | başlık / gövde / ikincil / küçük etiket (Y5: sıcak parşömen tonları) |
+| HUD (`PAL`) | `track #1c1624`, `chipBg #130f1a`, `hudEdge #7a6548` | çubuk/çip zemini; tecrübe, can ve boss çubuğunda eski bronz çerçeve |
 | `ember` (+`emberHi`, `onEmber`) | `#ff6b35` | **imza rengi**: birincil eylem (Oyna, Başla), silah kartı, oyun adı |
 | `info` (+`infoHi`) | `#5ad1ff` | tecrübe, seviye, halka kartı, açık/seçili |
 | `gold` | `#ffd27a` | ödül, ruh, evrim, zafer |
@@ -65,6 +66,18 @@ Oyun tepeden değil, **hafif eğik yukarıdan** görünür (sahte 3D). Sim düz 
 | `violet` | `#9b8cff` | pasif yetenek kartı |
 
 Kontrast (test edilir, `src/ui/theme.test.ts`): metin rolleri tüm yüzeylerde ≥ 4,5:1; sessiz yazı ≥ 3:1 (yalnız ≥ 12 px kalın); vurgu renkleri ≥ 3:1; kor düğme yazısı ≥ 4,5:1.
+
+### 4.4 Ortam ışığı ve ton (Y5/S62, `src/game/ambientLight.ts`, `content/maps.ts` `light`)
+
+| Harita | Zemin | Ortam (çarpma) | Sis/ufuk | Kenar |
+|---|---|---|---|---|
+| Gece Bozkırı | `#0c0a12` | soğuk ay ışığı `#dcdcff` | `#07060d` | 0,6 |
+| Sütunlar Tapınağı | `#110e18` | sıcak meşale `#ffecd8` | `#0c0a0e` | 0,6 |
+| Lav Ovası | `#140907` | kızıl pus `#ffe2cc` | `#1a0804` | 0,62 |
+| Buz Gölü | `#08101a` | soğuk mavi `#d8eeff` | `#050c14` | 0,6 |
+
+- **Işık deliği:** oyuncunun çevresi (kısa kenarın 0,34'ü) tam aydınlık, 1,05'e doğru haritanın ortam renginde `kenar` oranına kararır; yukarısı (uzak) ayrıca %30'a kadar koyu (ufuk), aşağısı hafifçe. Tek Sprite, çarpma karışımı, dünya kabında **zemin + arazinin hemen üstünde**: yalnız zemin kararır. Gövdeler, iz, büyüler, ışık lekeleri ve bloom üstte kalır → karanlıkta kontrast azalmaz, artar (test). Dekor objeleri aynı oranda kararır.
+- Ortam ışığı açıkken (orta/yüksek kademe) ayrı ufuk sisi çizilmez; düşükte ortam ışığı yok, Y1 ufuk sisi (haritanın sis tonunda) kalır.
 
 ### 4.2 Oyun alanı
 
@@ -169,12 +182,16 @@ Kod: `src/ui/theme.ts`. Örnekler: `?rehber=1`.
 ## 10. Yapılmayacaklar
 
 - Dış görselden alınmış ya da fotoğraf gerçekçiliğinde doku; zemin dokusu kodla, koyu ve düşük kontrastlı kalır (Y2).
+- Başka bir oyunun karakterlerini, sanatını, arayüzünü ya da görünüşünü kopyalamak (yalnız türün genel hissi).
+- Karanlığı gövdelerin üstüne örtmek (ortam ışığı yalnız zemini karartır; tehlike her zaman okunur).
 - Neon pembe/yeşil gibi rolü olmayan "havalı" renkler.
 - Oyuncu efektini düşman efektinden daha konturlu çizmek.
 - Ekranın ortasını kaplayan kalıcı arayüz (duyurular geçici, köşeler küçük).
 - Dış font, dış görsel paketi, büyük bitmap.
 
 ## 11. Sonraki oturumlar için kabul listeleri
+
+> Y1–Y5 sonrası G2–G8 (`CILA_LISTESI.md`) bu belgenin yeni diliyle sürer: dik katta dolgun, üstten ışıklı gövde; yere yatan efektler; ışık/gölge; kademeye bağlı gösteriş. Aşağıdaki S37–S43 listeleri tarihseldir.
 
 - **S37 karakterler:** 6 karakter siluet ve aksesuarla ayırt edilir; yürüme (eğim/uzama), vurulma, ölüm, diriliş; renk körü modunda da ayrılır; çizim maliyeti ölçülür.
 - **S38 düşmanlar/bosslar:** her tür köşeli siluet + kontur, seçkin taç, siluet testi; boss evre renkleri ve saldırı uyarı dili (§4.2) tutarlı; tek atlasa çizim.

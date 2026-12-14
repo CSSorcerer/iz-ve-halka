@@ -147,7 +147,7 @@ export class BossView {
     if (def && i >= 0) {
       const bw = Math.min(this.w * 0.82, 440), x0 = (this.w - bw) / 2, y0 = this.top + 24, hh = 12;
       const f = bd.hpFrac;
-      b.roundRect(x0 - 2, y0 - 2, bw + 4, hh + 4, 7).fill({ color: PAL.outline, alpha: 0.85 });
+      b.roundRect(x0 - 2, y0 - 2, bw + 4, hh + 4, 7).fill({ color: PAL.outline, alpha: 0.85 }).stroke({ width: 1.5, color: PAL.hudEdge, alpha: 0.9 }); // Y5: bronz çerçeve
       b.roundRect(x0, y0, bw * f, hh, 5).fill({ color: bd.shield > 0 ? PAL.white : def.color });
       // Evre işaretleri
       for (let q = 1; q < def.phases.length; q++) b.rect(x0 + bw * def.phases[q].hpBelow - 1, y0 - 3, 2, hh + 6).fill({ color: PAL.white, alpha: 0.8 });

@@ -984,3 +984,30 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 - "Yüksek" kalitede bloom: güzel mi, yoksa bulanık/aşırı parlak mı? Isınma ve FPS ("Yüksek" ile "Otomatik" karşılaştır).
 - Zemin ışıkları (oyuncu çevresi, mermiler, lav) okunabilirliği bozuyor mu?
 - "Düşük" kalitede sade sürüm (yalnız rün dairesi + şok dalgası) yeterli mi?
+
+## S62 (Y5: ton ve ortam ışığı) — Y bölümü bitti
+- **Karanlık fantastik palet** (`ui/theme.ts`): `bg #0c0a12` (mor-kömür), yüzeyler koyu sıcak mor (`#1b1624`/`#282034`), çizgi sönük bronz-mor, yazılar sıcak parşömen (`#f5efe4`…`#94887a`). PAL: `outline`/`ink`/`track`/`chipBg` yeni tona, yeni `hudEdge #7a6548` (eski bronz). Harita zeminleri koyulaştı (`content/maps.ts`). Tüm kontrast testleri (arayüz ≥ 4,5, oyun alanı ≥ 3) geçiyor.
+- **Ortam ışığı** (`game/ambientLight.ts`, `MapDef.light`): harita başına ortam rengi (bozkır soğuk ay ışığı, tapınak sıcak meşale, lav kızıl pus, buz soğuk mavi), sis/ufuk tonu, kenar oranı (0,6). Tek Sprite, çarpma karışımı, oyuncunun dünya konumunda ışık deliği (eğik bakışta elips), yukarısı ayrıca koyu (ufuk). **Yalnız zemin katını karartır** (dünya kabında zemin + arazinin üstünde, ışık/iz/gövdelerin altında): ilk deneme tam ekrandı, Buz Gölü'nde düşman-zemin kontrastı 2,1'e iniyordu (test yakaladı); zemin katına alınınca kenarda kontrast yükseliyor. Dekor objeleri (düşman katında) aynı oranda karartılıyor. Orta/yüksek kademe; açıkken ayrı ufuk sisi çizilmez, düşükte Y1 ufuk sisi haritanın sis tonunda.
+- **HUD**: tecrübe çubuğunun altında, can çubuğunun çevresinde ve boss çubuğunda bronz çerçeve; çip/çubuk zeminleri yeni ton. Yazı/çubuk renkleri zeminlerinde ≥ 4,5 (test).
+- Test: `game/y5tone.test.ts` (6 test: harita ışığı tanımı, ufuk, ışık deliği, en karanlık kenarda kontrast ≥ 3 ve merkezden düşük değil, HUD ≥ 4,5, palet yönü). 456 test geçiyor, build temiz.
+- Görüntü: 4 harita × dikey/yatay, Y öncesi (Y0) / sonrası (Y5) seti + büyü sahnesi (yüksek kalite); konsol hatası yok.
+
+### Y1–Y5 performans tablosu (`telefon-perf.cjs`, 390×844 DPR 3, 450 düşman + 200 mermi/sn, **yazılım GPU**: gerçek telefonu temsil etmez)
+| Aşama | yüksek | otomatik | düşük | düşük+30 |
+|---|---|---|---|---|
+| Y öncesi (G1 sonu) | 21,2 | 49,5 | 60,2 | 60,1 |
+| Y1 eğik bakış, gölge, ufuk | 18,9 | 40,1 | 60,0 | 59,9 |
+| Y2 zemin, dekor | 18,1 | 40,8 | 60,0 | 60,1 |
+| Y3 dolgun gövde | 17,9 | 45,0 | 60,2 | 60,0 |
+| Y4 bloom, büyü, ışık | 14,0 | 40,3 | 60,1 | 60,2 |
+| Y5 ton, ortam ışığı | 10,5 | 30,7 | 59,5 | 60,0 |
+| Y5, CPU 4x kısma | 8,0 | 22,8 | 40,2 | 57,8 |
+
+- Düşük kademe Y boyunca 60 FPS'te kaldı (gölgeler yalnız önemli gövdelerde, bloom/ortam ışığı/mermi ışığı/büyü parçaları yok). JS aşamaları < 0,25 ms (düşman aşaması 0,13 → 0,16 ms); maliyet tamamen piksel dolumu.
+- Yüksek/otomatikteki düşüşün kaynakları (ayrıştırarak ölçüldü): 450 gölge ~6 FPS (Y1), bloom + 200 mermi ışığı ~4 FPS (Y4, yalnız yüksek), ortam ışığı ~5 FPS (Y5). Yazılım rasterleştiricide her tam ekran geçiş pahalı; telefon GPU'sunda bu geçişler çok daha ucuz olmalı. Otomatik kip ölçümde 1,25x çözünürlükte kaldı (20 sn'de basamak inmedi) — gerçek telefonda yavaşsa otomatik kalite eşiklerinin (`core/quality.ts` `AQ`) gözden geçirilmesi gerekebilir.
+
+### KULLANICI ONAYI BEKLİYOR (S62 / Y5 ve Y bölümünün tamamı)
+- Gerçek telefonda karanlık fantastik ton: menü/kart/duraklatma panelleri (parşömen yazı, koyu mor yüzey) okunaklı ve hoş mu?
+- Ortam ışığı: oyuncu çevresindeki aydınlık alan yeterince büyük mü; kenarların kararması düşmanları geç fark ettiriyor mu (düşmanlar kararmıyor, yalnız zemin)? Haritaların renk havası (ay ışığı, meşale, kızıl pus, buz) belli mi?
+- HUD bronz çerçeveleri yerinde mi, fazla mı?
+- En önemlisi: "Otomatik" kalitede gerçek telefonda FPS ve ısınma. Yazılım GPU'da otomatik 50 → 31 FPS düştü; telefonda belirgin yavaşlama varsa yaz, kademe eşikleri ya da hangi efektin hangi basamakta kapanacağı ayarlanır.

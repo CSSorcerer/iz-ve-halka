@@ -55,10 +55,10 @@ Her grup ayrı commit; bitince `[x]`, NOTLAR.md'ye not, `SANAT_YONU.md` ilgili b
 - [x] Parçacık yoğunluğu ve boyutu artırılır, kalite kademesine bağlı (düşükte %50), havuz sınırı korunur
 
 ### Y5. Ton ve ortam ışığı (S62) — `ui/theme.ts`, `content/maps.ts`, `mapArt.ts`
-- [ ] Karanlık fantastik palet: PAL oyun alanı rolleri ve harita zemin tonları yeni yöne göre (kontrast testleri güncellenir, geçmeli)
-- [ ] Harita başına ortam ışığı rengi ve sis tonu; oyuncu çevresinde ışık (karanlık örtü + ışık deliği, yalnız orta/yüksek kademe)
-- [ ] HUD (can/XP çubuğu, element çipi, boss çubuğu) yeni tonla uyumlu, okunabilirlik ≥ 4,5
-- [ ] Son kontrol: 4 harita × dikey/yatay önce/sonra görüntü seti, `telefon-perf.cjs` tablosu NOTLAR.md'ye
+- [x] Karanlık fantastik palet: PAL oyun alanı rolleri ve harita zemin tonları yeni yöne göre (kontrast testleri güncellenir, geçmeli)
+- [x] Harita başına ortam ışığı rengi ve sis tonu; oyuncu çevresinde ışık (karanlık örtü + ışık deliği, yalnız orta/yüksek kademe)
+- [x] HUD (can/XP çubuğu, element çipi, boss çubuğu) yeni tonla uyumlu, okunabilirlik ≥ 4,5
+- [x] Son kontrol: 4 harita × dikey/yatay önce/sonra görüntü seti, `telefon-perf.cjs` tablosu NOTLAR.md'ye
 
 ---
 

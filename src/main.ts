@@ -36,6 +36,7 @@ import { SpellFx } from './game/spellFx';
 import { Lights } from './game/lights';
 import { Bloom, bloomOn } from './game/bloom';
 import { LOOK } from './game/look';
+import { AmbientLight, mapLight } from './game/ambientLight';
 import type { ShakeKind } from './core/camera';
 import { AudioEngine } from './core/audio';
 import { MusicPlayer, type MusicInput } from './core/music';
@@ -242,7 +243,9 @@ async function boot() {
   const spellFx = new SpellFx(); // Y4: halka kapanışı büyüsü (rün dairesi, sütun, şok dalgası, element parçaları)
   const lights = new Lights(); // Y4: zemine ışık lekeleri
   const bloom = new Bloom(app.renderer); // Y4: gerçek bloom (yalnız yüksek kademe)
-  world.addChild(grid, mapView.under, terrainView.g, lights.pc, mapView.ambient, fxView.under, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, spellFx.ground, fusionView.under, bossView.under, ...view.containers, spellFx.upright, fxView.over, bossView.over, player, rings.over, fusionView.over, dmgView.g);
+  const ambientLight = new AmbientLight(mapLight(sim.map)); // Y5: ortam rengi + oyuncu çevresinde ışık deliği (yalnız zemin katı)
+  const shadeObj = { ...mapLight(sim.map), short: 1 }; // dekor karartması (kare başına ayırma yok)
+  world.addChild(grid, mapView.under, terrainView.g, ambientLight.sprite, lights.pc, mapView.ambient, fxView.under, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, spellFx.ground, fusionView.under, bossView.under, ...view.containers, spellFx.upright, fxView.over, bossView.over, player, rings.over, fusionView.over, dmgView.g);
   /** Bloom'a giren parlak katmanlar. */
   const bright = new Set([rings.under, spellFx.ground, spellFx.upright, fxView.under, fxView.over, fusionView.under, fusionView.over, view.bullets.pc, view.particles.pc, view.fx]);
 
@@ -251,7 +254,7 @@ async function boot() {
   const lvText = new Text({ text: 'Sv 1', style: { fill: UI.text, fontSize: 15, fontWeight: '800', fontFamily: 'system-ui, sans-serif', stroke: { color: UI.bg, width: 4 } } });
   lvText.anchor.set(0.5, 0);
   const horizon = new Horizon(); // Y1: ufuk sisi (ekranın üst kenarı koyulaşır)
-  horizon.setColor(sim.map.background);
+  horizon.setColor(mapLight(sim.map).fog); // Y5: haritanın sis tonu
   ui.addChild(bloom.sprite, horizon.view, screenFx.view, flashGfx, xpBar, lvText, bossView.hud);
   let shownLevel = 1, lvFlash = 0, shownHit = sim.hitTick;
 
@@ -601,7 +604,7 @@ async function boot() {
       if (hpKey !== shownHp) {
         shownHp = hpKey; hpGfx.clear();
         const f = hpKey / 96;
-        if (hpKey >= 0) hpGfx.roundRect(-24, 24, 48, 6, 3).fill({ color: PAL.track, alpha: 0.85 })
+        if (hpKey >= 0) hpGfx.roundRect(-25, 23, 50, 8, 4).fill({ color: PAL.hudEdge, alpha: 0.7 }).roundRect(-24, 24, 48, 6, 3).fill({ color: PAL.track, alpha: 0.9 })
           .roundRect(-24, 24, 48 * f, 6, 3).fill({ color: f > 0.5 ? PAL.hpHigh : f > 0.25 ? PAL.hpMid : PAL.hpLow });
       }
       playerView.sync(sim, performance.now()); perf.lap('oyuncu');
@@ -659,7 +662,8 @@ async function boot() {
         const xkey = Math.round(bw * f) * 8 + (lvFlash > 0 ? 1 : 0) + bw * 4096 + x0 * 1e7 + y0 * 1e10; // S44
         if (xkey !== xpDrawn) { xpDrawn = xkey; xpBar.clear()
           .rect(x0, y0, bw, 6).fill({ color: PAL.track, alpha: 0.9 })
-          .rect(x0, y0, bw * f, 6).fill({ color: lvFlash > 0 ? PAL.white : PAL.info }); }
+          .rect(x0, y0, bw * f, 6).fill({ color: lvFlash > 0 ? PAL.white : PAL.info })
+          .rect(x0, y0 + 6, bw, 1.5).fill({ color: PAL.hudEdge, alpha: 0.8 }); } // Y5: eski bronz alt kenar
         lvText.scale.set((1 + lvFlash * 0.5) * textScale);
       }
       const jkey = joy.active ? Math.round(joy.baseX) * 1e9 + Math.round(joy.baseY) * 1e5 + Math.round(joy.knobX) * 300 + Math.round(joy.knobY) + 0.5 : joy.fixedAt ? 0.25 : 0; // S44
@@ -690,6 +694,9 @@ async function boot() {
       cardsUi.sync();
       tutorialUi?.sync();
       perf.lap('yazı');
+      ambientLight.sync(rx, ry, Math.min(w, h) / scale, LOOK.glow); // Y5: ışık deliği oyuncuda (yalnız zemin kararır)
+      shadeObj.short = Math.min(w, h) / scale; view.shade = LOOK.glow >= 1 ? shadeObj : null;
+      horizon.view.visible = !ambientLight.sprite.visible; // ortam ışığı açıkken ufuk onun içinde (bir tam ekran geçiş az)
       bloom.render(world, bright, bloomOn(LOOK.glow, qualityNow.level)); // Y4: yalnız en üst kalite basamağında
       app.render(); perf.lap('gpu');
       drawMs = drawMs * 0.95 + (performance.now() - r0) * 0.05;

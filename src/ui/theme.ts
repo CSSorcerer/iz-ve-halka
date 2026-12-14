@@ -5,22 +5,22 @@
 
 /** Arayüz paleti (rol → renk). Değer değişirse hem CSS hem Pixi birlikte değişir. */
 export const UI = {
-  /** Zemin: gece mavisi-mor. Oyun alanı ve tam ekran paneller. */
-  bg: '#0e0c1a',
-  /** Yüzey: kartlar, çubuk zeminleri. */
-  surface: '#1d1838',
+  /** Zemin (Y5 karanlık fantastik): mor-kömür, neredeyse siyah. Oyun alanı ve tam ekran paneller. */
+  bg: '#0c0a12',
+  /** Yüzey: kartlar, çubuk zeminleri (koyu, hafif sıcak mor). */
+  surface: '#1b1624',
   /** Yüzey 2: düğmeler, seçilebilir öğeler. */
-  surface2: '#2a2450',
-  /** Kontur ve ayraç. */
-  line: '#4a4280',
-  /** Ana yazı (bembeyaz değil, hafif leylak). */
-  text: '#f6f3ff',
+  surface2: '#282034',
+  /** Kontur ve ayraç (sönük bronz-mor). */
+  line: '#4d4058',
+  /** Ana yazı: parşömen beyazı (sıcak). */
+  text: '#f5efe4',
   /** Yumuşak yazı: açıklama gövdesi. */
-  textSoft: '#d8d2f2',
+  textSoft: '#ddd3c4',
   /** İkincil yazı: alt başlık, etiket. */
-  textDim: '#b9b1d8',
+  textDim: '#bcb0a0',
   /** Sessiz yazı: küçük etiket, ipucu (yalnız 12 px üstü kalın yazıda). */
-  textMute: '#8a82b0',
+  textMute: '#94887a',
   /** Kor (vurgu/birincil eylem): Oyna, Başla, seçili. Oyunun imza rengi. */
   ember: '#ff6b35',
   emberHi: '#ff9a6b',
@@ -50,9 +50,9 @@ export const PAL = {
   danger: 0xff3b5c, warn: 0xffb347,
   // ---- Oyun alanı rolleri (G1/S57): çizim dosyalarında sabit renk yok, buradan okunur ----
   /** Nötr: beyaz vurgu/flaş, koyu kontur (= zemin), en koyu çekirdek (bükülme, boşluk). */
-  white: 0xffffff, outline: 0x0e0c1a, abyss: 0x07040c, ink: 0x0b0915,
-  /** HUD: can/tecrübe çubuğu zemini, element çipi zemini, joystick. */
-  track: 0x1d1833, chipBg: 0x14102a,
+  white: 0xffffff, outline: 0x0c0a12, abyss: 0x07040c, ink: 0x0a0810,
+  /** HUD: can/tecrübe çubuğu zemini, element çipi zemini, joystick; Y5: çubuk/çip çerçevesi (eski bronz). */
+  track: 0x1c1624, chipBg: 0x130f1a, hudEdge: 0x7a6548,
   /** Oyuncu: vurulunca beden rengi. */
   playerHurt: 0xff6a6a,
   /** Tehlike ailesi (kırmızı/turuncu): düşman mermisi (düz / güdümlü), patlama uyarısı, boss alanı, ısınma. */

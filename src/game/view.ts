@@ -12,8 +12,9 @@ import { CAP } from './components';
 import { DAMAGE_TYPES } from '../content';
 import { PAL, STATUS_TINTS, STATUS_TINTS_CB } from '../ui/theme';
 import { LOOK, lw } from './look';
+import { holeFactor, lit } from './ambientLight';
 import { DECOR_BASE, DECOR_KINDS, DECOR_MAX, PILLAR_BASE, PILLAR_CELL, drawDecorObj, drawPillar, type DecorField } from './decorArt';
-import { FLY_H, LIFT, UPRIGHT_SY, bandSort, fogAlpha, shadowAll, standY } from './depth';
+import { TILT, FLY_H, LIFT, UPRIGHT_SY, bandSort, fogAlpha, shadowAll, standY } from './depth';
 
 /** RGB → Pixi parçacık rengi (BGR + alfa üst baytta). */
 export function packColor(rgb: number, alpha: number): number {
@@ -85,6 +86,8 @@ export class SimView {
   private readonly sortOrder = new Int32Array(CAP.enemies + DECOR_MAX);
   /** Y2: görünür dekor/sütun listesi (main.ts günceller); düşmanlarla birlikte sıralanır. */
   decor: DecorField | null = null;
+  /** Y5: dekor objeleri de zemin gibi ışık deliğine göre kararır (düşmanlar kararmaz). `short` = ekran kısa kenarı (dünya birimi); null = kapalı. */
+  shade: { ambient: number; edge: number; short: number } | null = null;
   private decorTex: Texture[] = [];
   private pillarTex!: Texture;
   private readonly sortCounts = new Int32Array(400);
@@ -191,7 +194,8 @@ export class SimView {
           p.y = standY(ys[i], (kd < 0 ? PILLAR_BASE : DECOR_BASE) * sc);
           p.texture = kd < 0 ? this.pillarTex : this.decorTex[kd];
           p.scaleX = df!.flip[q] ? -sc : sc; p.scaleY = sc; p.rotation = 0;
-          p.color = packColor(df!.tint[q], 1);
+          const sd = this.shade;
+          p.color = packColor(sd ? lit(df!.tint[q], sd.ambient, holeFactor(Math.hypot(df!.x[q] - plx, (ys[i] - ply) * TILT) / sd.short, sd.edge)) : df!.tint[q], 1);
           s.x = df!.x[q] + 4 * sc; s.y = ys[i] + 2 * sc; s.scaleX = s.scaleY = (kd < 0 ? 1.15 : kd === 2 ? 0.5 : 0.62) * sc;
           s.color = packColor(PAL.ink, 1);
           continue;
