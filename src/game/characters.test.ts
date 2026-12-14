@@ -31,7 +31,7 @@ describe('S25 karakterler', () => {
     expect(g.rerollsLeft).toBe(CONTENT.progression.rerolls + 1);
     expect(k.ringBase()).toBeCloseTo(g.ringBase() * 0.8, 5);
     expect(b.mods.trail).toBeCloseTo(1.5, 5);
-    expect(b.mods.move).toBeCloseTo(0.92, 5);
+    expect(b.mods.move).toBeCloseTo(0.95, 5);
     expect(b.trail.prm.life).toBeCloseTo(CONTENT.ring.trailLife * 1.5, 5);
     // yükseltmeler karakterin üstüne eklenir
     b.upLv.set('uzuniz', 1); b.recomputeMods();
@@ -76,6 +76,6 @@ describe('S25 karakterler', () => {
     for (let t = 0; t < 120; t++) s.step(STEP, 1, 0);
     const r = restoreSnapshot(JSON.parse(JSON.stringify(takeSnapshot(s))), { mortal: true, waves: true, enemies: 0 })!;
     expect(r.char.id).toBe('buzcizeri');
-    expect(r.mods.move).toBeCloseTo(0.92, 5);
+    expect(r.mods.move).toBeCloseTo(0.95, 5);
   });
 });

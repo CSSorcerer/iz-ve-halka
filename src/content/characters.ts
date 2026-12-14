@@ -24,8 +24,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
   {
     id: 'buzcizeri', name: 'Buz Çizeri', title: 'İzi uzun kalır', color: 0x56b4e9, startWeapon: 'ayaz', startElem: 'buz',
     desc: 'İzi çok uzun kalır, dev halkalar çizer; ama yavaş yürür.',
-    passive: { name: 'Donmuş İz', desc: 'İz %50 uzun yaşar, kapatma yardımı +10. Hareket −%8.' },
-    mul: { trail: 1.5, move: 0.92 },
+    passive: { name: 'Donmuş İz', desc: 'İz %50 uzun yaşar, kapatma yardımı +10. Hareket −%5.' },
+    mul: { trail: 1.5, move: 0.95 },
     add: { assist: 10 },
     unlock: { stat: 'bestTime', value: 300, text: 'Bir run\'da 5. dakikaya ulaş.' },
   },
@@ -48,8 +48,8 @@ export const CHARACTERS: readonly CharacterDef[] = [
   {
     id: 'ciftgolge', name: 'Çift Gölge', title: 'İki iz', color: 0x9d7bff, startWeapon: 'hilal', startElem: 'bosluk',
     desc: 'Yanında aynadaki gibi yürüyen bir gölge var. Ayrılıp yeniden buluşunca iki iz tek halka olur.',
-    passive: { name: 'Ayna', desc: 'Gölgeden uzaklaş ve geri dön: iki iz birleşip halka kapanır. İz −%20, halka −%20.' },
-    mul: { trail: 0.8, ring: 0.8 },
+    passive: { name: 'Ayna', desc: 'Gölgeden uzaklaş ve geri dön: iki iz birleşip halka kapanır. İz −%25, halka −%30.' },
+    mul: { trail: 0.75, ring: 0.7 },
     shadow: { meetR: 22, drift: 0.12 },
     unlock: { stat: 'bestTime', value: 480, text: 'Bir run\'da 8. dakikaya ulaş.' },
   },
