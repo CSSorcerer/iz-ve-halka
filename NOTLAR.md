@@ -856,3 +856,12 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 - **Sonra**: `dist` 937 KB; `index` 648,6 KB / 207,2 KB gzip. Açılışta inen JS (WebGL yolu) ≈ 263 KB gzip (Playwright'ta 7 istek). Gerçek açılış kazancı telefon WebGPU'suna bağlı; paket küçülmesi mütevazı çünkü Pixi çekirdeği kaçınılmaz.
 - Sıkıştırma ve önbellek başlıkları (gzip/brotli, `immutable` + hash'li dosya adı) barındırma sunucusuna ait; dosya adları zaten içerik hash'li.
 - Test: 388 test geçiyor, build temiz. Playwright (`?menu=0&mortal=0&cards=0&seed=1`): canvas ~1,2 sn'de geliyor, konsol hatası yok.
+## S55 (Tek elle dikey düzen, başparmak bölgesi)
+- İnceleme: oyunda aktif yetenek düğmesi yok (otomatik ateş). Taşınacak şeyler: duraklat düğmesi, duraklatma/kayıt/kural panelleri, kart seçimi.
+- **Duraklat düğmesi** sağ üstten alt köşeye (52 px) taşındı; joystick'in karşı köşesinde (sağ elde sol alt, sol elde sağ alt) — sürüklerken yanlışlıkla basılmaz. Çentik boşluğuna uyar. Yerleşim kuralı `src/ui/thumb.ts`.
+- **Dikey ekranda** duraklatma, "kayıtlı run" ve kural seçimi panelleri ile kart seçimi alta yaslanır (Devam / kart düğmeleri başparmak erişiminde). Yatayda eski ortalı düzen.
+- Tam ekran düğmesi üstte kaldı (nadir kullanılıyor). Oynanışa dokunulmadı.
+- Test: `ui/thumb.test.ts` (4 test). 392 test geçiyor, build temiz. Playwright (iPhone 13): düğme (16, 584) alt kısımda, pause paneli altta, hata yok.
+
+### KULLANICI ONAYI BEKLİYOR (S55)
+- Gerçek telefonda tek elle: duraklat düğmesine rahat ulaşılıyor mu, joystick ile çakışıyor mu? Kartlar alta yaslı hali rahat mı? Sol el modunu da dene.

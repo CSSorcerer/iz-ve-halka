@@ -15,7 +15,7 @@ const CSS = `
 .rn.open>*{animation:ui-rise .28s cubic-bezier(.2,.8,.3,1) both}
 .rn.open>*:nth-child(2){animation-delay:.04s}.rn.open>*:nth-child(3){animation-delay:.08s}.rn.open>*:nth-child(4){animation-delay:.12s}.rn.open>*:nth-child(n+5){animation-delay:.16s}
 .rn>*{zoom:var(--uiz,1)}
-body.lefthand #pausebtn{right:auto;left:calc(50px + env(safe-area-inset-left))}
+@media (orientation:portrait){.rn.thumb{justify-content:flex-end;padding-bottom:calc(28px + env(safe-area-inset-bottom))}}
 .rn h2{margin:0;font-size:30px;font-weight:900;letter-spacing:.06em}
 .rn h2.won{color:var(--gold);text-shadow:0 0 24px rgba(255,210,122,.45)}.rn h2.dead{color:var(--bad)}
 .rn .hero{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(380px,100%)}
@@ -40,7 +40,8 @@ body.lefthand #pausebtn{right:auto;left:calc(50px + env(safe-area-inset-left))}
 .rn .rule{display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:400;font-size:14px;width:min(380px,100%)}
 .rn .rule b{font-size:19px}
 .rn .rule .p{color:var(--good)}.rn .rule .m{color:var(--bad-soft)}
-#pausebtn{position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:calc(50px + env(safe-area-inset-right));width:44px;height:44px;border:0;border-radius:12px;background:rgba(20,16,42,.55);color:var(--text-dim);font:700 20px var(--font);touch-action:manipulation}
+#pausebtn{position:fixed;z-index:20;bottom:calc(28px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));width:52px;height:52px;border:0;border-radius:14px;background:rgba(20,16,42,.55);color:var(--text-dim);font:700 22px var(--font);touch-action:manipulation}
+body.lefthand #pausebtn{left:auto;right:calc(16px + env(safe-area-inset-right))}
 `;
 
 export interface RunUiHooks {
@@ -85,6 +86,7 @@ export class RunUi {
       return b;
     };
     this.pause = panel();
+    this.pause.classList.add('thumb');
     this.pause.innerHTML = `<h2>${t('pause.title')}</h2>`;
     this.note = document.createElement('div');
     this.note.className = 'sub';
@@ -99,6 +101,7 @@ export class RunUi {
 
     this.start = panel();
     this.rules = panel();
+    this.start.classList.add('thumb'); this.rules.classList.add('thumb');
     this.start.innerHTML = '<h2>KAYITLI RUN</h2><div class="sub">Yarım kalan bir run var. Sahadaki düşmanlar sıfırlanır, 2 sn dokunulmazlık verilir.</div>';
     const sb = document.createElement('div');
     sb.className = 'btns';
