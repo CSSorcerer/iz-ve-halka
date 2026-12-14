@@ -155,6 +155,8 @@ export interface MapDef {
   background: number;
   /** Zemin ızgara noktası rengi. */
   grid: number;
+  /** Y5 ortam ışığı (yalnız görünüm): ortam rengi (çarpma), sis/ufuk tonu, kenar parlaklığı (0–1, ışık deliğinin dışı). */
+  light?: { ambient: number; fog: number; edge: number };
   /** Haritanın özel düşmanları (3–4, EnemyDef.id; kodeks ve dalga karışımı için). */
   enemies?: readonly string[];
   /** Dalga karışımına eklenen ağırlıklar (ilk evre hariç her evreye; EnemyDef.id → ağırlık). */

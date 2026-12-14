@@ -68,7 +68,7 @@ const CSS = `
 .mn .tier{display:inline-block;min-width:18px;font-size:11px;color:var(--text-dim);margin-right:4px}
 `;
 
-type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing' | 'colorBlind' | 'leftHand' | 'ghost' | 'showFps';
+type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing' | 'colorBlind' | 'leftHand' | 'ghost' | 'showFps' | 'reduceMotion';
 
 export interface MenuHooks {
   onPlay(): void;
@@ -557,6 +557,7 @@ export class MenuUi {
     body.appendChild(hd);
     toggle('settings.colorBlind', 'colorBlind');
     toggle('settings.leftHand', 'leftHand');
+    toggle('settings.reduceMotion', 'reduceMotion');
     seg<number>('settings.textSize', [[0, 'settings.txtNormal'], [1, 'settings.txtBig'], [2, 'settings.txtHuge']], () => s.textSize, (v) => { s.textSize = v as 0 | 1 | 2; });
     const rb = document.createElement('button');
     rb.className = 'danger';

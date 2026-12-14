@@ -42,9 +42,11 @@ describe('S37 karakter çizimleri', () => {
       expect(JSON.stringify(draw(id, { t: 0 })), id).not.toBe(JSON.stringify(draw(id, { t: 0.5 })));
     }
     // Sürat Ruhu'nun kopyaları yönün tersinde
-    const a = draw('suratruhu', { dir: 0, speed: 1 }).filter((o) => o[0] === 'circle' && N(o, 3) < CORE_R && N(o, 3) > 6);
+    const copies = (ops: Op[]) => ops.filter((o) => o[0] === 'circle' && N(o, 3) < CORE_R && N(o, 3) > 6 && N(o, 4) === 0xff6b35 && N(o, 5) < 0.3);
+    const a = copies(draw('suratruhu', { dir: 0, speed: 1 }));
+    expect(a.length).toBe(2);
     expect(a.every((o) => N(o, 1) < 0)).toBe(true);
-    const b = draw('suratruhu', { dir: Math.PI, speed: 1 }).filter((o) => o[0] === 'circle' && N(o, 3) < CORE_R && N(o, 3) > 6);
+    const b = copies(draw('suratruhu', { dir: Math.PI, speed: 1 }));
     expect(b.every((o) => N(o, 1) > 0)).toBe(true);
   });
   it('aksesuar boyutu sınırlı (halka göstergesiyle çakışmaz, r ≤ 36)', () => {
@@ -54,5 +56,31 @@ describe('S37 karakter çizimleri', () => {
         else expect(Math.hypot(N(o, 1), N(o, 2)) + N(o, 3), c.id).toBeLessThanOrEqual(36);
       }
     }
+  });
+});
+
+describe('Y3 dik figür', () => {
+  it('sola bakınca ayna görüntü (x işareti döner, y aynı)', () => {
+    for (const c of CONTENT.characters) {
+      const r = draw(c.id, { dir: 0, t: 0.25 }), l = draw(c.id, { dir: Math.PI, t: 0.25 });
+      expect(l.length, c.id).toBe(r.length);
+      const body = (ops: Op[]) => ops.find((o) => o[0] === 'circle' && N(o, 3) === 6)!;
+      expect(N(body(l), 1), c.id).toBeCloseTo(-N(body(r), 1), 6);
+      expect(N(body(l), 2), c.id).toBeCloseTo(N(body(r), 2), 6);
+    }
+  });
+  it('dik duruş: başlık üstte, ayaklar altta (eğik bakışta yerde durur)', () => {
+    for (const c of CONTENT.characters) {
+      const ops = draw(c.id);
+      const hood = ops.find((o) => o[0] === 'circle' && N(o, 3) === CORE_R && o[4] === BODY)!;
+      const feet = ops.filter((o) => o[0] === 'circle' && N(o, 2) >= 17);
+      expect(feet.length, c.id).toBe(2);
+      expect(N(hood, 2), c.id).toBeLessThan(0);
+    }
+  });
+  it('yürüyüşte ayaklar adım atar (hıza bağlı)', () => {
+    const feetX = (o: Partial<Pose>) => draw('gezgin', o).filter((q) => q[0] === 'circle' && N(q, 2) >= 17).map((q) => N(q, 1));
+    expect(feetX({ speed: 0, t: 0.1 })).toEqual(feetX({ speed: 0, t: 0.2 }));
+    expect(feetX({ speed: 1, t: 0.1 })).not.toEqual(feetX({ speed: 1, t: 0.2 }));
   });
 });

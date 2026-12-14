@@ -3,10 +3,15 @@
  * hareketsiz (lav çatlakları yavaşça parlar), oyuncu katmanının altında. Ortam parçacıkları yalnız görsel (sim'e dokunmaz).
  * Dekor 512 birimlik döşemeye bir kez çizilir; dünya sabit döşenir (TilingSprite), her karede yeniden çizim yok.
  */
-import { Container, Graphics, Particle, ParticleContainer, Rectangle, TilingSprite, type Renderer, type Texture } from 'pixi.js';
+import { Container, Graphics, Particle, ParticleContainer, Rectangle, Sprite, Texture, TilingSprite, type Renderer } from 'pixi.js';
+import { GROUND_TILE, MACRO_PX, MACRO_SCALE, groundPalette, groundTile, macroTile } from './ground';
 import type { MapDef } from '../content';
+import { LOOK } from './look';
 
 export const DECOR_TILE = 512;
+/** G1/S57 parlaklık hiyerarşisi: zemin dekoru ve ortam parçacıkları sönük (düşman/mermi/iz öne çıksın). */
+export const DECOR_ALPHA = 0.7;
+export const AMBIENT_ALPHA = 0.7;
 
 export interface Ambient { color: number; n: number; vx: number; vy: number; size: number; twinkle: boolean }
 
@@ -43,8 +48,7 @@ export function drawDecor(g: Graphics, m: Pick<MapDef, 'id' | 'background' | 'gr
   switch (m.id) {
     case 'sutunlar-tapinagi': { // döşeme taşları, çatlaklar, mühür kazıları
       if (glow) return;
-      for (let k = 0; k <= S; k += 128) { g.moveTo(k, 0).lineTo(k, S).moveTo(0, k).lineTo(S, k); }
-      g.stroke({ width: 1.5, color: pal.line, alpha: 0.32 });
+      // Y2: döşeme derzleri artık zemin dokusunda (ground.ts)
       for (let k = 0; k < 7; k++) {
         const x = r() * S, y = r() * S;
         const u = r(), v = r(), w = r();
@@ -97,7 +101,6 @@ export function drawDecor(g: Graphics, m: Pick<MapDef, 'id' | 'background' | 'gr
           g.stroke({ width: 1.3, color: pal.line, alpha: 0.5, cap: 'round' });
         });
       }
-      for (let k = 0; k < 12; k++) { const x = r() * S, y = r() * S; g.circle(x, y, 0.9 + r() * 0.6).fill({ color: pal.bright, alpha: 0.4 }); }
     }
   }
 }
@@ -109,20 +112,42 @@ export class MapView {
   readonly ambient = new ParticleContainer({ dynamicProperties: { position: true, color: true, vertex: false, rotation: false, uvs: false } });
   private readonly dots: Particle[] = [];
   private readonly decor: TilingSprite;
+  /** Y2: dokulu zemin (512 kesintisiz, dekorla tek dokuda) + ayrı periyotlu büyük leke katmanı (640; düşük kademede yok). */
+  private readonly macro: TilingSprite | null = null;
   private readonly glow: TilingSprite | null;
   private readonly amb: Ambient;
   private readonly seeds: Float32Array;
 
   constructor(renderer: Renderer, readonly map: MapDef) {
-    const make = (glow: boolean): Texture => {
+    const make = (glow: boolean, ground?: Texture | null): Texture => {
       const g = new Graphics();
       drawDecor(g, map, glow);
-      const t = renderer.generateTexture({ target: g, resolution: 1, antialias: true, frame: new Rectangle(0, 0, DECOR_TILE, DECOR_TILE) });
-      g.destroy();
+      let target: Container = g;
+      if (ground) { // Y2: zemin dokusu + dekor tek dokuya pişirilir (ekranı kaplayan katman sayısı az kalsın)
+        target = new Container();
+        g.alpha = DECOR_ALPHA;
+        target.addChild(new Sprite(ground), g);
+      }
+      const t = renderer.generateTexture({ target, resolution: 1, antialias: true, frame: new Rectangle(0, 0, DECOR_TILE, DECOR_TILE) });
+      target.destroy({ children: true });
       return t;
     };
-    this.decor = new TilingSprite({ texture: make(false), width: 100, height: 100 });
+    const px = (data: Uint8ClampedArray, n: number): Texture | null => {
+      if (typeof document === 'undefined') return null;
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = n;
+      cv.getContext('2d')!.putImageData(new ImageData(data as unknown as Uint8ClampedArray<ArrayBuffer>, n, n), 0, 0);
+      return Texture.from(cv);
+    };
+    const gt = px(groundTile(map.id, groundPalette(map)), GROUND_TILE), mt = px(macroTile(map.id), MACRO_PX);
+    this.decor = new TilingSprite({ texture: make(false, gt), width: 100, height: 100 });
+    if (!gt) this.decor.alpha = DECOR_ALPHA;
     this.under.addChild(this.decor);
+    if (mt) {
+      this.macro = new TilingSprite({ texture: mt, width: 100, height: 100 });
+      this.macro.tileScale.set(MACRO_SCALE);
+      this.under.addChild(this.macro);
+    }
     this.glow = map.id === 'lav-ovasi' ? new TilingSprite({ texture: make(true), width: 100, height: 100 }) : null;
     if (this.glow) { this.glow.blendMode = 'add'; this.under.addChild(this.glow); }
     this.amb = AMBIENT[map.id] ?? AMBIENT['gece-bozkiri'];
@@ -144,7 +169,16 @@ export class MapView {
       sp.position.set(gx, gy);
       sp.width = Math.ceil((x1 - gx) / S + 1) * S; sp.height = Math.ceil((y1 - gy) / S + 1) * S;
     }
-    if (this.glow) this.glow.alpha = 0.45 + 0.35 * Math.sin(tSec * 0.9); // lav nefesi
+    if (this.macro) this.macro.visible = LOOK.glow > 0;
+    if (this.macro?.visible) { // ayrı periyot: 640'a hizalı
+      const M = MACRO_PX * MACRO_SCALE, mx = Math.floor(x0 / M) * M, my = Math.floor(y0 / M) * M;
+      this.macro.position.set(mx, my);
+      this.macro.width = Math.ceil((x1 - mx) / M + 1) * M; this.macro.height = Math.ceil((y1 - my) / M + 1) * M;
+    }
+    if (this.glow) { // lav nefesi; ışıma kapalı kademede yok (look.ts)
+      this.glow.visible = LOOK.glow > 0;
+      this.glow.alpha = (0.45 + 0.35 * Math.sin(tSec * 0.9)) * DECOR_ALPHA;
+    }
     // Ortam: görünen alan içinde sarmalanan sabit tohumlu noktalar
     const a = this.amb, w = x1 - x0, h = y1 - y0, pc = this.ambient;
     const n = Math.round(a.n * density);
@@ -156,7 +190,7 @@ export class MapView {
       const x = x0 + (((wx - x0) % w) + w) % w, y = y0 + (((wy - y0) % h) + h) % h;
       const al = a.twinkle ? 0.25 + 0.55 * Math.max(0, Math.sin(tSec * (1.5 + s2 * 2) + s0 * 20)) : 0.45;
       const d = this.dots[k];
-      d.x = x; d.y = y; d.alpha = al;
+      d.x = x; d.y = y; d.alpha = al * AMBIENT_ALPHA;
     }
   }
 }

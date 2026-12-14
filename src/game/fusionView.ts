@@ -6,6 +6,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import type { Sim } from './sim';
 import { FUSION_FX_SLOTS } from './fusion';
 import { STEP } from '../core/loop';
+import { PAL } from '../ui/theme';
 
 const FLASH = 0.6;
 const LABELS = 3;
@@ -22,7 +23,7 @@ export class FusionView {
   constructor() {
     this.under.addChild(this.g);
     for (let k = 0; k < LABELS; k++) {
-      const t = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontWeight: '900', fontSize: 30, fill: 0xffffff, align: 'center', stroke: { color: 0x0e0c1a, width: 7 } } });
+      const t = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontWeight: '900', fontSize: 30, fill: PAL.white, align: 'center', stroke: { color: PAL.outline, width: 7 } } });
       t.anchor.set(0.5); t.visible = false;
       this.labels.push(t); this.over.addChild(t);
     }
@@ -39,10 +40,10 @@ export class FusionView {
       if (f.kind === 'plasma') {
         g.circle(fd.x, fd.y, R).fill({ color: col, alpha: 0.18 * fade });
         g.circle(fd.x, fd.y, R * (0.92 + Math.sin(ts * 14) * 0.04)).stroke({ width: 5, color: col, alpha: 0.8 * fade });
-        for (let k = 0; k < 6; k++) { const a = ts * 2 + k * 1.047; g.circle(fd.x + Math.cos(a) * R * 0.6, fd.y + Math.sin(a) * R * 0.6, 6).fill({ color: 0xffffff, alpha: 0.5 * fade }); }
+        for (let k = 0; k < 6; k++) { const a = ts * 2 + k * 1.047; g.circle(fd.x + Math.cos(a) * R * 0.6, fd.y + Math.sin(a) * R * 0.6, 6).fill({ color: PAL.white, alpha: 0.5 * fade }); }
       } else if (f.kind === 'blacksun') {
         g.circle(fd.x, fd.y, R).fill({ color: col, alpha: 0.1 * fade });
-        g.circle(fd.x, fd.y, R * 0.28).fill({ color: 0x07040c, alpha: 0.95 * fade }).stroke({ width: 6, color: col, alpha: fade });
+        g.circle(fd.x, fd.y, R * 0.28).fill({ color: PAL.abyss, alpha: 0.95 * fade }).stroke({ width: 6, color: col, alpha: fade });
         for (let k = 0; k < 4; k++) {
           const a0 = -ts * 3 + k * 1.571;
           g.arc(fd.x, fd.y, R * (0.45 + 0.4 * ((ts * 0.8 + k * 0.25) % 1)), a0, a0 + 1).stroke({ width: 3, color: col, alpha: 0.6 * fade });
@@ -53,7 +54,7 @@ export class FusionView {
           const base = ts * 5 + k * 2.094;
           g.moveTo(fd.x, fd.y);
           for (let q = 1; q <= 10; q++) { const u = q / 10, a = base + u * 2.4; g.lineTo(fd.x + Math.cos(a) * R * u, fd.y + Math.sin(a) * R * u); }
-          g.stroke({ width: 4, color: 0xffffff, alpha: 0.5 * fade, cap: 'round' });
+          g.stroke({ width: 4, color: PAL.white, alpha: 0.5 * fade, cap: 'round' });
         }
       }
       void life;
@@ -64,7 +65,7 @@ export class FusionView {
       if (age < 0 || age > FLASH) continue;
       const u = age / FLASH, a = 1 - u, col = sim.fusionColor(ev.fi);
       g.circle(ev.x, ev.y, ev.r * (0.5 + u * 0.6)).fill({ color: col, alpha: 0.28 * a * a });
-      g.circle(ev.x, ev.y, ev.r * (0.4 + u * 0.75)).stroke({ width: 8 * a + 2, color: age < 0.08 ? 0xffffff : col, alpha: a });
+      g.circle(ev.x, ev.y, ev.r * (0.4 + u * 0.75)).stroke({ width: 8 * a + 2, color: age < 0.08 ? PAL.white : col, alpha: a });
     }
     // Yazılar
     if (fu.count !== this.seen) {

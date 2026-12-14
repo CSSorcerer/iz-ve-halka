@@ -1,11 +1,13 @@
-# İz ve Halka — Sanat Yönü ve Stil Rehberi (S36)
+# İz ve Halka — Sanat Yönü ve Stil Rehberi (S36; Y1–Y5 ile yeniden yazıldı)
 
-> Durum: **taslak, onay bekliyor.** Kod karşılığı `src/ui/theme.ts` (palet, yazı, bileşenler); canlı örnek sayfası `?rehber=1`.
-> Görsel oturumlar (S37 karakterler, S38 düşmanlar, S39 haritalar, S40 efektler, S43 arayüz cilası) bu belgeye göre çalışır.
+> **2026-12-14: yön değişti.** Kullanıcı düz neon/vektör yerine "sahte 3D" + gösteriş yönünü seçti. Y1–Y5 (S58–S62) uygulandı: eğik bakış (§3b), dokulu zemin ve dekor (§4.3), dolgun gövdeler (§5), büyü ve ışık (§7), karanlık fantastik ton ve ortam ışığı (§4.1, §4.4). Okunabilirlik ilkeleri (§2) ve renk rolleri mantığı aynen geçerli. G2–G8 bu dille sürer.
+> Sınır: başka bir oyunun karakterleri, sanatı, arayüzü ya da görünüşü kopyalanmaz; yalnız türün genel hissi.
+>
+> Durum: **uygulandı, kullanıcı onayı bekliyor** (NOTLAR.md S58–S62). Kod karşılığı `src/ui/theme.ts` (palet, yazı, bileşenler), `src/game/depth.ts`, `ground.ts`, `decorArt.ts`, `spellFx.ts`, `lights.ts`, `bloom.ts`, `ambientLight.ts`; canlı örnek sayfası `?rehber=1`.
 
 ## 1. Tek cümle
 
-**Gece karanlığında parlayan ince çizgiler:** koyu, sakin bir zemin üstünde oyuncunun çizdiği iz ve halka oyunun en parlak şeyidir; düşmanlar keskin ve konturlu, ödüller sıcak ve yumuşak.
+**Karanlık bir fantastik diyarda, yukarıdan eğik bakılan bir sahnede parlayan büyü:** dokulu, koyu zemin üstünde dolgun, gölgeli gövdeler durur; oyuncunun çizdiği iz ve kapanan halka (rünlü daire, ışık sütunu) sahnenin en parlak şeyidir ve karanlığı deler; düşmanlar tür renginde dolgun ve keskin siluetli, ödüller sıcak ve yumuşak.
 
 ## 2. İlkeler (sırayla; çatışırsa üstteki kazanır)
 
@@ -29,16 +31,34 @@
 
 Kural: **tehlike konturludur, oyuncu efekti yarı saydamdır.** Bir şeyin tehlikeli mi faydalı mı olduğu ilk bakışta buradan anlaşılır.
 
+## 3b. Derinlik: eğik bakış ve katlar (Y1/S58, kod `src/game/depth.ts`)
+
+Oyun tepeden değil, **hafif eğik yukarıdan** görünür (sahte 3D). Sim düz bir düzlemdir; derinlik yalnız çizimdedir.
+
+| Kat | Ne | Nasıl çizilir |
+|---|---|---|
+| Zemin (yatık) | zemin, ızgara, dekor (Y2'ye kadar), arazi, iz, halka, boss saldırı alanı, aura/kalkan halkası, oyuncu halesi ve dalgaları, gölgeler | dünya kabı dikeyde `TILT` = 0,8 sıkışır: daireler elips olur, "yere yatar" |
+| Dik | oyuncu, düşman, boss, sandık, hayalet, Çift Gölge bedeni, mermi, kıvılcım, tecrübe taşı, hasar sayısı | kabın ölçeği `1/TILT` (sıkışma geri alınır), konum `y·TILT − yükseklik`; döndürme eğilmeden çalışır |
+
+- **Ayak noktası = sim konumu.** Çarpışma ve hasar ayaktan ölçülür; gövde ayağın `yarıçap × 0,6` üstünde durur, gölge tam ayakta. Oyuncu gölgeye bakarak nerede olduğunu okur.
+- **Gölge:** her gövdenin altında yumuşak koyu elips (tek doku, tek ParticleContainer). Işıma tam değilken (orta/düşük efekt basamağı) yalnız oyuncu, elit, boss ve sandık gölgeli; yazılım GPU ölçümünde 450 gölge ~%15 kare süresi tutuyordu.
+- **Y-sıralama:** düşman katında ekranda aşağıda (önde) olan üstte; 8 birimlik bant (kova) sıralaması, kare başına O(n), ayırma yok. Okunabilirlik gereği **oyuncu her zaman düşmanların üstünde** çizilir (önde duran düşman oyuncuyu örtmez).
+- **Yükseklik:** gövde merkezi yarıçap × 0,6; mermi, kıvılcım 10 birim; taşlar 5–7 birim (nabızla hafif süzülür); sandık 10 ± 3 (süzülür).
+- **Görüş:** eğim dikeyde 1/TILT kat daha çok dünya gösterir. Dikey telefonda görünen yarı yükseklik en çok 800 birim (gerekirse hafif yakınlaşır); kısa kenar kuralı (640 birim) aynı.
+- **Girdi:** joystick ve klavye yönü ekranda itilen yöne gider (dikey bileşen eğimle düzeltilir, hız aynı).
+- **Sis:** ekranın üst kenarı harita zemin renginde koyulaşır (ufuk), alt kenar hafifçe; oyuncudan 620–820 birim uzaktaki düşmanlar %35'e kadar söner (doğma halkası ekran kenarında belirerek gelir). Boss sönmez.
+
 ## 4. Renk dili
 
 ### 4.1 Arayüz paleti (`UI` / CSS `--…`)
 
 | Rol | Renk | Kullanım |
 |---|---|---|
-| `bg` | `#0e0c1a` | zemin, tam ekran panel |
-| `surface` / `surface2` | `#1d1838` / `#2a2450` | kart / düğme |
-| `line` | `#4a4280` | kontur, ayraç |
-| `text` / `textSoft` / `textDim` / `textMute` | `#f6f3ff` / `#d8d2f2` / `#b9b1d8` / `#8a82b0` | başlık / gövde / ikincil / küçük etiket |
+| `bg` | `#0c0a12` | zemin, tam ekran panel (Y5: mor-kömür, neredeyse siyah) |
+| `surface` / `surface2` | `#1b1624` / `#282034` | kart / düğme (koyu, hafif sıcak mor) |
+| `line` | `#4d4058` | kontur, ayraç (sönük bronz-mor) |
+| `text` / `textSoft` / `textDim` / `textMute` | `#f5efe4` / `#ddd3c4` / `#bcb0a0` / `#94887a` | başlık / gövde / ikincil / küçük etiket (Y5: sıcak parşömen tonları) |
+| HUD (`PAL`) | `track #1c1624`, `chipBg #130f1a`, `hudEdge #7a6548` | çubuk/çip zemini; tecrübe, can ve boss çubuğunda eski bronz çerçeve |
 | `ember` (+`emberHi`, `onEmber`) | `#ff6b35` | **imza rengi**: birincil eylem (Oyna, Başla), silah kartı, oyun adı |
 | `info` (+`infoHi`) | `#5ad1ff` | tecrübe, seviye, halka kartı, açık/seçili |
 | `gold` | `#ffd27a` | ödül, ruh, evrim, zafer |
@@ -47,42 +67,65 @@ Kural: **tehlike konturludur, oyuncu efekti yarı saydamdır.** Bir şeyin tehli
 
 Kontrast (test edilir, `src/ui/theme.test.ts`): metin rolleri tüm yüzeylerde ≥ 4,5:1; sessiz yazı ≥ 3:1 (yalnız ≥ 12 px kalın); vurgu renkleri ≥ 3:1; kor düğme yazısı ≥ 4,5:1.
 
+### 4.4 Ortam ışığı ve ton (Y5/S62, `src/game/ambientLight.ts`, `content/maps.ts` `light`)
+
+| Harita | Zemin | Ortam (çarpma) | Sis/ufuk | Kenar |
+|---|---|---|---|---|
+| Gece Bozkırı | `#0c0a12` | soğuk ay ışığı `#dcdcff` | `#07060d` | 0,6 |
+| Sütunlar Tapınağı | `#110e18` | sıcak meşale `#ffecd8` | `#0c0a0e` | 0,6 |
+| Lav Ovası | `#140907` | kızıl pus `#ffe2cc` | `#1a0804` | 0,62 |
+| Buz Gölü | `#08101a` | soğuk mavi `#d8eeff` | `#050c14` | 0,6 |
+
+- **Işık deliği:** oyuncunun çevresi (kısa kenarın 0,34'ü) tam aydınlık, 1,05'e doğru haritanın ortam renginde `kenar` oranına kararır; yukarısı (uzak) ayrıca %30'a kadar koyu (ufuk), aşağısı hafifçe. Tek Sprite, çarpma karışımı, dünya kabında **zemin + arazinin hemen üstünde**: yalnız zemin kararır. Gövdeler, iz, büyüler, ışık lekeleri ve bloom üstte kalır → karanlıkta kontrast azalmaz, artar (test). Dekor objeleri aynı oranda kararır.
+- Ortam ışığı açıkken (orta/yüksek kademe) ayrı ufuk sisi çizilmez; düşükte ortam ışığı yok, Y1 ufuk sisi (haritanın sis tonunda) kalır.
+
 ### 4.2 Oyun alanı
 
 - **Elementler** (`content/ring.ts`): Ateş turuncu `#ff7a2f` ▲, Buz açık mavi `#8fe3ff` ■, Şimşek sarı `#fff36b` ◆, Boşluk mor `#c08bff` ●. Renk körü paleti Okabe-Ito. Birbirinden ve her harita zemininden ayrılır (test).
 - **Birleşimler**: iki elementin karışımı değil, **açık/beyazımsı** tonlar (patlama hissi); sembolleriyle.
 - **Hasar türleri**: fiziksel beyaz, ateş turuncu, buz mavi, şimşek sarı, boşluk mor (`DMG_COLOR`).
+- **Düşman mermisi (G1)**: her zaman tehlike ailesi (düz `shot #ff3b5c`, güdümlü `shotHoming #ff8a3d`), koyu çerçeveli dört köşeli sivri yıldız; oyuncu mermisi yuvarlak ve yumuşak haleli. Kırmızı/turuncu yalnız tehlikeye ayrılır (dost göktaşı işareti altın).
 - **Tehlike**: `danger #ff3b5c` (düşman konturu vurgusu, boss saldırı alanının kenarı), `warn #ffb347` (yaklaşan saldırı, orta can). Boss saldırı uyarısı: önce soluk dolgu + kesikli kenar, ateşlenince parlak dolgu.
 - **Can çubuğu**: yeşil `#5ee6a8` > %50, turuncu `#ffb347` > %25, kırmızı `#ff4a4a`.
 - **Karakterler**: her biri kendi elementine yakın tek renk (Gezgin kor, Kor Rahibe amber, Buz Çizeri mavi, Sürat Ruhu sarı, Mühürcü pembe, Çift Gölge mor). Oyuncu bedeni her zaman beyaz-leylak; karakter rengi iç nokta, iz ve aksesuarda.
 
-### 4.3 Haritalar
+### 4.3 Haritalar (Y2/S59: dokulu zemin + yükseklikli dekor)
 
-Her harita **tek bir baskın ton** + aynı tonda ızgara. Zemin çok koyu (parlaklık < %8) ki iz parlasın.
+Her harita **tek bir baskın ton**, ama artık düz renk + nokta ızgarası değil, **kodla üretilmiş malzeme** (`src/game/ground.ts`):
+periyodik değer gürültüsü (512'lik kesintisiz döşeme, dikiş yok) + ayrı periyotlu (640) büyük leke katmanı, birlikte 2560'ta bir tekrar.
+Zemin hâlâ koyu: en parlak zemin pikseline karşı her düşman ve element ≥ 3:1, düşman mermisi taban tona karşı ≥ 4,5:1 (test: `y2ground.test.ts`).
+Eski düz zeminden biraz açık ki gölgeler seçilsin.
 
-| Harita | Zemin / ızgara | Ton | Dekor fikri (S39) |
+| Harita | Malzeme | Dekor objeleri (dik, gölgeli, y-sıralı) | Arazi |
 |---|---|---|---|
-| Gece Bozkırı | `#0e0c1a` / `#2d2748` | gece moru | seyrek çimen çizgileri, uzak yıldızlar, ay ışığı lekesi |
-| Sütunlar Tapınağı | `#14111f` / `#3a3352` | taş grisi-mor | yıkık sütun tabanları, döşeme çizgileri, mühür kazıları |
-| Lav Ovası | `#170b09` / `#47201a` | kor kahve | çatlak ağları (yavaş parlayan), kül parçacıkları |
-| Buz Gölü | `#0a121d` / `#24374d` | derin mavi | buz çatlakları, kar tozu, yansıma parıltısı |
+| Gece Bozkırı | mor-kahve toprak + koyu çimen yamaları, çakıl | kaya, kuru ağaç, kemik | — |
+| Sütunlar Tapınağı | şaşırtmalı taş döşeme (128), aşınmış derz, yıpranma lekesi; mühür kazıları | kırık sütun kütüğü, kaya, kemik | dik taş sütunlar (kaide, yivli gövde, başlık; üstten ışık) |
+| Lav Ovası | koyu bazalt, soğumuş çatlak ağı (kızgın kenarlı), parlayan çatlak katmanı (nefes alır) | bazalt kaya, köz kristali, kemik | lav göleti: yanık hale, kabuk kenarı, kızgın iç, kabuk adacıkları |
+| Buz Gölü | buz levhaları (hücre başına ton), ince levha çizgisi, kar birikintisi | buz kristali, kaya, donmuş ağaç | buz levhası: kenar gölgesi, üst kenar ışığı, çatlak, yansıma |
 
-Dekor **hareketsiz ya da çok yavaş**, düşük kontrast, oyuncu katmanının altında; çarpışma etkisi olanlar (sütun, gölet) arazi çizimiyle aynı dili konuşur.
+- **Dekor objeleri** (`src/game/decorArt.ts`): düşman atlasına nötr gri tonlarda bir kez çizilir, harita tonu parçacık rengiyle verilir; üstten ışık (açık üst yüz, koyu alt kenar, sol üst kenar ışığı). Hücre (190 birim) başına deterministik; gölet/sütun üstüne düşmez; çarpışma yok. Düşmanlarla aynı katta y-sıralanır (arkasından geçen düşman örtülür). Ton sönük: en koyu düşman renginin %60'ından koyu (test).
+- **Sütunlar** artık dik: gövde dekorla aynı katta (y-sıralı), zeminde yalnız oturma izi.
+- Ortam parçacıkları (ateş böceği, toz, köz, kar) aynı kaldı.
+- Bütçe: zemin + dekor çizgileri tek dokuya pişirilir (ekranı kaplayan katman: zemin, leke, lavda parlama); leke katmanı düşük kademede yok. Doku üretimi run başında bir kez (~70–160 ms masaüstü).
 
-## 5. Şekil dili
+## 5. Şekil dili (Y3/S60: dolgun, dik gövdeler)
 
-| Varlık | Şekil | Çizgi | Not |
+Gövdeler artık kontur çizimi değil, **dolgu + üstten ışık**: koyu alt kenar, orta ton gövde, açık üst yüz, sol üstte küçük parlama.
+Hepsi eğik bakışın dik katında durur (§3b), gölgesi ayağında. Işık hep üstten olduğu için gövdeler **dönmez**: yatay harekete göre aynalanır, hızla ileri eğilir.
+
+| Varlık | Şekil | Çizim | Not |
 |---|---|---|---|
-| Oyuncu | **daire**, yumuşak, simetrik | 3 px element halkası (r 26), çekirdek r 14 | Yürürken hafif ileri eğim ve iz yönünde uzama (S37) |
-| İz | sürekli eğri | 5–6 px, yuvarlak uç, sonu incelir | Kapanmaya yakınken ipucu çizgisi kesikli |
-| Halka | dolgu + kontur | dolgu alfa 0,15–0,3, kontur 4 px | Kapanınca kısa beyaz parlama, sonra element rengi |
-| Sıradan düşman | **köşeli/sivri** (üçgen, karo, yıldız) | 2–3 px tür rengi kontur, koyu dolgu | Boyut ≈ tehlike; seçkin: altın taç kontur |
-| Boss | büyük, katmanlı, simetrik | kalın kontur + iç desen, evreye göre renk sıcaklaşır | Zayıf nokta/sersemlik görsel olarak işaretli |
-| Ödül | yuvarlak, parlak çekirdek | kontur yok, yumuşak hale | Taş: gök mavi küçük, büyük taş altın |
-| Mermi (düşman) | parlak çekirdek + koyu kenar | — | Oyuncu mermisinden her zaman daha konturlu |
+| Oyuncu | **başlıklı, cüppeli figür** (yandan) | beyaz-leylak başlık (`CORE_R`) + yüz boşluğunda karakter renginde parıltı + karakter renginde cüppe (koyu astar, arkaya savrulan etek) + adım atan ayaklar | Sağa/sola bakar; ileri eğilir, adımda sekip basar, dururken nefes alır; ölçek 1,2 (çarpışma aynı) |
+| Karakter farkı | aksesuar | Gezgin atkı, Kor Rahibe alev tacı, Buz Çizeri kristal asa + kıymıklar, Sürat Ruhu hız kopyaları + ok, Mühürcü başın arkasında dönen mühür, Çift Gölge ikiz küre (önden/arkadan geçer) + hilal | Renk körlüğünde de siluetten ayrılır |
+| İz / halka | sürekli eğri / dolgu + kontur | yere yatar (zemin katı) | Değişmedi (Y4 efektleri) |
+| Sıradan düşman | **köşeli/sivri siluet, dolgun** | nötr gri gölgelendirme, tür rengiyle boyanır; tür renginde kontur (en parlak kısım) | Yürürken küçük sekme; aynalanır; elit %15 büyük görünür + hale |
+| Boss | büyük, katmanlı | taban gövde + **evre katmanı**: 1. evre parlayan çatlak + ısınan çekirdek, 2. evre daha çok çatlak, kopan kabuk, parlak çekirdek; evreyle %6/%12 büyür, renk ısınır | Zemine büyük gölge; mühür halkası yerde |
+| Dekor | kaya, kırık sütun, kemik, kristal, ağaç, arazi sütunu | aynı ışık dili, sönük harita tonu | §4.3 |
+| Ödül | yuvarlak, parlak çekirdek | kontur yok, yumuşak hale | Taş yerden 5–7 birim süzülür |
+| Mermi (düşman) | parlak çekirdek + koyu kenar, sivri yıldız | — | Oyuncu mermisinden her zaman daha konturlu |
 | Mermi (oyuncu) | yarı saydam, hasar türü rengi | — | Kalabalıkta toplu alfa |
 
-Siluet testi: her düşman türü tek renk siluet olarak ekranda ayırt edilebilir (S38 kabul ölçütü).
+Siluet testi: her düşman türü tek renk siluet olarak ayırt edilebilir (S38 testi sürüyor); her gövde üç ışık tonunu da kullanır, boss'un üç evresi farklıdır (Y3 testi).
 
 ## 6. Hareket ve animasyon
 
@@ -93,12 +136,27 @@ Siluet testi: her düşman türü tek renk siluet olarak ekranda ayırt edilebil
 - **Nefes:** seçili/etkin şeyler 0,7–1,0 alfa arasında 1–2 sn nabız. Aynı anda ekranda en çok 3 farklı nabız ritmi.
 - **Ekran sarsıntısı:** yalnız büyük halka (≥ 10 düşman), boss vuruşu, boss ölümü. Genlik ≤ 9 px.
 
-## 7. Efekt bütçesi (performans ile ortak, S40/S44)
+## 7. Gösteriş ve efekt bütçesi (Y4/S61; performans ile ortak)
 
-- Parçacık havuzu sınırlı (`CAP.particles`); efekt yoğunluğu ayarı (düşük %30, orta %65, yüksek %100) çizim oranını keser, oyunu değil.
-- Işıma (glow) yalnız katman 1 ve boss saldırı kenarında; tam ekran filtre yok. Halka parlaması, donma, boşluk bükülmesi S40'ta tek geçişli basit shader ya da önceden üretilmiş doku ile.
-- Her kare yeniden oluşturulan Graphics sayısı sınırlı; statik şekiller (düşman siluetleri) **bir kez dokuya** çizilir ve sprite olarak çoğaltılır (tek atlas).
-- Hedef: orta seviye telefonda 60 FPS, 400 düşman.
+Büyüler **büyük ve parlak**, ama halka hâlâ kahraman: en parlak an halkanın kapandığı an.
+
+- **Halka kapanışı** (`src/game/spellFx.ts`): zeminde parlak rünlü daire (iç/dış çember, dönen çentikler) + keskin şok dalgası (yatık);
+  dik katta yükselen ışık sütunu; büyüklük yakalanan düşmanla (12'de tam). Ömür 1 sn, sütun 0,65 sn.
+- **Element parçaları** (yatık + dik): Ateş halka kenarında yükselen alev dilleri; Buz gökten düşüp kırılan kıymıklar; Şimşek gökten inen dallanan
+  yıldırımlar (beyaz çekirdek + renkli hale); Boşluk içe dönerek yükselen karanlık zerreler (+ fxView'daki zemin bükülmesi). Rastgelelik yok (olay tohumu).
+- **Zemine ışık** (`src/game/lights.ts`): tek radyal doku, toplamalı, zemin katında elips: oyuncu (karakter renginde), halka kapanışı, patlama, lav göleti, mermiler, düşman mermileri (kırmızı).
+- **Bloom** (`src/game/bloom.ts`): yalnız en üst kalite basamağında (Yüksek ya da otomatiğin tepesi) ve tam ışımada. Parlak katmanlar (iz, halka, büyü, ışıma, kıvılcım, mermi, şimşek) ¼ çözünürlüğe çizilip bulanıklaştırılır, toplamalı eklenir. Zemin, gövde, arayüz bloom'a girmez.
+- **Kıvılcımlar**: %30 büyük; yüksek kademede her birinin arkasında hareket izi kopyası (görsel yoğunluk ×2, sim ve havuz aynı).
+
+| Kademe (ışıma) | Büyü | Işık lekeleri | Bloom | Kıvılcım |
+|---|---|---|---|---|
+| Tam (efekt ≥ 0,9) | rün + şok + sütun + tüm parçalar | hepsi | yalnız kalite basamağı 0'da | %100 + iz kopyası |
+| Yarım (≥ 0,5) | rün + şok + sütun + yarım parça | oyuncu, halka, patlama, lav, mermilerin ⅓'ü | yok | %75 |
+| Kapalı (düşük) | rün dairesi + şok dalgası | oyuncu, halka, patlama, lav | yok | %50 |
+
+- Tam ekran filtre yalnız bloom'un ¼ dokusunda; başka filtre yok. Büyük halka ekran flaşı ≤ 120 ms ve ≤ 0,3 (değişmedi, §9).
+- Ölçüm (yazılım GPU, 450 düşman + 200 mermi/sn): yüksek 18 → 14 FPS (bloom + mermi ışıkları), otomatik ve düşük değişmedi. Gerçek telefonda otomatik kip gerekirse basamak indirip bloom'u kapatır.
+- Hedef: orta seviye telefonda 60 FPS, 400 düşman (otomatik kalite ile).
 
 ## 8. Arayüz tasarım sistemi
 
@@ -123,13 +181,17 @@ Kod: `src/ui/theme.ts`. Örnekler: `?rehber=1`.
 
 ## 10. Yapılmayacaklar
 
-- Gerçekçi doku, gölgelendirme, gradyanlı arka plan resmi.
+- Dış görselden alınmış ya da fotoğraf gerçekçiliğinde doku; zemin dokusu kodla, koyu ve düşük kontrastlı kalır (Y2).
+- Başka bir oyunun karakterlerini, sanatını, arayüzünü ya da görünüşünü kopyalamak (yalnız türün genel hissi).
+- Karanlığı gövdelerin üstüne örtmek (ortam ışığı yalnız zemini karartır; tehlike her zaman okunur).
 - Neon pembe/yeşil gibi rolü olmayan "havalı" renkler.
 - Oyuncu efektini düşman efektinden daha konturlu çizmek.
 - Ekranın ortasını kaplayan kalıcı arayüz (duyurular geçici, köşeler küçük).
 - Dış font, dış görsel paketi, büyük bitmap.
 
 ## 11. Sonraki oturumlar için kabul listeleri
+
+> Y1–Y5 sonrası G2–G8 (`CILA_LISTESI.md`) bu belgenin yeni diliyle sürer: dik katta dolgun, üstten ışıklı gövde; yere yatan efektler; ışık/gölge; kademeye bağlı gösteriş. Aşağıdaki S37–S43 listeleri tarihseldir.
 
 - **S37 karakterler:** 6 karakter siluet ve aksesuarla ayırt edilir; yürüme (eğim/uzama), vurulma, ölüm, diriliş; renk körü modunda da ayrılır; çizim maliyeti ölçülür.
 - **S38 düşmanlar/bosslar:** her tür köşeli siluet + kontur, seçkin taç, siluet testi; boss evre renkleri ve saldırı uyarı dili (§4.2) tutarlı; tek atlasa çizim.

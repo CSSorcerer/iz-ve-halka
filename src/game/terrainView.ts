@@ -1,4 +1,4 @@
-/** Arazi çizimi (S27): görünen alandaki sütunlar. Sim'i yalnız okur. */
+/** Arazi çizimi (S27; Y2 yeni malzeme): göletler ve sütunların zemin izi (sütun gövdesi dik katta, `decorArt`). Sim'i yalnız okur. */
 import { Graphics } from 'pixi.js';
 import type { Terrain } from './terrain';
 
@@ -21,25 +21,37 @@ export class TerrainView {
     this.key = k;
     const g = this.g;
     g.clear();
-    if (po) { // göletler: lav parlak kenarlı, buz soluk ve çatlaklı
+    if (po) { // Y2: göletler yeni malzemeyle: lav = kabuklu kenar + kızgın içi + parlak damar; buz = parlak levha, üst kenar ışığı
       const m = t.poolsInRect(x0, y0, x1, y1, this.pool), b = this.pool, lava = po.kind === 'lava';
       for (let i = 0; i < m; i++) {
         const [ox, oy, or, lx, ly, lr] = b.subarray(i * 6, i * 6 + 6);
-        g.circle(ox, oy, or + 6).circle(lx, ly, lr + 6).fill({ color: po.color, alpha: lava ? 0.25 : 0.08 });
-        g.circle(ox, oy, or).circle(lx, ly, lr).fill({ color: lava ? 0x9a2a10 : po.color, alpha: lava ? 0.85 : 0.16 });
-        g.circle(ox, oy, or * 0.7).fill({ color: lava ? 0xff7a2a : 0xffffff, alpha: lava ? 0.55 : 0.06 });
-        if (!lava) g.moveTo(ox - or * 0.5, oy - or * 0.2).lineTo(ox, oy + or * 0.1).lineTo(ox + or * 0.4, oy - or * 0.3).stroke({ width: 2, color: 0xffffff, alpha: 0.25 });
-        else g.circle(ox + or * 0.2, oy - or * 0.25, or * 0.18).fill({ color: 0xffd27a, alpha: 0.5 });
+        const blob = (dr: number, color: number, alpha: number, k = 1) => g.circle(ox, oy, or * k + dr).circle(lx, ly, lr * k + dr).fill({ color, alpha });
+        if (lava) {
+          blob(10, 0x000000, 0.35);          // yanık toprak halesi
+          blob(4, 0x2a1210, 1);               // soğumuş kabuk kenarı
+          blob(0, 0x8a2410, 1);               // koyu erimiş
+          blob(0, 0xd2481a, 0.9, 0.8);        // kızgın
+          blob(0, 0xff8a3a, 0.75, 0.55);      // en sıcak iç
+          g.circle(ox + or * 0.15, oy - or * 0.3, or * 0.2).fill({ color: 0xffd27a, alpha: 0.55 }); // parlama
+          for (let q = 0; q < 3; q++) { // kabuk adacıkları
+            const a = q * 2.1 + ox * 0.01, rr = or * (0.35 + 0.15 * q);
+            g.circle(ox + Math.cos(a) * rr, oy + Math.sin(a) * rr, or * 0.08).fill({ color: 0x3a1410, alpha: 0.8 });
+          }
+        } else {
+          blob(6, 0x000000, 0.25);            // kenar gölgesi
+          blob(3, 0x6fb8d8, 0.22);            // kar/buz kenarı
+          blob(0, po.color, 0.13);            // levha
+          blob(0, 0xffffff, 0.06, 0.75);
+          g.circle(ox, oy - or * 0.08, or * 0.97).stroke({ width: 3, color: 0xffffff, alpha: 0.16 }); // üst kenar ışığı
+          g.moveTo(ox - or * 0.5, oy - or * 0.2).lineTo(ox, oy + or * 0.1).lineTo(ox + or * 0.4, oy - or * 0.3)
+            .moveTo(ox, oy + or * 0.1).lineTo(ox + or * 0.1, oy + or * 0.55).stroke({ width: 2, color: 0xffffff, alpha: 0.22 }); // çatlak
+          g.ellipse(ox - or * 0.3, oy - or * 0.35, or * 0.3, or * 0.08).fill({ color: 0xffffff, alpha: 0.14 }); // yansıma
+        }
       }
     }
     if (!p) return;
+    // Y2: sütunun kendisi dik katta (decorArt + view, y-sıralı); burada yalnız zemine oturduğu iz
     const n = t.pillarsInRect(x0 - p.rMax, y0 - p.rMax, x1 + p.rMax, y1 + p.rMax, this.xs, this.ys, this.rs);
-    for (let i = 0; i < n; i++) {
-      const x = this.xs[i], y = this.ys[i], r = this.rs[i];
-      g.circle(x + 5, y + 7, r + 2).fill({ color: 0x000000, alpha: 0.35 })           // gölge
-        .circle(x, y, r).fill({ color: p.color }).stroke({ width: 3, color: 0x3a3428 })
-        .circle(x, y, r * 0.72).stroke({ width: 2, color: 0xb8ad94, alpha: 0.5 })     // sütun başlığı
-        .circle(x - r * 0.28, y - r * 0.3, r * 0.22).fill({ color: 0xffffff, alpha: 0.12 });
-    }
+    for (let i = 0; i < n; i++) g.circle(this.xs[i], this.ys[i], this.rs[i] + 8).fill({ color: 0x000000, alpha: 0.3 });
   }
 }

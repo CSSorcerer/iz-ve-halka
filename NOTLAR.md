@@ -896,3 +896,118 @@ Ortam seslerinin telefonda duyulup duyulmadığı, düzeyinin (müzik/efektlere 
 ### S56 devir notu (ikinci tur)
 - `npm ci`, 405 test, `npm run build` temiz. `telefon-tur.cjs` (dikey/ölüm, yatay/zafer) yeniden koşuldu: konsol hatası/taşma yok, yeni hata bulunamadı; bu yüzden kod/test değişikliği yok.
 - "KULLANICI ONAYI BEKLİYOR (S56)" maddeleri gerçek telefon gerektirdiği için atlandı; açık kalıyor.
+
+## S57 (G1: görsel temel ve okunabilirlik, `CILA_LISTESI.md`)
+- **Palet:** oyun alanı rolleri `ui/theme.ts` `PAL`a eklendi (kontur, HUD zemini, tehlike ailesi, boss, ödül, taş, durum tonları `STATUS_TINTS`). `main.ts` ve tüm çizim dosyaları (`view`, `playerView`, `fxView`, `bossView`, `ringView`, `fusionView`, `ghostView`, `dmgView`, `shapes`, `charView`, `screenFx`) artık sabit renk içermiyor; test bunu kilitliyor. Kapsam dışı (bilerek): içerik verisi (`content/*`), harita/karakter/düşman malzeme çizimleri (`mapArt`, `terrainView`, `charArt`, `enemyArt`), sim içindeki hasar türü renkleri.
+- **Parlaklık hiyerarşisi:** zemin dekoru `DECOR_ALPHA` 0,7, ortam parçacıkları 0,7, ızgara 0,8 saydamlıkta. Test: her harita × her düşman rengi zeminde ≥ 3:1 ve dekorun en parlak tonundan belirgin parlak.
+- **Düşman mermisi:** yuvarlak yerine koyu çerçeveli, dönen dört köşeli sivri yıldız; renk türden değil tehlike ailesinden (düz `shot` kırmızı, güdümlü `shotHoming` turuncu). Oyuncu mermisi yuvarlak + yumuşak hale kaldı (renk körlüğünde şekil ayırır). Oyuncunun **göktaşı hedef işareti kırmızıdan altına** çekildi (kırmızı/turuncu yalnız tehlike).
+- **Oyuncu halesi:** karakter renginde yumuşak ışık (toplamalı, 4 katman) + ince halka, r 48, hafif nabız; yalnız renk/kademe değişince yeniden çizilir.
+- **Vurulma:** kırmızı kenar vinyeti (0,45 sn), 80 ms kırmızı renk flaşı, standart `hit` sarsıntısı (titreşim önceden vardı). Vinyet tek doku + tek Sprite (`game/screenFx.ts`).
+- **Düşük can (< %30):** kenar kalp atışı ritmiyle nabız atar (can azaldıkça hızlanır ve koyulaşır) + yeni `heartbeat` sesi (alçak "lub-dub", müziği hafif kısar). Ritim tek yerde: `game/lowHp.ts`. Ölümsüzde (eğitim) ve run bitince yok.
+- **Kamera:** `Camera.follow`: yumuşak takip + yumuşatılmış, en çok 60 birimlik önden bakış (ani yön değişiminde kamera savrulmaz).
+- **Sarsıntı standardı:** `core/camera.ts` `SHAKE` tablosu (halka küçük/büyük, vuruş, boss uyarı/evre/ölüm, oyuncu ölümü; genlik + süre). Boss evresi/ölümü ve oyuncu ölümü artık sarsar (ses olaylarından).
+- **Azaltılmış hareket:** yeni ayar (Ayarlar → Erişilebilirlik) ya da sistemin `prefers-reduced-motion` tercihi: sarsıntı ×0,3, önden bakış yarım, kırmızı ve beyaz ekran flaşı yok, düşük can nabzı sabit kenar. `settings.reduceMotion` (eski kayıtta yok → kapalı).
+- **Işıma tek yerden:** `game/look.ts` `glowLevel(fx)`: efekt yoğunluğu ≥ 0,9 tam, ≥ 0,5 yarım, altı kapalı (düşük kalite basamağı ve "düşük efekt" ayarı). İz ışıması, halka halesi, lav parlaması, oyuncu halesinin ışık katmanı, ışın halesi buna bağlı.
+- **Çizgi kalınlığı:** `lw()` ince çizgileri (≤ 2,5) en az 1,5 cihaz pikseline çeker (dünya ölçeği × çözünürlük); 3x telefonda 1–1,25x basamağında ince halkalar/uyarı çizgileri kaybolmuyor. Her karede `setLook` ile güncellenir.
+- Test: `game/g1look.test.ts` (15 test). 420 test geçiyor, build temiz.
+- Playwright (390×844 ve 844×390, DPR 2; 76 düşman, okçu/büyücü mermileri): önce/sonra görüntüleri karşılaştırıldı, konsol hatası yok. `telefon-perf.cjs 1` (yazılım GPU): yüksek 23 → 21 FPS (ölçüm gürültüsü sınırında), otomatik 53 → 55, düşük 60 → 60; JS aşamaları < 0,15 ms.
+
+### KULLANICI ONAYI BEKLİYOR (S57)
+- Gerçek telefonda: düşman mermileri (kırmızı/turuncu yıldız) kendi mermilerinden ilk bakışta ayrılıyor mu? Oyuncu halesi kalabalıkta yeterli mi, fazla mı?
+- Vurulma vinyeti/flaşı ve düşük can nabzı + kalp sesi rahatsız edici mi, yeterince fark ediliyor mu? "Azaltılmış hareket" ayarıyla da dene.
+- Zemin dekoru fazla mı söndü (harita karakteri kayboldu mu)? Önden bakan kamera baş döndürüyor mu?
+
+## S58 (Y1: perspektif ve derinlik, `CILA_LISTESI.md` bölüm Y)
+- Yön kararı (kullanıcı, 2026-12-14): düz neon/vektör yerine "sahte 3D" + gösteriş; Pixi ve kodla üretim kalır, sim'e dokunulmaz. Başka oyunun görünüşü kopyalanmaz.
+- **Eğik bakış** (`game/depth.ts`): dünya kabı dikeyde `TILT` 0,8 sıkışır; zemin, iz, halka, boss alanı, aura/kalkan, oyuncu halesi yere yatar. Gövdeler **dik kat**ta: kap ölçeği `1/TILT`, konum `standY(y, yükseklik)` (düşman/boss, oyuncu bedeni + can çubuğu, sandık, hayalet, Çift Gölge bedeni, mermi, düşman mermisi, kıvılcım, taş, hasar sayısı). Döndürme bu katta eğilmeden çalışır; düşman yön açısı ekranda hesaplanır.
+- **Ayak = sim konumu**: gövde yarıçap × 0,6 yukarıda, gölge tam ayakta (çarpışma gölgeden okunur). Mermi/kıvılcım 10, taş 5–7 birim yukarıda.
+- **Girdi**: joystick/klavye yönü `screenDirToWorld` ile ekranda itilen yöne gider (hız aynı).
+- **Görüş**: `tiltedScale`: kısa kenar kuralı aynı; dikeyde görünen yarı yükseklik ≤ 800 birim (390×844'te ~%8 yakınlaşma). `placeGrid`/`mapView.sync` görünür alanı `viewBounds` ile (dikeyde 1/TILT fazla).
+- **Y-sıralama**: düşman katında bant (kova, 8 birim) sıralaması, O(n), ayırma yok; parçacık j ← düşman order[j]. Oyuncu okunabilirlik için hep düşmanların üstünde.
+- **Gölge**: tek doku (yumuşak elips), tek ParticleContainer; düşman + oyuncu + sandık. Işıma tam değilken (orta/düşük efekt) yalnız oyuncu/elit/boss/sandık.
+- **Sis**: `game/horizon.ts` ekranın üst %26'sı harita zemin renginde koyulaşır, alt %12 hafifçe (tek gradyan doku, iki Sprite). Oyuncudan 620–820 birim uzaktaki düşmanlar %35'e kadar söner (dikey ekranda görünür hale gelen doğma halkası kenarda belirerek gelir); boss sönmez.
+- Test: `game/depth.test.ts` (8 test: eğim aralığı, ölçek sınırı, görünür alan, girdi izdüşümü, dik kat konumu, bant sıralaması, sis). 428 test geçiyor, build temiz.
+- Görüntü: `scripts/gorsel-ekran.cjs <klasör> <etiket>` (yeni; 4 harita × 390×844/844×390, DPR 2, sabit tohum, oyuncu daire çizer). Konsol hatası yok.
+- `telefon-perf.cjs 1` (yazılım GPU, 450 düşman): önce yüksek 21 / otomatik 50 / düşük 60 / düşük+30 60 FPS; sonra 19 / 40 / 59 / 60. Ayrıştırma: ufuk sisi ~1,5 FPS, 450 gölge ~6 FPS (yazılım rasterleştiricide dörtgen başına maliyet; boyutu küçültmek değiştirmedi). Bu yüzden gölgeler orta efekt basamağında yalnız önemli gövdelere iniyor; gerçek telefon GPU'sunda farkın çok daha küçük olması beklenir, otomatik kalite gerekirse basamak indirir. JS: düşman aşaması 0,13 → 0,16 ms.
+- Zemin hâlâ çok koyu olduğu için gölgeler zor seçiliyor; Y2'deki dokulu zemin ve Y5 tonuyla belirginleşecek. Dekor objeleri (sütun, kaya) Y2'de yükseklik kazanacak.
+
+### KULLANICI ONAYI BEKLİYOR (S58 / Y1)
+- Gerçek telefonda eğik bakış: joystick yönü doğal mı (yukarı itince ekranda tam yukarı gidiyor mu)? Baş döndürme ya da "kayma" hissi var mı?
+- Eğim miktarı (0,8) yeterli mi, daha eğik mi olsun (0,75)? Gövdelerin yerden yüksekliği (gölge ile beden arası) doğal mı?
+- Dikey ekranda üst kenar sisi ve uzak düşmanların sönük gelmesi rahatsız ediyor mu; düşmanlar geç mi fark ediliyor?
+- 400+ düşmanlı sahnede FPS (otomatik kalite): Y1 öncesine göre belirgin düşüş var mı?
+
+## S59 (Y2: zemin malzemesi)
+- **Dokulu zemin** (`game/ground.ts`, saf piksel üretici; `mapArt.ts` tuvale basar): nokta ızgarası kapandı. Periyodik değer gürültüsü + fbm, Voronoi (lav çatlağı, buz levhası). Malzemeler: bozkır toprak + çimen yaması + çakıl; tapınak şaşırtmalı 128'lik taş döşeme, aşınmış derz, yıpranma; lav bazalt + kızgın kenarlı soğumuş çatlak; buz levha + kar birikintisi. Palet `groundPalette` (harita zemini/ızgarasından + malzeme tonu), hiçbir piksel `light` tonunu aşmaz.
+- **Varyasyon**: 512 kesintisiz döşeme + 128 px/640 birimlik "büyük leke" (yalnız koyulaştırır) → tekrar 2560'ta bir. Leke katmanı düşük kademede (ışıma 0) kapalı.
+- **Dekor objeleri** (`game/decorArt.ts`): kaya, kırık sütun, kemik, kristal, kuru ağaç; düşman atlasına nötr gri + üstten ışıkla çizilir, harita tonu tint. 190'lık hücre başına deterministik karma, gölet/sütun üstüne düşmez, çarpışma yok. `DecorField` yalnız görünen hücre aralığı değişince yeniden hesaplar. Düşmanlarla aynı ParticleContainer'da, birlikte bant sıralaması (indeks ≥ n → dekor); gölgeli.
+- **Arazi**: sütunlar dik (atlasın 128'lik hücresi, kaide/yivli gövde/başlık), y-sıralı; zeminde oturma izi. Lav göleti (hale, kabuk, kızgın iç, adacık) ve buz levhası (kenar gölgesi, üst kenar ışığı, çatlak, yansıma) yeni dilde.
+- **Bütçe**: ilk denemede zemin + leke + dekor üç tam ekran döşeme yazılım GPU'da otomatik 40 → 35 FPS'e indirdi; zemin ve dekor çizgileri tek dokuya pişirilince geri geldi.
+- Test: `game/y2ground.test.ts` (10 test: periyodiklik, kenar dikişi, determinizm, düşman/element/mermi kontrastı en parlak piksele karşı, zemin aralığı, leke katmanı, dekor hücre sınırı, yerleşim yoğunluğu, dekor sönüklüğü, gölet/sütun dışlama). 438 test geçiyor, build temiz.
+- `telefon-perf.cjs 1` (yazılım GPU): Y1 sonrası 19 / 40 / 59 / 60 → Y2 sonrası 18 / 41 / 60 / 60 FPS (yüksek / otomatik / düşük / düşük+30). JS düşman aşaması 0,15 ms.
+- Görüntü: 4 harita × dikey/yatay, konsol hatası yok.
+
+### KULLANICI ONAYI BEKLİYOR (S59 / Y2)
+- Gerçek telefonda zemin dokuları: harita karakteri belli mi, fazla mı "gürültülü"? Düşmanlar ve mermiler zeminden hâlâ ilk bakışta ayrılıyor mu (özellikle Buz Gölü ve Tapınak)?
+- Dekor objeleri (kaya, kemik, kristal, ağaç, kırık sütun) sıklığı ve boyu uygun mu? Kemikler fazla dikkat çekiyor mu?
+- Run başında (harita yüklenirken) takılma oluyor mu? Doku üretimi telefonda birkaç yüz ms sürebilir.
+- Döşeme tekrarı (aynı desenin tekrar ettiği) fark ediliyor mu?
+
+## S60 (Y3: dolgun gövdeler)
+- **Düşmanlar** (`enemyArt.ts`): siluetler aynı, içi koyu dolgu yerine üstten ışıklı dolgu (`SHADE` alt/gövde/üst tonları, sol üst parlama), kontur tür renginde ve inceldi (3,5 → 2,6). Bölünen üç dolgun küre. Atlasa nötr gri, tür rengi tint.
+- **Dönme yok** (`view.ts`): ışık hep üstten kalsın diye gövde dönmez; yatay harekete (duruyorsa oyuncuya) göre aynalanır, hızla 0,12 rad ileri eğilir, yürürken r × 0,18 sekme. Simetrik türler (`NO_ROTATE`) aynalanmaz. Elit görünüşte %15 büyük (sim yarıçapı aynı).
+- **Boss**: atlasa her boss için evre 1 ve 2 gövdesi (`bossPhase`: parlayan çatlaklar, çekirdek, kopan kabuk); `sim.boss.phase`a göre doku seçilir, evreyle %6/%12 büyür; gölgesi büyük (r/26). Eski yavaş dönüş kaldırıldı.
+- **Oyuncu** (`charArt.ts` `drawCharacter`): yandan görünen dik figür: başlık (`CORE_R` beden rengi) + yüz boşluğunda karakter renginde parıltı (r 6) + cüppe (koyu astar, karakter rengi, arkaya savrulan etek) + adım atan ayaklar; aksesuarlar yan görünüşe taşındı (atkı, alev tacı, kristal asa, hız kopyaları, mühür, ikiz küre). Yön yalnız sağ/sol (`cos(dir)`). `PlayerView`: ileri eğilme, adım sekmesi, basışta basıklık, ölçek 1,2; ayaklar gölgede. Hayalet ve Çift Gölge bedeni aynı figür. Menü portresi yeni boya göre ölçeklendi.
+- Test: `charArt.test.ts` (Sürat Ruhu kopya filtresi yeni çizime göre; +3 test: ayna, dik duruş, adım), `enemyArt.test.ts` (+3 test: ışık sırası, üç tonun kullanımı, boss evreleri farklı ve hücreye sığar). 444 test geçiyor, build temiz.
+- `telefon-perf.cjs 1` (yazılım GPU): Y2 sonrası 18 / 41 / 60 / 60 → Y3 sonrası 18 / 45 / 60 / 60 FPS (fark gürültü sınırında; çizim maliyeti aynı: atlas tek doku).
+- Görüntü: 4 harita × dikey/yatay + Sütunlar Tapınağı boss (Silgi Kraliçe, 3. evre) önce/sonra; konsol hatası yok.
+- `scripts/gorsel-ekran.cjs` dördüncü argüman: boss evresi (0/1/2) → haritanın ilk boss'u oyuncunun yanına çıkarılır (debug, yalnız görüntü).
+
+### KULLANICI ONAYI BEKLİYOR (S60 / Y3)
+- Gerçek telefonda: düşmanlar dolgun hâlleriyle kalabalıkta hâlâ tür tür ayrılıyor mu? Tehlike ilk bakışta okunuyor mu (kontur inceldi)?
+- Düşmanların dönmeyip yalnız sağa/sola bakması doğal mı; okçu/koşucu gibi yönlü türlerde nereye gittikleri anlaşılıyor mu?
+- Oyuncu figürü (başlık + cüppe) yeterince büyük ve okunaklı mı? Karakterler aksesuarlarından ayırt ediliyor mu? Menüdeki portreler düzgün mü?
+- Boss evre değişiminde gövdenin çatlayıp parlaması fark ediliyor mu?
+
+## S61 (Y4: gösteriş — büyü ve ışık efektleri)
+- **Bloom** (`game/bloom.ts`): yalnız kalite basamağı 0 + tam ışımada. Dünyanın parlak çocukları (iz/halka, büyü, fxView, birleşim, mermi, kıvılcım, şimşek) görünürlük geçici değiştirilerek ¼ çözünürlüklü RenderTexture'a çizilir (`renderer.render({ container: world, transform: L/4 })`), BlurFilter ile ikinci ¼ dokuya, ekranda ×4 toplamalı Sprite (arayüzün altında). Diğer kademelerde eski sahte ışıma.
+- **Halka kapanışı** (`game/spellFx.ts`): zeminde rünlü daire + şok dalgası, dik katta ışık sütunu; element parçaları: ateş alev dilleri, buz düşen kıymık (yerde kırılır), şimşek gökten dallanan yıldırım, boşluk içe dönen yükselen zerreler. Büyüklük `caught/12`. Kademe: 0 yalnız rün + şok, 1 + sütun + yarım parça, 2 hepsi. Tohum olay tick'i (titreme yok).
+- **Zemine ışık** (`game/lights.ts`): radyal doku, toplamalı ParticleContainer (320), zemin katında: oyuncu, halka, nova, lav göleti (nefes), mermi ve düşman mermisi (tam: hepsi, yarım: ⅓, düşük: yok).
+- **Kıvılcım** (`view.ts`): %30 büyük, `particleShare` tam/orta/düşük = %100/%75/%50 (eski düşük %30), tam ışımada her kıvılcıma geri konuma doğru iz kopyası (katman kapasitesi 2×, sim havuzu aynı).
+- `scripts/gorsel-ekran.cjs`: `KALITE=high|low|auto` (kaliteyi sabitler), `BUYU=<sn>` (duraklatılmış sahneye dört elementin halka kapanışını yazar; yalnız görüntü), `HALKA=<ms>` (gerçek kapanışı yakalamaya çalışır; düşman izi bölerse tutmayabilir).
+- Test: `game/y4fx.test.ts` (6 test: bloom kademesi, kıvılcım payı, mermi ışığı kademesi, büyü boyutu/parça, element başına çizim ve kademe artışı + ömür sonu, determinizm). 450 test geçiyor, build temiz.
+- `telefon-perf.cjs 1` (yazılım GPU): Y3 sonrası 18 / 45 / 60 / 60 → Y4 sonrası 14 / 40 / 60 / 60 FPS. Yüksek kipteki düşüş bloom + 200 mermi ışığından (yazılım rasterleştiricide ikinci çizim); otomatik/düşük etkilenmedi.
+- Görüntü: Gece Bozkırı ve Lav Ovası, yüksek kalite, dört element kapanışı önce/sonra + düşük kalite sonra; konsol hatası yok.
+
+### KULLANICI ONAYI BEKLİYOR (S61 / Y4)
+- Gerçek telefonda halka kapanışı: rün dairesi, ışık sütunu, element parçaları (alev, buz kıymığı, yıldırım, boşluk zerresi) "gösterişli" mi, fazla mı? Kalabalıkta düşmanları ve düşman mermilerini örtüyor mu?
+- "Yüksek" kalitede bloom: güzel mi, yoksa bulanık/aşırı parlak mı? Isınma ve FPS ("Yüksek" ile "Otomatik" karşılaştır).
+- Zemin ışıkları (oyuncu çevresi, mermiler, lav) okunabilirliği bozuyor mu?
+- "Düşük" kalitede sade sürüm (yalnız rün dairesi + şok dalgası) yeterli mi?
+
+## S62 (Y5: ton ve ortam ışığı) — Y bölümü bitti
+- **Karanlık fantastik palet** (`ui/theme.ts`): `bg #0c0a12` (mor-kömür), yüzeyler koyu sıcak mor (`#1b1624`/`#282034`), çizgi sönük bronz-mor, yazılar sıcak parşömen (`#f5efe4`…`#94887a`). PAL: `outline`/`ink`/`track`/`chipBg` yeni tona, yeni `hudEdge #7a6548` (eski bronz). Harita zeminleri koyulaştı (`content/maps.ts`). Tüm kontrast testleri (arayüz ≥ 4,5, oyun alanı ≥ 3) geçiyor.
+- **Ortam ışığı** (`game/ambientLight.ts`, `MapDef.light`): harita başına ortam rengi (bozkır soğuk ay ışığı, tapınak sıcak meşale, lav kızıl pus, buz soğuk mavi), sis/ufuk tonu, kenar oranı (0,6). Tek Sprite, çarpma karışımı, oyuncunun dünya konumunda ışık deliği (eğik bakışta elips), yukarısı ayrıca koyu (ufuk). **Yalnız zemin katını karartır** (dünya kabında zemin + arazinin üstünde, ışık/iz/gövdelerin altında): ilk deneme tam ekrandı, Buz Gölü'nde düşman-zemin kontrastı 2,1'e iniyordu (test yakaladı); zemin katına alınınca kenarda kontrast yükseliyor. Dekor objeleri (düşman katında) aynı oranda karartılıyor. Orta/yüksek kademe; açıkken ayrı ufuk sisi çizilmez, düşükte Y1 ufuk sisi haritanın sis tonunda.
+- **HUD**: tecrübe çubuğunun altında, can çubuğunun çevresinde ve boss çubuğunda bronz çerçeve; çip/çubuk zeminleri yeni ton. Yazı/çubuk renkleri zeminlerinde ≥ 4,5 (test).
+- Test: `game/y5tone.test.ts` (6 test: harita ışığı tanımı, ufuk, ışık deliği, en karanlık kenarda kontrast ≥ 3 ve merkezden düşük değil, HUD ≥ 4,5, palet yönü). 456 test geçiyor, build temiz.
+- Görüntü: 4 harita × dikey/yatay, Y öncesi (Y0) / sonrası (Y5) seti + büyü sahnesi (yüksek kalite); konsol hatası yok.
+
+### Y1–Y5 performans tablosu (`telefon-perf.cjs`, 390×844 DPR 3, 450 düşman + 200 mermi/sn, **yazılım GPU**: gerçek telefonu temsil etmez)
+| Aşama | yüksek | otomatik | düşük | düşük+30 |
+|---|---|---|---|---|
+| Y öncesi (G1 sonu) | 21,2 | 49,5 | 60,2 | 60,1 |
+| Y1 eğik bakış, gölge, ufuk | 18,9 | 40,1 | 60,0 | 59,9 |
+| Y2 zemin, dekor | 18,1 | 40,8 | 60,0 | 60,1 |
+| Y3 dolgun gövde | 17,9 | 45,0 | 60,2 | 60,0 |
+| Y4 bloom, büyü, ışık | 14,0 | 40,3 | 60,1 | 60,2 |
+| Y5 ton, ortam ışığı | 10,5 | 30,7 | 59,5 | 60,0 |
+| Y5, CPU 4x kısma | 8,0 | 22,8 | 40,2 | 57,8 |
+
+- Düşük kademe Y boyunca 60 FPS'te kaldı (gölgeler yalnız önemli gövdelerde, bloom/ortam ışığı/mermi ışığı/büyü parçaları yok). JS aşamaları < 0,25 ms (düşman aşaması 0,13 → 0,16 ms); maliyet tamamen piksel dolumu.
+- Yüksek/otomatikteki düşüşün kaynakları (ayrıştırarak ölçüldü): 450 gölge ~6 FPS (Y1), bloom + 200 mermi ışığı ~4 FPS (Y4, yalnız yüksek), ortam ışığı ~5 FPS (Y5). Yazılım rasterleştiricide her tam ekran geçiş pahalı; telefon GPU'sunda bu geçişler çok daha ucuz olmalı. Otomatik kip ölçümde 1,25x çözünürlükte kaldı (20 sn'de basamak inmedi) — gerçek telefonda yavaşsa otomatik kalite eşiklerinin (`core/quality.ts` `AQ`) gözden geçirilmesi gerekebilir.
+
+### KULLANICI ONAYI BEKLİYOR (S62 / Y5 ve Y bölümünün tamamı)
+- Gerçek telefonda karanlık fantastik ton: menü/kart/duraklatma panelleri (parşömen yazı, koyu mor yüzey) okunaklı ve hoş mu?
+- Ortam ışığı: oyuncu çevresindeki aydınlık alan yeterince büyük mü; kenarların kararması düşmanları geç fark ettiriyor mu (düşmanlar kararmıyor, yalnız zemin)? Haritaların renk havası (ay ışığı, meşale, kızıl pus, buz) belli mi?
+- HUD bronz çerçeveleri yerinde mi, fazla mı?
+- En önemlisi: "Otomatik" kalitede gerçek telefonda FPS ve ısınma. Yazılım GPU'da otomatik 50 → 31 FPS düştü; telefonda belirgin yavaşlama varsa yaz, kademe eşikleri ya da hangi efektin hangi basamakta kapanacağı ayarlanır.

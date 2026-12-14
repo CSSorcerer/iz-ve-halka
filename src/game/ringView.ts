@@ -7,6 +7,8 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { RING_FX_SLOTS, type Sim } from './sim';
 import { STEP } from '../core/loop';
 import { shapeMark } from './shapes';
+import { PAL } from '../ui/theme';
+import { lw } from './look';
 
 const FX_LIFE = 0.75; // sn
 const ALPHA_BANDS = 6;
@@ -30,7 +32,7 @@ export class RingView {
   constructor() {
     this.under.addChild(this.fill, this.trail);
     for (let k = 0; k < LABELS; k++) {
-      const t = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontWeight: '800', fontSize: 26, fill: 0xffffff, align: 'center', stroke: { color: 0x0e0c1a, width: 6 } } });
+      const t = new Text({ text: '', style: { fontFamily: 'system-ui, sans-serif', fontWeight: '800', fontSize: 26, fill: PAL.white, align: 'center', stroke: { color: PAL.outline, width: 6 } } });
       t.anchor.set(0.5);
       t.visible = false;
       this.labels.push(t);
@@ -68,7 +70,7 @@ export class RingView {
       const w0 = elem === 2 ? 3 : 4, grow = elem === 2 ? 6 : 10;
       // zincir büyüdükçe dış hat kalınlaşır
       const comboW = 1 + Math.min(4, ev.combo - 1) * 0.18;
-      g.stroke({ width: (w0 + grow * u) * comboW, color: age < flash ? 0xffffff : col, alpha: a, join: 'round' });
+      g.stroke({ width: (w0 + grow * u) * comboW, color: age < flash ? PAL.white : col, alpha: a, join: 'round' });
       if (this.shapes) { // S17: kenar boyunca element şekli (renge bakmadan okunur)
         const shape = sim.cfg.content.ring.elements[elem]?.shape ?? 'circle';
         const every = Math.max(1, Math.floor(ev.n / 8));
@@ -79,7 +81,7 @@ export class RingView {
         g.moveTo(cx + (xs[0] - cx) * k, cy + (ys[0] - cy) * k);
         for (let i = 1; i < ev.n; i++) g.lineTo(cx + (xs[i] - cx) * k, cy + (ys[i] - cy) * k);
         g.closePath();
-        g.stroke({ width: 3, color: 0xffffff, alpha: 0.55 * a, join: 'round' });
+        g.stroke({ width: 3, color: PAL.white, alpha: 0.55 * a, join: 'round' });
       }
     }
     // Yankı (S20): bekleyen yankı soluk kesikli kontur, vurduğunda parlayan kontur
@@ -91,8 +93,8 @@ export class RingView {
       g.moveTo(ec.xs[0], ec.ys[0]);
       for (let i = 1; i < ec.n; i++) g.lineTo(ec.xs[i], ec.ys[i]);
       g.closePath();
-      if (pending) g.stroke({ width: 2, color: ec.color, alpha: 0.35 + 0.2 * Math.sin(nowT * 0.4) });
-      else { const a = 1 - age / 0.5; g.fill({ color: ec.color, alpha: 0.2 * a }).stroke({ width: 6 * a + 1, color: 0xffffff, alpha: a }); }
+      if (pending) g.stroke({ width: lw(2), color: ec.color, alpha: 0.35 + 0.2 * Math.sin(nowT * 0.4) });
+      else { const a = 1 - age / 0.5; g.fill({ color: ec.color, alpha: 0.2 * a }).stroke({ width: 6 * a + 1, color: PAL.white, alpha: a }); }
     }
     // Yazı: "HALKA ×n"
     const start = Math.max(0, sim.rings - fresh);
@@ -163,9 +165,9 @@ export class RingView {
           const e = Math.min(d, s + dash);
           g.moveTo(rx + ux * s, ry + uy * s).lineTo(rx + ux * e, ry + uy * e);
         }
-        g.stroke({ width: 2.5, color: 0xffffff, alpha: 0.7, cap: 'round' });
+        g.stroke({ width: lw(2.5), color: PAL.white, alpha: 0.7, cap: 'round' });
       }
-      g.circle(hx, hy, 8 + Math.sin(now * 0.012) * 2.5).stroke({ width: 2.5, color: 0xffffff, alpha: 0.85 });
+      g.circle(hx, hy, 8 + Math.sin(now * 0.012) * 2.5).stroke({ width: lw(2.5), color: PAL.white, alpha: 0.85 });
     }
   }
 }
