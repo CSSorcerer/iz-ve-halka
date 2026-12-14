@@ -192,3 +192,4 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S16: "yeni oyuncu eğitimsiz de anlıyor mu")
 - Son testte: eğitimi ilk açılışta (kaydı sil → Oyna) dene; metinler yeterince açık mı, süreler (`TUTORIAL_STEPS.maxSec`) uygun mu? Beğenmezsen eğitimsiz anlaşılırlık için halka ipucu çizgisi ve metinler ayarlanır.
 - Sonraki: S17 (Sonnet / medium): erişilebilirlik (renk körlüğü, basit halka, sol el, yazı boyutu).
+- ZİNCİR DURDU: S16 oturumu S17'yi açamadı (oturum zinciri derinlik sınırı 8/8). S17'yi kullanıcı yeni bir kök oturumdan elle başlatmalı (prompt OTOMATİK ZİNCİR MODU'ndaki kalıp, kod S17).
