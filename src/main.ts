@@ -17,7 +17,7 @@ import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
 import { devStatsVisible } from './core/devstats';
 import { Perf } from './core/perf';
-import { AutoQuality, resolveQuality, lowBattery, SAVER_LEVEL } from './core/quality';
+import { AutoQuality, resolveQuality, lowBattery, SAVER_LEVEL, startLevel } from './core/quality';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
 import { TimeScale } from './core/timescale';
@@ -331,7 +331,8 @@ async function boot() {
   const FX_DENSITY = [0.3, 0.65, 1];
   let minFrameMs = 0;
   // Otomatik kalite (S45): kare süresi tutmazsa çözünürlük → efekt → 30 FPS; düşük pilde 30 FPS
-  const autoQ = new AutoQuality();
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const autoQ = new AutoQuality(startLevel(window.devicePixelRatio || 1, nav.hardwareConcurrency, nav.deviceMemory));
   let qualityNow = { level: 0, res: 1, fx: 1, fps: 60 as 30 | 60 };
   const applyQuality = () => {
     const st = save.data.settings;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AutoQuality, AQ, QUALITY_LEVELS, resolveQuality, lowBattery, SAVER_LEVEL, LOW_LEVEL } from './quality';
+import { AutoQuality, AQ, QUALITY_LEVELS, resolveQuality, lowBattery, SAVER_LEVEL, LOW_LEVEL, startLevel } from './quality';
 import { sanitizeSettings, defaultSave } from './save';
 
 /** `sec` saniye boyunca `ms` aralıklı kare besler; değişim sayısını döndürür. */
@@ -47,7 +47,9 @@ describe('S45 otomatik kalite', () => {
   it('30 → 60 denemesi JS iş yükü düşükse yapılır', () => {
     const q = new AutoQuality(SAVER_LEVEL), c = { t: 0 };
     run(q, c, 40, 33.4, 10); expect(q.level).toBe(SAVER_LEVEL);
-    run(q, c, 40, 33.4, 3); expect(q.level).toBe(LOW_LEVEL);
+    let first = -1; // 60'a çıkış denendi; 33 ms kare 60 FPS'e yetmiyorsa hemen geri dönmesi de doğru
+    for (const end = c.t + 40000; c.t < end; c.t += 33.4) if (q.feed(c.t, 33.4, 3) && first < 0) first = q.level;
+    expect(first).toBe(LOW_LEVEL);
   });
   it('pil tasarrufu tabanı: düşük pilde 30 FPS, yukarı çıkılmaz', () => {
     const q = new AutoQuality(), c = { t: 0 };
@@ -67,5 +69,31 @@ describe('S45 otomatik kalite', () => {
     expect(resolveQuality('auto', 0, 60, 1, 1).res).toBe(1);
     expect(defaultSave().settings.quality).toBe('auto');
     expect(sanitizeSettings({ ...defaultSave().settings, quality: 'x' as never }).quality).toBe('auto');
+  });
+});
+
+describe('telefon performansı: başlangıç ve çok yavaş kare', () => {
+  it('çok yavaş kareler (≥1,8× hedef) tek pencerede basamak düşürür', () => {
+    const q = new AutoQuality(), c = { t: 0 };
+    run(q, c, AQ.warmup / 1000 + AQ.window / 1000 * 2 + 0.5, 50); // ~20 FPS
+    expect(q.level).toBeGreaterThanOrEqual(1);
+  });
+  it('hafif yavaş kareler eski kuralı korur (iki pencere gerekir)', () => {
+    const q = new AutoQuality(), c = { t: 0 };
+    q.hold(0, 0);
+    run(q, c, AQ.window / 1000 * 1.2, 21); // ~1,26× hedef, tek pencere
+    expect(q.level).toBe(0);
+  });
+  it('başlangıç basamağı cihaz ipuçlarına göre', () => {
+    expect(startLevel(2, 8, 8)).toBe(0);
+    expect(startLevel(3, 8, 8)).toBe(1);
+    expect(startLevel(2, 4, undefined)).toBe(1);
+    expect(startLevel(3, 2, 4)).toBe(2);
+    expect(startLevel(1, undefined, undefined)).toBe(0);
+    expect(startLevel(2, 8, 1)).toBe(2);
+  });
+  it('başlangıç basamağı çözünürlüğü düşürür, kullanıcı "yüksek"i seçerse etkilemez', () => {
+    expect(resolveQuality('auto', startLevel(3, 8, 8), 60, 1, 3).res).toBe(1.5);
+    expect(resolveQuality('high', startLevel(3, 8, 8), 60, 1, 3).res).toBe(2);
   });
 });
