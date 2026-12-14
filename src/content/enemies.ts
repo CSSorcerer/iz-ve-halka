@@ -3,10 +3,10 @@ import type { EnemyDef } from './types';
 /** `weight` yalnız yük testi/debug rastgele çağrısı içindir (Sürü: 0, yalnız dalgalarda ve formasyonlarda). Dalga karışımı `waves.ts`'te.
  * Dizideki sıra = `enemies.kind` değeri (debug paneli: 0 Sürüngen, 1 Koşucu, 2 Tank, 3 Sürü). */
 export const ENEMIES: readonly EnemyDef[] = [
-  { id: 'surungen', name: 'Sürüngen', color: 0xff4f6d, radius: 11, hp: 6, speedMin: 65, speedMax: 100, weight: 1, xp: 1, touch: 4 },
-  { id: 'kosucu', name: 'Koşucu', color: 0xffb347, radius: 11, hp: 4, speedMin: 120, speedMax: 150, weight: 1, xp: 1, touch: 3, resist: { ice: -0.25 } },
-  { id: 'tank', name: 'Tank', color: 0xb36bff, radius: 16, hp: 12, speedMin: 50, speedMax: 70, weight: 1, xp: 3, touch: 5, armor: 2, resist: { fire: 0.25 } },
-  { id: 'suru', name: 'Sürü', color: 0x5ee6a8, radius: 8, hp: 2, speedMin: 105, speedMax: 135, weight: 0, xp: 1, touch: 2 },
+  { id: 'surungen', name: 'Sürüngen', color: 0xff4f6d, radius: 11, hp: 6, speedMin: 65, speedMax: 100, weight: 1, xp: 1, touch: 4, desc: 'Sana doğru sürünen sıradan yaratık; kalabalıkta tehlikeli.' },
+  { id: 'kosucu', name: 'Koşucu', color: 0xffb347, radius: 11, hp: 4, speedMin: 120, speedMax: 150, weight: 1, xp: 1, touch: 3, resist: { ice: -0.25 }, desc: 'Hızlı ama kırılgan; buza karşı zayıf.' },
+  { id: 'tank', name: 'Tank', color: 0xb36bff, radius: 16, hp: 12, speedMin: 50, speedMax: 70, weight: 1, xp: 3, touch: 5, armor: 2, resist: { fire: 0.25 }, desc: 'Yavaş, zırhlı; halka zırhı yok sayar.' },
+  { id: 'suru', name: 'Sürü', color: 0x5ee6a8, radius: 8, hp: 2, speedMin: 105, speedMax: 135, weight: 0, xp: 1, touch: 2, desc: 'Küçük ve çok sayıda; dalgalar halinde gelir.' },
   // S22: menzilli, halka karşıtları, destekçiler (yalnız dalgalarda; weight 0)
   { id: 'silgi', name: 'Silgi', color: 0xf2f2f2, radius: 12, hp: 8, speedMin: 100, speedMax: 120, weight: 0, xp: 2, touch: 3,
     ai: { erase: true }, desc: 'İzine koşar ve değdiği yerden eskisini siler.' },

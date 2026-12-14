@@ -445,7 +445,20 @@ export interface EvolutionDef {
   desc: string;
 }
 
+/** Kodeks kayıt türleri (S24). */
+export const CODEX_KINDS = ['enemy', 'boss', 'weapon', 'evolution', 'element', 'fusion'] as const;
+export type CodexKind = (typeof CODEX_KINDS)[number];
+
+/** Kodeks kaydı: `id` ilgili tanımın id'si (evrimde EvolutionDef.id). */
+export interface CodexEntry {
+  kind: CodexKind;
+  id: string;
+  lore: string;
+  tip: string;
+}
+
 export interface Content {
+  codex: readonly CodexEntry[];
   evolutions: readonly EvolutionDef[];
   bosses: readonly BossDef[];
   ring: RingDef;

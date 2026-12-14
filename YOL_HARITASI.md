@@ -179,7 +179,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [ ] **Run kuralı kartları**: her run başında 1 rastgele kural
 - [ ] **Günlük mücadele**: her gün aynı seed, kendi rekorunu kırmaya çalış
 - [ ] Başarımlar (oyun içi liste)
-- [ ] Kodeks: düşman, silah ve evrim ansiklopedisi
+- [ ] Kodeks: düşman, silah ve evrim ansiklopedisi (S24: tüm metinler `content/codex.ts`; arayüz S34)
 - [ ] **Yankı sistemi**: önceki run'ın build'i sonraki run'da hayalet müttefik
 
 ---

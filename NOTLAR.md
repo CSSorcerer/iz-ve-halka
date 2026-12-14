@@ -270,3 +270,14 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S23: "16 düşman tamam")
 - Debug → "Özel düşman +5" (yeni 4 tür) ve "Elit Tank". Sandık sıklığı uygun mu (`waves.ts` `elite`)?
 - Sonraki: S24 (Haiku / low): düşman ve yetenek isim/açıklama metinleri, kodeks metinleri.
+
+## S24 (isim/açıklama ve kodeks metinleri)
+- Yapıldı: `content/codex.ts` (`CODEX`, `Content.codex`, `CodexEntry {kind, id, lore, tip}`): 17 düşman, 2 boss, 12 silah, 8 evrim, 4 element, 6 birleşim = 49 kayıt; her birinde kısa öykü + oyun ipucu (ipuçları gerçek mekaniğe göre yazıldı: ör. Kalkanlı ilk halkayı emer, Okçu okları halkada silinir, boss evre kalkanı). Temel 4 düşmana kısa açıklama (`desc`) eklendi; artık her düşmanın açıklaması var.
+- Denetim: `validateCodex` (`validateContent` içinden): her hedef tam bir kez, öykü 40–240 / ipucu 20–140 karakter, noktalama ve boşluk; `codexTargets` kodeksin neyi kapsaması gerektiğini verir (yük testi ve evrim silahları hariç). Yeni içerik eklenince kodeks kaydı yazılmazsa içerik testi kırılır.
+- Kontrol: tüm yetenek açıklamaları gözden geçirildi (değerler içerikle tutarlı), ad çakışması yok (test).
+- Test: 222 test geçiyor (+3 `codex.test.ts`), build temiz.
+- Eksik: kodeks arayüzü S34 (menüdeki "Kodeks" düğmesi hâlâ "yakında"), İngilizce çeviri sonraya.
+
+### KULLANICI ONAYI BEKLİYOR (S24: "tüm metinler yazıldı, kontrol edildi")
+- Metinler `src/content/codex.ts` ve `enemies.ts`/`abilities.ts` `desc` alanlarında; dil ve ton uygun mu?
+- Sonraki: S25 (Sonnet / medium): Karakterler 1 (Gezgin, Kor Rahibe, Buz Çizeri).

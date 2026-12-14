@@ -3,17 +3,18 @@ import { WEAPONS, START_WEAPONS } from './weapons';
 import { PROGRESSION } from './progression';
 import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
+import { CODEX } from './codex';
 export { PLANNED_MAP_ENEMIES } from './maps';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
 import { EVOLUTIONS } from './evolutions';
 import { RING, RING_ELEMENTS, FUSIONS } from './ring';
-import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, FUSION_KINDS, WEAPON_BEHAVIORS, type Content } from './types';
+import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, FUSION_KINDS, WEAPON_BEHAVIORS, CODEX_KINDS, type Content, type CodexKind } from './types';
 
 export * from './types';
-export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION, EVOLUTIONS };
+export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION, EVOLUTIONS, CODEX };
 
-export const CONTENT: Content = { evolutions: EVOLUTIONS, bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
+export const CONTENT: Content = { codex: CODEX, evolutions: EVOLUTIONS, bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
 
 /** Tanımları denetler; hata metinlerini döndürür (boş = geçerli). Test ve açılışta kullanılır. */
 export function validateContent(c: Content = CONTENT): string[] {
@@ -160,6 +161,7 @@ export function validateContent(c: Content = CONTENT): string[] {
   if (!(el.hpMult >= 1 && el.radiusMult >= 1 && el.speedMult > 0 && el.xpMult >= 1 && el.chance >= 0 && el.chance <= 1 && el.from >= 0 && el.mergeChest >= 0 && el.mergeChest <= 1 && el.maxChests >= 1 && el.maxChests <= 16 && el.chestR > 0)) errs.push('elit: değerler geçersiz');
   for (const mp of c.maps) for (const id of mp.enemies ?? []) if (!eIds.has(id)) errs.push(`harita ${mp.id}: bilinmeyen düşman "${id}"`);
   ids('boss', c.bosses);
+  errs.push(...validateCodex(c));
   for (const b of c.bosses) {
     if (!(b.hp > 0 && b.radius >= 16 && b.radius <= 80 && b.speed > 0 && b.at >= 0 && b.warnLead >= 0 && b.xp >= 0)) errs.push(`boss ${b.id}: sayısal alanlar geçersiz (yarıçap 16–80)`);
     if (!(b.ringMult > 0 && b.otherMult > 0 && b.crowd >= 0 && b.crowd <= 1 && b.shieldDur >= 0 && (b.scatter ?? 0) >= 0 && (b.scatter ?? 0) <= 1 && (b.crowdFor ?? 1) > 0 && (b.healOnKill ?? 0) >= 0 && (b.healOnKill ?? 0) <= 1)) errs.push(`boss ${b.id}: hasar/kalabalık çarpanları geçersiz`);
@@ -190,5 +192,35 @@ export function validateContent(c: Content = CONTENT): string[] {
       if (!ef || !(MOD_KEYS as readonly string[]).includes(ef.stat) || !(ef.add !== undefined || (ef.mul !== undefined && ef.mul > 0))) errs.push(`yetenek ${a.id}: etki geçersiz`);
     }
   }
+  return errs;
+}
+
+/** Kodeksin kapsadığı kayıtlar: tür → id listesi (yük testi silahı ve evrim silahları hariç; evrimler kendi kaydıyla). */
+export function codexTargets(c: Content = CONTENT): Record<CodexKind, string[]> {
+  return {
+    enemy: c.enemies.map((e) => e.id),
+    boss: c.bosses.map((b) => b.id),
+    weapon: c.weapons.filter((w) => w.behavior !== 'loadtest' && !w.evolvedFrom).map((w) => w.id),
+    evolution: c.evolutions.map((v) => v.id),
+    element: c.ring.elements.map((e) => e.id),
+    fusion: c.ring.fusions.map((f) => f.id),
+  };
+}
+
+/** Kodeks: her hedef tam bir kez, metin uzunlukları ve noktalama. */
+export function validateCodex(c: Content = CONTENT): string[] {
+  const errs: string[] = [], seen = new Set<string>(), t = codexTargets(c);
+  for (const e of c.codex) {
+    const key = `${e.kind}:${e.id}`;
+    if (!(CODEX_KINDS as readonly string[]).includes(e.kind)) errs.push(`kodeks ${key}: bilinmeyen tür`);
+    else if (!t[e.kind].includes(e.id)) errs.push(`kodeks ${key}: tanımı yok`);
+    if (seen.has(key)) errs.push(`kodeks ${key}: iki kez`);
+    seen.add(key);
+    for (const [f, v, lo, hi] of [['öykü', e.lore, 40, 240], ['ipucu', e.tip, 20, 140]] as const) {
+      if (!(v.length >= lo && v.length <= hi)) errs.push(`kodeks ${key}: ${f} ${lo}–${hi} karakter olmalı (${v.length})`);
+      if (!/[.!?]$/.test(v) || /\s{2}|^\s|\s$/.test(v)) errs.push(`kodeks ${key}: ${f} noktalama/boşluk hatası`);
+    }
+  }
+  for (const k of CODEX_KINDS) for (const id of t[k]) if (!seen.has(`${k}:${id}`)) errs.push(`kodeks: ${k}:${id} eksik`);
   return errs;
 }
