@@ -7,6 +7,7 @@ import { BossView } from './game/bossView';
 import { FusionView } from './game/fusionView';
 import { CharView } from './game/charView';
 import { GhostView } from './game/ghostView';
+import { PlayerView } from './game/playerView';
 import { ghostFromRun, ghostLife } from './game/ghost';
 import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
@@ -86,10 +87,10 @@ async function boot() {
   const dotTex = app.renderer.generateTexture({ target: new Graphics().rect(0, 0, 64, 64).fill({ color: 0x0e0c1a, alpha: 0.001 }).circle(32, 32, 2).fill(0x2d2748), resolution: 2 });
   const grid = new TilingSprite({ texture: dotTex, width: 100, height: 100 });
   const player = new Container();
-  const playerCore = new Graphics().circle(0, 0, 14).fill(0xf6f3ff);
+  const playerView = new PlayerView(); // S37 karakter çizimi ve animasyonları
   const playerRing = new Graphics();
   const hpGfx = new Graphics();
-  player.addChild(playerRing, playerCore, hpGfx);
+  player.addChild(playerView.fx, playerRing, playerView.body, hpGfx);
   let shownColor = -1;
   const origin = new Graphics().circle(0, 0, 180).stroke({ width: 4, color: 0xff6b35, alpha: 0.5 });
   // Ana menü: Oyna'ya basılana kadar oyun kurulmaz. Ayarlar kalıcıdır, değişince `applySettings` çalışır.
@@ -162,7 +163,6 @@ async function boot() {
   }
   const sim = resumed ?? new Sim(simCfg);
   simRef = sim;
-  playerCore.circle(0, 0, 6).fill(sim.char.color); // karakter rengi (S25)
   // Harita zemini (S27): arka plan ve ızgara rengi
   app.renderer.background.color = sim.map.background;
   grid.texture = app.renderer.generateTexture({ target: new Graphics().rect(0, 0, 64, 64).fill({ color: sim.map.background, alpha: 0.001 }).circle(32, 32, 2).fill(sim.map.grid), resolution: 2 });
@@ -174,7 +174,7 @@ async function boot() {
   const charView = new CharView();
   const ghostView = new GhostView();
   const terrainView = new TerrainView();
-  world.addChild(grid, origin, terrainView.g, charView.g, ghostView.g, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
+  world.addChild(grid, origin, terrainView.g, charView.g, charView.shadow, ghostView.g, ghostView.body, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
   const xpBar = new Graphics();
@@ -444,7 +444,7 @@ async function boot() {
         hpGfx.roundRect(-24, 24, 48, 6, 3).fill({ color: 0x1d1833, alpha: 0.85 })
           .roundRect(-24, 24, 48 * f, 6, 3).fill({ color: f > 0.5 ? 0x5ee6a8 : f > 0.25 ? 0xffb347 : 0xff4a4a });
       }
-      playerCore.tint = sim.tick - sim.hitTick < 24 ? 0xff4a4a : 0xffffff;
+      playerView.sync(sim, performance.now());
       const fresh = rings.sync(sim, alpha, rx, ry, performance.now());
       if (fresh) {
         // Halka kapanış hissi: titreşim + büyük halkada sarsıntı (ses S41'de)

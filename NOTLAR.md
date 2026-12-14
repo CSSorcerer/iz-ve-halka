@@ -429,3 +429,21 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S36: "stil rehberi onaylandı")
 - `SANAT_YONU.md`'yi oku ve `?rehber=1` sayfasına bak. Özellikle: imza rengi kor turuncu, tehlike = konturlu / oyuncu = yarı saydam kuralı, harita tonları, sistem fontu (dış font yok). Değiştirmek istediğin yeri NOTLAR'a yaz; S37–S40 bu belgeye göre çizer.
 - Sonraki: S37 (Sonnet / high): oyuncu ve karakter çizimleri, animasyonlar.
+
+## S37 (Oyuncu ve karakter çizimleri, animasyonlar)
+- Yapıldı: 6 karakter yeni görünümde. Beden her zaman beyaz-leylak daire + karakter renginde "bakış" noktası (hareket yönüne kayar); siluet farkı aksesuarda:
+  - Gezgin: rüzgârda dalgalanan iki atkı ucu;
+  - Kor Rahibe: arkaya uzanan titrek alev tacı;
+  - Buz Çizeri: yavaş dönen 6 buz dikeni + altıgen kabuk;
+  - Sürat Ruhu: arkada iki soluk kopya, titreşen şimşek kuyruğu, önde yön oku;
+  - Mühürcü: ters dönen mühür karesi, köşelerinde rün noktaları;
+  - Çift Gölge: yanında dönen ikiz küre ve bedende hilal gölgesi (gölgesi de aynı çizimle, aynalı).
+- Animasyonlar (`game/playerView.ts`): yön yumuşak döner, hızla öne uzar / yassılaşır, dururken nefes; vurulma (kırmızı beden + beyaz dalga), seviye atlama (gök mavisi dalga), Diriliş (üç altın dalga), ölüm (büzülüp söner, parçalar dağılır), zafer (altın nabız).
+- Menüde karakter listesinde portre (aynı çizim Canvas 2D ile, kilitliler gri). Yankı hayaleti artık önceki run'ın karakteri olarak soluk çiziliyor.
+- Kod: `game/charArt.ts` — `drawCharacter(pen, id, color, pose)`, `Pen` arayüzü, `pixiPen`, `canvasPen`, `drawPortrait`. Tek çizim kaynağı, iki çizici.
+- Test: 323 test geçiyor (+5 `charArt.test.ts`: beden/nokta, 6 siluetin yapısı farklı, bilinmeyen → Gezgin, zaman ve yönle animasyon, aksesuar ≤ 36 birim), build temiz, Playwright'ta 6 karakter ve portreler hatasız.
+- Not: dünya ölçeğinde aksesuarlar küçük ve element halkasının (r 26) içinde kalıyor; telefonda okunaklılığı kullanıcı görmeli. Gerekirse beden ölçeği S43'te büyütülür.
+
+### KULLANICI ONAYI BEKLİYOR (S37: "6 karakter yeni görünümde")
+- Menü → Karakterler: portreler. Oyunda her karakterle biraz yürü (`?char=korrahibe` vb.). Aksesuarlar fark ediliyor mu, fazla mı küçük?
+- Sonraki: S38 (Sonnet / high): düşman ve boss çizimleri.

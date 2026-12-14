@@ -3,6 +3,7 @@
  * Tüm metinler content/strings.ts'ten.
  */
 import { installTheme } from './theme';
+import { drawPortrait } from '../game/charArt';
 import { t, type StringKey } from '../content/strings';
 import type { SaveData } from '../core/save';
 import { CONTENT } from '../content';
@@ -42,6 +43,7 @@ const CSS = `
 .mn .ch.sel{border-color:var(--ember-hi);background:#3a2a50}
 .mn .ch.lock{opacity:.55}
 .mn .ch.lock .dot{filter:grayscale(1)}
+.mn .ch .pt{flex:none;width:52px;height:52px;margin:-4px 0}
 .mn .souls{font-size:22px;font-weight:900;color:var(--gold)}
 .mn .br{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin:10px 0 2px;font-weight:800}
 .mn .nd{display:flex;flex-direction:column;gap:2px;text-align:left;font-weight:400;font-size:13px;padding:10px 12px;border-radius:12px;min-height:0}
@@ -437,9 +439,10 @@ export class MenuUi {
     for (const ch of CONTENT.characters) {
       const open = isCharacterUnlocked(ch, d), b = document.createElement('button');
       b.className = `ch${ch.id === sel.id ? ' sel' : ''}${open ? '' : ' lock'}`;
-      const dot = document.createElement('div');
-      dot.className = 'dot';
-      dot.style.background = `#${ch.color.toString(16).padStart(6, '0')}`;
+      const dot = document.createElement('canvas'); // S37 portre
+      dot.className = 'pt';
+      dot.width = dot.height = 104;
+      drawPortrait(dot, ch.id, ch.color, 0.4, !open);
       const txt = document.createElement('div');
       const w = CONTENT.weapons.find((x) => x.id === ch.startWeapon)?.name ?? ch.startWeapon;
       const [have, need] = unlockProgress(ch, d);

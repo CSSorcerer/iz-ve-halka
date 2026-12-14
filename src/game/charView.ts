@@ -1,13 +1,17 @@
 /** Karakter mekaniklerinin çizimi (S26): Mühürcü mühürleri, Çift Gölge'nin gölgesi ve iki izi. Sim'i yalnız okur. */
 import { Graphics } from 'pixi.js';
 import type { Sim } from './sim';
+import { drawCharacter, pixiPen } from './charArt';
 
 export class CharView {
   readonly g = new Graphics();
+  /** Çift Gölge'nin gölge bedeni (S37 çizimi, ayrı katman). */
+  readonly shadow = new Graphics();
+  private readonly pen = pixiPen(this.shadow);
 
   sync(sim: Sim, a: number) {
     const g = this.g, m = sim.mech;
-    g.clear();
+    g.clear(); this.shadow.clear();
     // Mühürler: soluk dolgu, nabızlı kontur, kenarda dönen işaretler
     for (const s of m.seals) {
       if (s.n < 3) continue;
@@ -32,6 +36,9 @@ export class CharView {
       g.moveTo(m.ax, py - 40).lineTo(m.ax, py + 40).stroke({ width: 1.5, color: col, alpha: 0.35 });
     }
     const x = m.shadowX, y = m.shadowY;
-    g.circle(x, y, 14).fill({ color: col, alpha: 0.35 }).circle(x, y, 14).stroke({ width: 2, color: col, alpha: 0.8 });
+    const pl2 = sim.player, dir = Math.atan2(pl2.vy, -pl2.vx); // ayna: yatay hız ters
+    drawCharacter(this.pen, 'ciftgolge', col, { dir, speed: Math.min(1, Math.hypot(pl2.vx, pl2.vy) / 300), t: sim.tick / 60, body: col, alpha: 0.5 });
+    this.shadow.position.set(x, y);
+    g.circle(x, y, 14).stroke({ width: 2, color: col, alpha: 0.8 });
   }
 }
