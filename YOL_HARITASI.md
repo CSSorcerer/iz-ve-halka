@@ -104,7 +104,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Tecrübe taşları, mıknatıs, taş birleştirme
 
 ### Run akışı
-- [ ] Run süresi **10 dakika** (normal) ve 5 dakika (hızlı mod)
+- [x] Run süresi **10 dakika** (normal) ve 5 dakika (hızlı mod) (S52)
 - [x] Dalga yöneticisi: zaman çizelgesine göre düşman tipi, sayısı, formasyonu
 - [x] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar (S10 + S23)
 - [x] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**

@@ -5,7 +5,7 @@
  * Deterministik: rastgelelik kullanmaz (konum tick'ten, hedef ızgaradan).
  */
 import type { Sim } from './sim';
-import { DAMAGE_TYPES } from '../content';
+import { DAMAGE_TYPES, QUICK_SCALE } from '../content';
 
 /** Kayıttaki yankı tanımı (önceki run'dan). */
 export interface GhostDef {
@@ -53,7 +53,7 @@ export function ghostFromRun(sim: Sim): GhostDef | null {
   let ei = 0;
   sim.ringsByElem.forEach((n, k) => { if (n > sim.ringsByElem[ei]) ei = k; });
   const slot = sim.weapons.find((s) => s.idx === best)!;
-  return { char: sim.char.id, weapon: ct.weapons[best].id, level: slot.level, elem: ct.ring.elements[ei]?.id ?? ct.ring.elements[0].id, time: Math.round(sim.time) };
+  return { char: sim.char.id, weapon: ct.weapons[best].id, level: slot.level, elem: ct.ring.elements[ei]?.id ?? ct.ring.elements[0].id, time: Math.round(sim.time / (sim.cfg.quick ? QUICK_SCALE : 1)) }; // S52: hızlı kipte normal eşdeğeri süre
 }
 
 export class Ghost {
@@ -81,7 +81,7 @@ export class Ghost {
     const ei = ct.ring.elements.findIndex((e) => e.id === def.elem);
     this.ei = ei >= 0 ? ei : 0;
     this.color = ct.characters.find((c) => c.id === def.char)?.color ?? 0xb9b1d8;
-    this.life = this.lifeMax = ghostLife(def.time);
+    this.life = this.lifeMax = ghostLife(def.time) * (sim.cfg.quick ? QUICK_SCALE : 1); // S52: hızlı run'da run'ın aynı payı
     this.ringT = GHOST.ringEvery;
     this.x = this.px = sim.player.x - GHOST.orbit; this.y = this.py = sim.player.y;
   }

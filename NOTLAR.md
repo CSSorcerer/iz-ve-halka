@@ -797,3 +797,31 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S51: "Mühürlü İz")
 - Silgi / Silgi Kraliçe'li bir run'da kartı al; izin daha az silindiğini hisset. Çok güçlü ya da fark edilmez mi, yaz (seviye başı %20 ayarlanabilir).
 - Sonraki: S52: 5 dk hızlı mod.
+
+## S52 (5 dk hızlı mod)
+- **Menü**: "Oyna"nın altında yeni düğme **Süre: Normal (10 dk) / Hızlı (5 dk)**. Dokununca değişir, kayıtta kalır (`SaveData.mode`). Eğitim bitene kadar gizli; ilk run hep normal.
+- **Nasıl sıkışıyor** (`src/content/quick.ts`, `quickContent`): oyun aynı içeriğin sıkışmış kopyasıyla kurulur (`SimConfig.quick`). Dalga saatine bağlı her şey ×0,5:
+  - evre, formasyon (`from`, `every`), elit başlangıcı ve boss zamanları: **ara boss 2:30, final boss 4:30**;
+  - düşman canı artışı ×2 (aynı evrede aynı can);
+  - elit olasılığı ×2 (aynı sayıda elit ve sandık);
+  - tecrübe eğrisi ×0,8 (`QUICK_XP`). ×0,5 ölçümde seviyeyi 18 → 22'ye çıkardı; yarı sürede ~%60 öldürme oluyor.
+  - Savaş içi süreler (boss saldırıları, silah bekleme, can yenilenmesi) gerçek zaman, değişmedi. Final savaşı iki kipte de ~55 sn.
+- **Günlük mücadele** her zaman normal. `?quick=1` / `?quick=0` adres parametresi zorlar.
+- **İstatistikler ayrı**:
+  - `stats.bestTime` yalnız normal kip. Karakter/harita açılışları buna bakıyor, hızlı run açmaz.
+  - Hızlı kipin kendi en iyi süresi ve zafer sayısı (`quickBest`, `quickWins`) menüde ayrı satırda.
+  - Run sayısı ve toplam zafer iki kipin toplamı.
+  - Run sonu ekranında "HIZLI KİP" etiketi. "Yeni rekor" kendi kipinin rekoruyla karşılaştırılır.
+- Kayıttan devam hızlı kipi korur (`RunSnapshot.quick`; eski kayıt normal).
+- Yankı: hızlı run'ın hayaleti normal eşdeğeri süreyle kaydedilir. Hızlı run'da hayalet ömrü yarı.
+- Ruh: süreye bağlı kısım daha az (süre/10), boss ödülleri aynı. Hızlı run daha az ruh verir ama dakika başına daha çok. Başarımlar gerçek süreye bakar ("Beş Dakika" 5:00).
+- **Bot ölçümü** (`npm run hizli`, sonuç `HIZLI_KIP.md`; 6 karakter × 4 harita × 2 tohum, iki kip):
+  - Kazanma %40 / %40, finale ulaşma %85 / %85, seviye 18,1 / 17,9.
+  - Ortalama süre 9:33 / 5:15, final savaşı 54 sn / 54 sn.
+  - Karakter ve harita sıralaması kabaca aynı. Buz Çizeri hızlıda daha zayıf (finale %50). Tohum sayısı az, gürültülü.
+- Test: 382 test geçiyor. 6 test yeni (`game/quick52.test.ts`): sıkışma, aynı evrede aynı can, ara boss 2:30, kayıttan dönüş, Yankı, kayıt alanları. Build temiz. Playwright: menü düğmesi değişiyor, kayıtta kalıyor, oyunda hızlı kip etkin, hata yok.
+
+### KULLANICI ONAYI BEKLİYOR (S52: "menüden seçiliyor, 5 dk'da final boss")
+- Menüde "Süre: Hızlı (5 dk)" seç ve bir run oyna. Final boss 4:30'da gelmeli.
+- Tempo fazla sıkışık mı? Kart seçimleri çok sık mı geliyor? Yazarsan tecrübe çarpanı (`QUICK_XP` 0,8) ya da sıkışma oranı ayarlanır.
+- Sonraki: S53 (Sonnet / medium): birleşime özel sesler (her element birleşimi kendi sesi).

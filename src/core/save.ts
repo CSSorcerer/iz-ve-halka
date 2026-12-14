@@ -4,6 +4,7 @@
  */
 
 import { sanitizeGhost, type GhostDef } from '../game/ghost';
+import type { RunMode } from '../content/quick';
 
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'iz-ve-halka:kayit';
@@ -39,7 +40,8 @@ export interface SaveData {
     /** Görüntü kalitesi (S45): otomatik (kare hızına göre düşer/yükselir), yüksek, düşük. */
     quality: 'auto' | 'high' | 'low';
   };
-  stats: { runs: number; kills: number; bestTime: number; wins: number };
+  /** `runs`/`wins` iki kipin toplamı; `bestTime` yalnız normal kip (açılışlar buna bakar). S52: hızlı kipin ayrı en iyi süresi ve zaferleri. */
+  stats: { runs: number; kills: number; bestTime: number; wins: number; quickBest: number; quickWins: number };
   /** Kaydedilmiş yarım run (game/snapshot.ts RunSnapshot) ya da null. Eski kayıtta yoksa null. */
   run: unknown | null;
   /** İlk açılış eğitimi tamamlandı ya da atlandı (S16). Eski kayıtta yoksa false. */
@@ -54,6 +56,8 @@ export interface SaveData {
   daily: { key: string; best: number; bonus: boolean; runs: number };
   /** Yankı (S35): son biten ölümlü run'ın hayaleti (game/ghost.ts GhostDef) ya da null. */
   ghost: GhostDef | null;
+  /** Seçili run kipi (S52): normal (10 dk) ya da hızlı (5 dk). Eski kayıtta yoksa normal. */
+  mode: RunMode;
 }
 
 export function defaultSave(): SaveData {
@@ -61,7 +65,7 @@ export function defaultSave(): SaveData {
     version: SAVE_VERSION,
     meta: { souls: 0, unlocked: [], tree: [], elem: '', soulsEarned: 0, sealMax: 0, seen: [], ach: [] },
     settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0, ghost: true, dmgNumbers: 1, quality: 'auto' },
-    stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
+    stats: { runs: 0, kills: 0, bestTime: 0, wins: 0, quickBest: 0, quickWins: 0 },
     run: null,
     tutorialDone: false,
     character: 'gezgin',
@@ -69,6 +73,7 @@ export function defaultSave(): SaveData {
     seal: 0,
     daily: { key: '', best: 0, bonus: false, runs: 0 },
     ghost: null,
+    mode: 'normal',
   };
 }
 
@@ -108,6 +113,7 @@ export function upgrade(raw: unknown): SaveData | null {
     seal: typeof d.seal === 'number' && Number.isInteger(d.seal) && d.seal >= 0 && d.seal <= 10 ? d.seal : 0,
     daily: sanitizeDaily(d.daily),
     ghost: sanitizeGhost(d.ghost),
+    mode: d.mode === 'quick' ? 'quick' : 'normal',
   };
 }
 

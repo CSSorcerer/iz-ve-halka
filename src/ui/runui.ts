@@ -191,7 +191,7 @@ export class RunUi {
       ['Karakter', sim.char.name], ['Sandık', String(sim.wave.chestsOpened)],
     ];
     this.end.innerHTML = `<h2 class="${won ? 'won' : 'dead'}">${won ? 'KAZANDIN' : 'YENİLDİN'}</h2>` +
-      `<div class="sub">${won ? 'Kadim Mühür Bekçisi yenildi.' : 'Canın bitti.'}</div>` +
+      `<div class="sub">${sim.cfg.quick ? `${t('mode.tag')} · ` : ''}${won ? 'Kadim Mühür Bekçisi yenildi.' : 'Canın bitti.'}</div>` +
       `<div class="hero"><div class="${record ? 'rec' : ''}">Süre<b data-n="${sim.time}" data-f="t">0:00</b>${record ? '<span class="tag">YENİ REKOR</span>' : ''}</div>` +
       `<div>Öldürülen<b data-n="${sim.kills}">0</b></div><div>En iyi halka<b data-n="${sim.bestRing}" data-f="x">×0</b></div></div>` +
       (notes.length ? `<div class="notes">${notes.map((n) => `<span>${n}</span>`).join('')}</div>` : '') +
