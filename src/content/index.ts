@@ -19,6 +19,7 @@ import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KIND
 
 export * from './types';
 export { ACHIEVEMENTS, validateAchievements } from './achievements';
+export { QUICK_SCALE, QUICK_XP, quickContent, type RunMode } from './quick';
 export { SEALS, RUN_RULES, combineMods, runModsFor, validateRunMods } from './runRules';
 export { SOUL_TREE, LOCKED_AT_START, SOUL_CAPS, soulsForRun, soulTotals, validateSoulTree } from './soulTree';
 export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION, EVOLUTIONS, CODEX, CHARACTERS };

@@ -124,7 +124,7 @@ export interface WeaponDef {
 export type AbilityKind = 'weapon' | 'ring' | 'passive' | 'evolution';
 
 /** Yükseltmelerin değiştirdiği oyuncu çarpanları (Sim.mods). Çarpanlar 1'den, eklemeler 0'dan başlar. */
-export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count', 'hp', 'ringHeal', 'regen', 'dual', 'fusion', 'echo', 'spread', 'thorns'] as const;
+export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count', 'hp', 'ringHeal', 'regen', 'dual', 'fusion', 'echo', 'spread', 'thorns', 'ward'] as const;
 export type ModKey = (typeof MOD_KEYS)[number];
 
 export interface AbilityDef {
@@ -514,8 +514,9 @@ export interface CharacterDef {
   trailBurn?: { dpsMult: number; dur: number };
   /** Mühürcü (S26): kapanan halkalar kalıcı tuzak olur (en çok `max`); `every` sn'de bir halka temeli × dmgMult hasar + `slow` yavaşlatma. */
   seals?: { max: number; dmgMult: number; every: number; slow: number };
-  /** Çift Gölge (S26): ayna gölge; ayrılıp `meetR` içinde buluşunca iki iz halka olur. Ayna ekseni oyuncuya `drift`/sn ile kayar. */
-  shadow?: { meetR: number; drift: number };
+  /** Çift Gölge (S26): ayna gölge; en az `split` ayrılıp `meetR` içinde buluşunca iki iz halka olur. Ayna ekseni oyuncuya `drift`/sn ile kayar.
+   *  `split` yoksa meetR × 1.6. `cd`: iki gölge halkası arasında en az bu kadar sn (S48). */
+  shadow?: { meetR: number; drift: number; split?: number; cd?: number };
   /** Açılma koşulu: kayıt istatistiği (`stats`) en az `value`. Yoksa baştan açık. */
   unlock?: UnlockDef;
 }

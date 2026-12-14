@@ -91,6 +91,7 @@ export class MenuUi {
   private readonly codex: HTMLDivElement;
   private sealBtn!: HTMLButtonElement;
   private dailyBtn!: HTMLButtonElement;
+  private modeBtn!: HTMLButtonElement;
   private charLine!: HTMLDivElement;
   private readonly setBody: HTMLDivElement;
   private back: () => void = () => {};
@@ -136,6 +137,13 @@ export class MenuUi {
     const bs = document.createElement('div');
     bs.className = 'btns';
     this.btn(bs, 'menu.play', () => { this.main.classList.remove('open'); this.hooks.onPlay(); }, 'main');
+    // S52: run kipi (normal 10 dk / hızlı 5 dk); dokununca değişir, kayıtta kalır
+    this.modeBtn = this.btn(bs, 'mode.normal', () => {
+      const d = this.data();
+      d.mode = d.mode === 'quick' ? 'normal' : 'quick';
+      this.hooks.onSettingsChanged();
+      this.openMain();
+    });
     this.dailyBtn = this.btn(bs, 'daily.menu', () => this.openDaily());
     this.charLine = document.createElement('div');
     this.charLine.className = 'sub';
@@ -165,7 +173,11 @@ export class MenuUi {
 
   openMain() {
     const d = this.data();
-    this.statLine.textContent = t('menu.stats', { runs: d.stats.runs, wins: d.stats.wins, best: fmtTime(d.stats.bestTime) });
+    this.statLine.textContent = t('menu.stats', { runs: d.stats.runs, wins: d.stats.wins, best: fmtTime(d.stats.bestTime) }) +
+      (d.stats.quickBest > 0 ? `\n${t('menu.statsQuick', { wins: d.stats.quickWins, best: fmtTime(d.stats.quickBest) })}` : '');
+    this.statLine.style.whiteSpace = 'pre-line';
+    this.modeBtn.textContent = t(d.mode === 'quick' ? 'mode.quick' : 'mode.normal');
+    this.modeBtn.style.display = d.tutorialDone ? '' : 'none'; // ilk run (eğitim) normal kipte
     this.charLine.textContent = t('menu.charLine', { name: selectedCharacter(CONTENT.characters, d).name, map: selectedMap(CONTENT.maps, d).name });
     this.settings.classList.remove('open');
     this.chars.classList.remove('open');

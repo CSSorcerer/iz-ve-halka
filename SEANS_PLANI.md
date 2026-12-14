@@ -120,6 +120,18 @@ telefonda test edeceğim linki ver.
 | **S49** | Hata düzeltme turu: senin bulduğun hatalar | Sonnet / medium | Liste temiz |
 | **S50** | Son oynanış turu ve tam sürüm kontrolü | Sonnet / medium | Yol haritasındaki tüm maddeler `[x]` |
 
+
+### Faz H: Ek özellikler (S50 sonrası kullanıcı kararı)
+
+**Kural: her oturum yalnız bir iş yapar.** Bir oturum bitmeden sıradakine geçilmez.
+
+| Kod | Kapsam | Model / Efor | Bitti sayılması için |
+|---|---|---|---|
+| **S51** | İzi koruyan yükseltme kartı (Silgi ve Silgi Kraliçe'nin silmesine karşı) | Sonnet / medium | Kart çıkıyor, iz silinmeye direniyor |
+| **S52** | 5 dk hızlı mod (dalga ve boss zamanları sıkıştırılmış run) | **Opus / high** | Menüden seçiliyor, 5 dk'da final boss |
+| **S53** | Birleşime özel sesler (her element birleşimi kendi sesi) | Sonnet / medium | Her birleşimin ayırt edilen sesi var |
+| **S54** | Haritaya özel ortam sesi (4 harita) | Sonnet / medium | Her haritanın kendi ortam sesi var |
+
 ---
 
 ## Özet

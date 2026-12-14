@@ -90,7 +90,7 @@ export function winReport(c: Content, results: WinResult[], meta: string): strin
       const w = winRow('', runs);
       return runs.length ? `${fmtT(w.meanT)} · ${pct(w.win)}` : '–';
     }).join(' | ')} |`), ''].join('\n');
-  return [`# Kazanma oranları (S47)`, '', meta, '',
+  return [`# Kazanma oranları (S47, S48)`, '', meta, '',
     `Tüm karakter koşuları: ${all.n} koşu, kazanma ${pct(all.win)}, ortalama süre ${fmtT(all.meanT)}, finale ulaşma ${pct(all.reachFinal)}.`, '',
     `⚠: ortalama süre grup ortalamasından ±%${OUTLIER.time * 100}'den ya da kazanma ±${OUTLIER.win * 100} puandan fazla sapıyor.`, '',
     winTable('Karakterler (halkacı bot, 4 harita)', chars, nm), winTable('Haritalar (tüm karakterler)', maps, nm), grid,

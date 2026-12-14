@@ -5,7 +5,7 @@
 import { Rng } from '../core/rng';
 import { SpatialGrid } from '../core/grid';
 import { CAP, createPools, type Pools } from './components';
-import { CONTENT, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef, type CharacterDef, type MapDef, type SoulPerk, SOUL_PERKS, runModsFor } from '../content';
+import { CONTENT, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, WEAPON_BEHAVIORS, type ModKey, type Content, type WeaponDef, type StatusDef, type CharacterDef, type MapDef, type SoulPerk, SOUL_PERKS, runModsFor, quickContent } from '../content';
 import { WaveDirector } from './waves';
 import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
@@ -24,6 +24,8 @@ function newMods(): Record<ModKey, number> {
   m.dmg = m.cooldown = m.area = m.move = m.magnet = m.xp = m.ring = m.trail = 1;
   return m;
 }
+/** Silinmeye direnç üst sınırı (S51): silgi izin en az %40'ını yine siler. */
+export const ERASE_RESIST_MAX = 0.6;
 export const PLAYER_R = 16;
 /** Oyuncunun hasar alan gövdesi (görünen yarıçaptan küçük: halka çizerken düşmanın yanından sıyırmak affedilir, S14). */
 export const PLAYER_HURT_R = 10;
@@ -141,6 +143,8 @@ export interface SimConfig {
   rule?: string;
   /** Günlük mücadele anahtarı (S34, `YYYY-AA-GG`); yoksa normal run. */
   daily?: string;
+  /** Hızlı kip (S52): içerik `quickContent` ile sıkışır (final boss 4:30). Günlükte hiç açılmaz. */
+  quick?: boolean;
   /** Yankı (S35): önceki run'ın hayaleti müttefik olarak gelir. Yoksa yok. */
   ghost?: GhostDef | null;
 }
@@ -329,6 +333,7 @@ export class Sim {
 
   constructor(cfg: Partial<SimConfig> = {}) {
     this.cfg = { ...DEFAULT_SIM, ...cfg };
+    if (this.cfg.quick) this.cfg.content = quickContent(this.cfg.content);
     this.rng = new Rng(this.cfg.seed);
     this.fx = this.rng.fork('fx');
     this.cardRng = this.rng.fork('cards');
@@ -410,6 +415,7 @@ export class Sim {
   private applyTrailMods() {
     const r = this.cfg.content.ring;
     this.trail.prm.life = r.trailLife * this.mods.trail;
+    this.trail.eraseResist = Math.min(ERASE_RESIST_MAX, this.mods.ward);
     this.trail.prm.assistR = ((this.cfg.simpleRing ? r.assistRSimple : r.assistR) + this.mods.assist) * this.run.assist;
   }
 

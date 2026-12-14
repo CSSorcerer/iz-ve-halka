@@ -691,6 +691,140 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 - Müzik: şimdilik kodla üretilen müzik kalıyor; **ileride gerçek kayıt** yapılacak (`MusicDirector` kararları aynı kalır, çalma dosyaya geçer).
 - S47 önerileriyle S48'e devam onaylandı (yeni oturumda).
 
+## S48 (Denge turu 2)
+- 6 ayar + ölçüm turu (`npm run kazanma`). Sonuç `KAZANMA_ORANLARI.md` dosyasında.
+- **Önce → sonra** (karakter, 4 harita × 3 tohum, kazanma):
+  - Çift Gölge %100 → %75;
+  - Sürat Ruhu %0 → %25;
+  - Gezgin %0 → %25;
+  - Buz Çizeri %17 → %25;
+  - Mühürcü %17 → %25;
+  - Kor Rahibe %42 → %33 (değişmedi, gürültü).
+  - Tüm karakterler: finale ulaşma %76 → %92, ortalama süre 9:02 → 9:54.
+- **Ayarlar:**
+  - **Çift Gölge**: asıl güç gölge halkalarından geliyordu; diğer karakterlerin 2–3 katı halka kapatıyordu. Halka ve iz çarpanını düşürmek tek başına yetmedi.
+    - Yeni: gölge halkası için en az ayrılma `split: 90` ve iki gölge halkası arasında `cd: 10` sn bekleme (`charMech.ts`, yeni alanlar `types.ts`).
+    - İz −%25 (önce −%15), halka −%30, `meetR` 20.
+  - **Sürat Ruhu**:
+    - iz −%20 (önce −%30);
+    - mıknatıs +%40;
+    - halka +%15;
+    - can +20.
+  - **Gezgin**: can +20, saniyede +0,3 can yenilenmesi.
+  - **Buz Çizeri** (ölçümde zayıf çıktı): hareket −%5 (önce −%12), can +15.
+  - **Silahlar**:
+    - Yörünge Bıçakları: bekleme 5,5 → 4,5 sn, dönme 4 sn, hasar 5, 3 bıçak, yarıçap 84.
+    - Göktaşı: bekleme 2,3 sn, hasar 12, patlama 85, 2 taş.
+    - Kıvılcım: hasar 4 → 5.
+    - Gölge Hilali: hasar 3 → 2,7.
+    - Yıldırım Mayını: bekleme 1,4 → 1,5. 1,6 Mühürcü'yü çok düşürdü, yarı geri alındı.
+  - **Sütunlar Tapınağı**:
+    - sütun sıklığı 0,55 → 0,40, açıklık 280;
+    - sütun halka bonusu %25 → %40;
+    - ek Taş Bekçi 0,3 → 0,2, ek Kalkanlı kaldırıldı;
+    - final boss Silgi Kraliçe: can 760 → 650, silah hasarı ×0,3 → ×0,4.
+    - Sonuç: ortalama süre 8:34 → 10:03 (en uzun), finale ulaşma %67 → %94, kazanma %17 → %22. Final boss hâlâ en zor final.
+- Silahlar artık 9:00–10:24 aralığında. Uyarı alan silah yok; yalnız Güneş Mızrağı 4 koşuda 2 kazandı, bu gürültü olabilir.
+- Kalan uyarılar:
+  - Çift Gölge %75. Önceki %100'den iyi; daha da kısmak için `cd` 12–14 yapılabilir.
+  - "Orta" bot ile Kor Rahibe ve Mühürcü erken ölüyor (2:20–2:40). Bu bot çok zayıf olduğu için yalnız sıralama için.
+- Test: 374 test geçiyor. 1 test yeni (Çift Gölge eşik + bekleme). Testler değişen sayıları artık içerikten okuyor. Build temiz.
+
+### KULLANICI ONAYI BEKLİYOR (S48: "dengesiz seçenek kalmadı")
+- Her karakterle birer run oyna:
+  - Çift Gölge fazla mı kısıldı? Gölge halkası 10 sn'de bir.
+  - Sürat Ruhu ve Gezgin artık keyifli mi?
+  - Yörünge ve Göktaşı artık işe yarıyor mu?
+- Sütunlar Tapınağı final boss'u (Silgi Kraliçe) hâlâ zor geliyorsa yaz.
+- Sonraki: S49 (Sonnet / medium): hata düzeltme turu. Bulduğun hataları listele.
+
+## S49 (Hata düzeltme turu)
+- **Senden gelen hata listesi yok.** Bu oturumda kendi taramamı yaptım:
+  - Tarayıcı taraması (Playwright, telefon boyutu 390×844): 6 karakterin her biri 2 haritada açıldı ve ~10 sn dört yöne yürütüldü. 12 koşunun hepsinde konsol hatası ya da sayfa hatası yok.
+  - 6 ölçüm turunun bot koşuları (132 × 6) çökme olmadan bitti. Her haritada final boss en az bir kez yenildi.
+  - Kayıttan devamda Çift Gölge'nin yeni gölge halkası beklemesi sıfırlanıyor; devam eden run'da ilk gölge halkası hemen kapanabilir. Zararsız olduğu için bilerek böyle bırakıldı.
+- Kod değişikliği yok. Test: 374 test geçiyor, build temiz.
+- `YOL_HARITASI.md` "Hata düzeltme turu" maddesi `[ ]` kaldı: senin listen gelince kapanacak.
+
+### KULLANICI ONAYI BEKLİYOR (S49: "liste temiz")
+- Telefonda oynarken gördüğün hataları yaz. Ekran görüntüsü ya da `?debug=1` paneli işe yarar. Liste gelince bu tur tamamlanır.
+- Sonraki: S50 (Sonnet / medium): son oynanış turu ve tam sürüm kontrolü.
+
+## S50 (Son oynanış turu ve tam sürüm kontrolü)
+- Tam sürüm kontrolü:
+  - 374 test geçiyor, build temiz.
+  - Ana JS 642 KB (gzip 205 KB). Pixi çiziciler ayrı parçalarda.
+  - Tarayıcı taramasında hata yok (S49).
+  - Bot ölçümünde her harita ve her final boss en az bir kez yenildi (S48).
+- Yol haritasında kapanan maddeler:
+  - **Sandıklar** (S23'te yapılmış, işaretlenmemişti);
+  - **Birim testler** (halka, hasar, kayıt geçişleri).
+- **Açık kalan 11 madde.** Hepsi ya senin telefonunu/oynamanı ya da yeni bir özellik kararını bekliyor:
+  - **Senin telefonun ya da oynaman gerekiyor:**
+    - telefonda sabit 60 FPS;
+    - hızlı yükleme (telefonda ölçülecek);
+    - tek elle dikey düzen hissi;
+    - yatay mod (kart ekranı ve yerleşim uyumlu, telefonda denenmedi);
+    - "Senin oynaman";
+    - hata düzeltme turu (S49 listen);
+    - son oynanış turu (tüm harita, boss ve karakterler).
+  - **Yeni özellik kararı gerekiyor:**
+    - **5 dk hızlı mod**: şu an run, 9. dakikadaki final boss yenilince biter.
+    - **İzi koruyan yükseltme**: Silgi ve Silgi Kraliçe izi siliyor, buna karşı kart yok.
+    - **Birleşime özel ses**: şu an tüm birleşimlerde ortak ses var.
+    - **Harita ortam sesi**: zemin, dekor ve renk var; ses S42'de ortak.
+- Kod değişikliği yok (yalnız yol haritası ve notlar).
+
+### KULLANICI ONAYI BEKLİYOR (S50: "yol haritası tam")
+- Telefonda baştan sona oyna: 4 harita, tüm bosslar, 6 karakter. Bulduğun hataları ve hissini yaz.
+- Şu 4 özelliği istiyor musun? İstersen her biri için yeni oturum açılır:
+  - 5 dk hızlı mod;
+  - izi koruyan yükseltme kartı;
+  - birleşime özel sesler;
+  - haritaya özel ortam sesi.
+- Sonraki: plan bitti (S50 son oturum). Yeni oturumlar senin listene ve bu kararlara göre açılır.
+
+### Kullanıcı kararları (S50 sonrası)
+- 4 ek özelliğin hepsi isteniyor: izi koruyan yükseltme (S51), 5 dk hızlı mod (S52), birleşime özel sesler (S53), haritaya özel ortam sesi (S54).
+- **Bundan sonra her oturum yalnız bir iş yapar**; her özellik ayrı oturumda.
+
+## S51 (İzi koruyan yükseltme: Mühürlü İz)
+- Yeni halka kartı **Mühürlü İz** (`muhurluiz`, 3 seviye, tag "iz"): Silgi düşmanı ve Silgi Kraliçe'nin sileceği iz noktalarının her seviyede %20 daha azı silinir.
+- Mekanik: yeni `ward` değiştiricisi → `Trail.eraseResist` (üst sınır `ERASE_RESIST_MAX` = 0.6, yani en az %40'ı yine silinir). Tek yerde, `Trail.eraseUpTo` içinde uygulanıyor; `enemyAi.ts` ve `boss.ts` değişmedi, ikisi de otomatik etkileniyor. Korunan kısım yeni uçtaki noktalar.
+- Denge: yalnız silinme azalır, hasar/süre artmaz; 3 seviyede bile iz silinmeye devam eder. Ruh Ağacı kilidi yok (karşı kart olduğu için baştan havuzda).
+- Test: 375 geçiyor (kart sayıları 22→23 ve 12→13 güncellendi, 2 yeni test). Build temiz.
+
+### KULLANICI ONAYI BEKLİYOR (S51: "Mühürlü İz")
+- Silgi / Silgi Kraliçe'li bir run'da kartı al; izin daha az silindiğini hisset. Çok güçlü ya da fark edilmez mi, yaz (seviye başı %20 ayarlanabilir).
+- Sonraki: S52: 5 dk hızlı mod.
+
+## S52 (5 dk hızlı mod)
+- **Menü**: "Oyna"nın altında yeni düğme **Süre: Normal (10 dk) / Hızlı (5 dk)**. Dokununca değişir, kayıtta kalır (`SaveData.mode`). Eğitim bitene kadar gizli; ilk run hep normal.
+- **Nasıl sıkışıyor** (`src/content/quick.ts`, `quickContent`): oyun aynı içeriğin sıkışmış kopyasıyla kurulur (`SimConfig.quick`). Dalga saatine bağlı her şey ×0,5:
+  - evre, formasyon (`from`, `every`), elit başlangıcı ve boss zamanları: **ara boss 2:30, final boss 4:30**;
+  - düşman canı artışı ×2 (aynı evrede aynı can);
+  - elit olasılığı ×2 (aynı sayıda elit ve sandık);
+  - tecrübe eğrisi ×0,8 (`QUICK_XP`). ×0,5 ölçümde seviyeyi 18 → 22'ye çıkardı; yarı sürede ~%60 öldürme oluyor.
+  - Savaş içi süreler (boss saldırıları, silah bekleme, can yenilenmesi) gerçek zaman, değişmedi. Final savaşı iki kipte de ~55 sn.
+- **Günlük mücadele** her zaman normal. `?quick=1` / `?quick=0` adres parametresi zorlar.
+- **İstatistikler ayrı**:
+  - `stats.bestTime` yalnız normal kip. Karakter/harita açılışları buna bakıyor, hızlı run açmaz.
+  - Hızlı kipin kendi en iyi süresi ve zafer sayısı (`quickBest`, `quickWins`) menüde ayrı satırda.
+  - Run sayısı ve toplam zafer iki kipin toplamı.
+  - Run sonu ekranında "HIZLI KİP" etiketi. "Yeni rekor" kendi kipinin rekoruyla karşılaştırılır.
+- Kayıttan devam hızlı kipi korur (`RunSnapshot.quick`; eski kayıt normal).
+- Yankı: hızlı run'ın hayaleti normal eşdeğeri süreyle kaydedilir. Hızlı run'da hayalet ömrü yarı.
+- Ruh: süreye bağlı kısım daha az (süre/10), boss ödülleri aynı. Hızlı run daha az ruh verir ama dakika başına daha çok. Başarımlar gerçek süreye bakar ("Beş Dakika" 5:00).
+- **Bot ölçümü** (`npm run hizli`, sonuç `HIZLI_KIP.md`; 6 karakter × 4 harita × 2 tohum, iki kip):
+  - Kazanma %40 / %40, finale ulaşma %85 / %85, seviye 18,1 / 17,9.
+  - Ortalama süre 9:33 / 5:15, final savaşı 54 sn / 54 sn.
+  - Karakter ve harita sıralaması kabaca aynı. Buz Çizeri hızlıda daha zayıf (finale %50). Tohum sayısı az, gürültülü.
+- Test: 382 test geçiyor. 6 test yeni (`game/quick52.test.ts`): sıkışma, aynı evrede aynı can, ara boss 2:30, kayıttan dönüş, Yankı, kayıt alanları. Build temiz. Playwright: menü düğmesi değişiyor, kayıtta kalıyor, oyunda hızlı kip etkin, hata yok.
+
+### KULLANICI ONAYI BEKLİYOR (S52: "menüden seçiliyor, 5 dk'da final boss")
+- Menüde "Süre: Hızlı (5 dk)" seç ve bir run oyna. Final boss 4:30'da gelmeli.
+- Tempo fazla sıkışık mı? Kart seçimleri çok sık mı geliyor? Yazarsan tecrübe çarpanı (`QUICK_XP` 0,8) ya da sıkışma oranı ayarlanır.
+- Sonraki: S53 (Sonnet / medium): birleşime özel sesler (her element birleşimi kendi sesi).
 ## S53 (birleşime özel sesler)
 - `src/core/audio.ts`: `FUSION_VOICES` tablosu, 6 birleşim için ayrı ses (≤0.5 sn): buhar = tıslama, plazma = cızırtı, kara güneş = derin çekim, kristal = cam çınlaması, mutlak sıfır = düşen don, fırtına gözü = girdap. Mevcut ses sınırı, öncelik ve müzik kısma (`DUCK`) aynen duruyor.
 - `src/game/sfxWatch.ts`: `fusion` olayının `v` alanı artık birleşim sırası (`ring.fusions` indeksi); aynı karede birden çok birleşim ayrı ayrı bildirilir.

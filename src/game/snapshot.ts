@@ -26,6 +26,8 @@ export interface RunSnapshot {
   seal?: number; rule?: string;
   /** S34 günlük mücadele anahtarı ve kodeks karşılaşmaları. */
   daily?: string; seen?: string[];
+  /** S52 hızlı kip; eski kayıtta yok (normal). */
+  quick?: boolean;
   /** S35 yankı hayaleti ve kalan ömrü. */
   ghost?: GhostDef | null; ghostLife?: number;
   rng: RngState;
@@ -58,7 +60,7 @@ export function takeSnapshot(sim: Sim): RunSnapshot {
     seed: sim.cfg.seed,
     character: sim.char.id, map: sim.map.id, chests: sim.chestCards,
     tree: [...(sim.cfg.tree ?? [])], locked: [...(sim.cfg.locked ?? [])], elem: sim.cfg.elem, revives: sim.revivesLeft, startCards: sim.startCards,
-    seal: sim.cfg.seal ?? 0, rule: sim.cfg.rule, daily: sim.cfg.daily,
+    seal: sim.cfg.seal ?? 0, rule: sim.cfg.rule, daily: sim.cfg.daily, quick: !!sim.cfg.quick,
     ghost: sim.ghost ? { ...sim.ghost.def } : null, ghostLife: sim.ghost?.life ?? 0,
     seen: [...sim.seenIds, ...[...sim.seenKinds].flatMap((v, k) => (v ? [`#${k}`] : []))],
     rng: sim.rng.getState(),
@@ -94,7 +96,7 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
       tree: Array.isArray(s.tree) ? s.tree : cfg.tree, locked: Array.isArray(s.locked) ? s.locked : cfg.locked,
       elem: typeof s.elem === 'string' ? s.elem : cfg.elem,
       seal: typeof s.seal === 'number' ? s.seal : cfg.seal, rule: typeof s.rule === 'string' ? s.rule : cfg.rule,
-      daily: typeof s.daily === 'string' ? s.daily : undefined, ghost: sanitizeGhost(s.ghost) });
+      daily: typeof s.daily === 'string' ? s.daily : undefined, quick: s.quick === true, ghost: sanitizeGhost(s.ghost) });
     const ct = sim.cfg.content;
     sim.rng.setState(s.rng);
     sim.tick = Math.max(0, num(s.tick));

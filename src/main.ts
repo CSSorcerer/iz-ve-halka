@@ -143,6 +143,9 @@ async function boot() {
     map: new URLSearchParams(location.search).get('map') ?? selectedMap(CONTENT.maps, save.data).id,
     // Günlük mücadele (S34): tohum, karakter, harita ve kural tarihten; mühürsüz
     ...(dailyRun ? { seed: dailyRun.seed, character: dailyRun.character, map: dailyRun.map, rule: dailyRun.rule, seal: 0, daily: dailyRun.key } : {}),
+    // Hızlı kip (S52): menüden seçilir (eğitimden sonra); günlükte hep normal; `?quick=1` / `?quick=0` zorlar
+    quick: !dailyRun && (new URLSearchParams(location.search).get('quick') === '1' ||
+      (new URLSearchParams(location.search).get('quick') !== '0' && save.data.mode === 'quick' && save.data.tutorialDone)),
     // Yankı (S35): önceki run'ın hayaleti; günlükte yok (herkes aynı koşulda), ayardan kapatılabilir; `?ghost=0`
     ghost: !dailyRun && save.data.settings.ghost && new URLSearchParams(location.search).get('ghost') !== '0' ? save.data.ghost : null };
   // Yankı kaydı: biten/bırakılan ölümlü run sonraki run'ın hayaleti olur
@@ -446,8 +449,15 @@ async function boot() {
     flushStats();
     const st = save.data.stats;
     st.runs++; if (sim.ended === 'won') st.wins++;
-    const record = sim.cfg.mortal && st.runs > 1 && sim.time > st.bestTime; // ilk run rekor sayılmaz
-    st.bestTime = Math.max(st.bestTime, sim.time);
+    let record: boolean;
+    if (sim.cfg.quick) { // S52: hızlı kipin rekoru ayrı; normal en iyi süreye (ve açılışlara) karışmaz
+      if (sim.ended === 'won') st.quickWins++;
+      record = sim.cfg.mortal && st.quickBest > 0 && sim.time > st.quickBest; // ilk hızlı run rekor sayılmaz
+      if (sim.cfg.mortal) st.quickBest = Math.max(st.quickBest, sim.time);
+    } else {
+      record = sim.cfg.mortal && st.runs > 1 && sim.time > st.bestTime; // ilk run rekor sayılmaz
+      st.bestTime = Math.max(st.bestTime, sim.time);
+    }
     const fresh = recordUnlocks(CONTENT.characters, save.data);
     const freshMaps = recordMapUnlocks(CONTENT.maps, save.data);
     const souls = sim.cfg.mortal ? awardSouls(sim, save.data, claimDailyMult(sim, save.data)) : 0; // Ruh (S32); ölümsüz denemede yok; günlükte ×1,5 (S34)

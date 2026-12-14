@@ -92,7 +92,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Kapatma ipucu çizgisi (ayarlardan kapatılabilir)
 - [x] Halka kapanış efekti: flaş, ses, titreşim (flaş + titreşim + sarsıntı S07'de, element efektleri S09'da; ses S41)
 - [x] **Halka zinciri (kombo)**: 3 saniye içinde art arda halkalar çarpanı artırır
-- [ ] İz silen düşmanlar ve izi koruyan yükseltmeler (S22: Silgi düşmanı var; izi koruyan yükseltme eksik)
+- [x] İz silen düşmanlar ve izi koruyan yükseltmeler (S22: Silgi düşmanı var; izi koruyan yükseltme eksik) (S51: Mühürlü İz kartı, silinen izin %20/seviye kadarını korur, üst sınır %60)
 - [x] "Basit halka" modu (kapanma mesafesi daha geniş) (S07 motor, S15 ayar menüsü, S17 erişilebilirlik bölümü)
 
 ### Savaş
@@ -104,13 +104,13 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Tecrübe taşları, mıknatıs, taş birleştirme
 
 ### Run akışı
-- [ ] Run süresi **10 dakika** (normal) ve 5 dakika (hızlı mod)
+- [x] Run süresi **10 dakika** (normal) ve 5 dakika (hızlı mod) (S52)
 - [x] Dalga yöneticisi: zaman çizelgesine göre düşman tipi, sayısı, formasyonu
 - [x] Formasyonlar: çember dalgası, duvar, yılan sürüsü, elit + muhafızlar (S10 + S23)
 - [x] Düşman tavanı: tavan dolunca düşmanlar **elit düşmana birleşir**
 - [x] Ara boss (dakika 5) ve final boss (dakika 9–10) (S30: her haritada bir ara + bir final; Bozkır: Mühür Bekçisi / Kadim, Tapınak: Taş Muhafız / Silgi Kraliçe, Lav: Magma Ana / Sonsuz Yılan, Buz: Kırağı Devi / Ayna)
 - [x] Seviye atlama: 3 kart, 1 yeniden çekme, 1 kaldırma hakkı (S11)
-- [ ] Sandıklar: elit düşmandan düşer, yükseltme verir
+- [x] Sandıklar: elit düşmandan düşer, yükseltme verir (S23: gerçek elit kesin, birleşme eliti %15; açılınca "SANDIK" kart seçimi)
 - [x] Run sonu ekranı: hangi yetenek ne kadar hasar verdi, istatistikler (S13)
 - [x] Duraklatma, sekmeden çıkınca otomatik duraklatma, run'ı kaydedip devam etme (S13)
 
@@ -230,11 +230,11 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 
 ## AŞAMA 8: Test ve cila
 
-- [ ] Birim testler: halka tespiti, hasar formülleri, kayıt geçişleri
+- [x] Birim testler: halka tespiti, hasar formülleri, kayıt geçişleri (`game/trail.test.ts`, `game/combat.test.ts`, `core/save.test.ts` + `save46.test.ts`; toplam 374 test)
 - [x] Bot oyuncu testi: her güncellemede otomatik 10 dakikalık run
 - [ ] **Senin oynaman**: her aşamadan sonra telefonda test, geri bildirim, düzeltme
 - [x] Kesinti testleri: arama gelmesi, sekme değiştirme, ekran kapanması, düşük pil (S46: tarayıcıda benzetimle; gerçek telefonda arama testi sende)
-- [ ] Denge: karakter, silah ve evrimlerin kazanma oranları dengelenir (S47: ölçüldü, `KAZANMA_ORANLARI.md`; ayar S48)
+- [x] Denge: karakter, silah ve evrimlerin kazanma oranları dengelenir (S47: ölçüldü; S48: 6 ölçüm turuyla ayarlandı, `KAZANMA_ORANLARI.md`)
 - [ ] Hata düzeltme turu
 - [ ] Son oynanış turu: baştan sona tüm haritaları, bossları ve karakterleri oyna
 
