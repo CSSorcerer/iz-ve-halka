@@ -3,7 +3,7 @@
  * hareketsiz (lav çatlakları yavaşça parlar), oyuncu katmanının altında. Ortam parçacıkları yalnız görsel (sim'e dokunmaz).
  * Dekor 512 birimlik döşemeye bir kez çizilir; dünya sabit döşenir (TilingSprite), her karede yeniden çizim yok.
  */
-import { Container, Graphics, Rectangle, TilingSprite, type Renderer, type Texture } from 'pixi.js';
+import { Container, Graphics, Particle, ParticleContainer, Rectangle, TilingSprite, type Renderer, type Texture } from 'pixi.js';
 import type { MapDef } from '../content';
 
 export const DECOR_TILE = 512;
@@ -105,8 +105,9 @@ export function drawDecor(g: Graphics, m: Pick<MapDef, 'id' | 'background' | 'gr
 /** Harita zemini: dekor döşemesi (+ lavda parlayan katman) ve ortam parçacıkları. */
 export class MapView {
   readonly under = new Container();
-  /** Ortam parçacıkları (dünya katmanı, düşmanların altında). */
-  readonly ambient = new Graphics();
+  /** Ortam parçacıkları (dünya katmanı, düşmanların altında). S44: tek doku + ParticleContainer; her karede geometri kurulmaz. */
+  readonly ambient = new ParticleContainer({ dynamicProperties: { position: true, color: true, vertex: false, rotation: false, uvs: false } });
+  private readonly dots: Particle[] = [];
   private readonly decor: TilingSprite;
   private readonly glow: TilingSprite | null;
   private readonly amb: Ambient;
@@ -127,6 +128,12 @@ export class MapView {
     this.amb = AMBIENT[map.id] ?? AMBIENT['gece-bozkiri'];
     const r = rng(`${map.id}:amb`);
     this.seeds = Float32Array.from({ length: this.amb.n * 3 }, () => r());
+    const dot = renderer.generateTexture({ target: new Graphics().circle(8, 8, 8).fill(0xffffff), resolution: 2, antialias: true, frame: new Rectangle(0, 0, 16, 16) });
+    for (let k = 0; k < this.amb.n; k++) {
+      const sz = this.amb.size * (0.7 + this.seeds[k * 3 + 2] * 0.6) / 8; // çap / doku yarıçapı
+      const p = new Particle({ texture: dot, anchorX: 0.5, anchorY: 0.5, scaleX: sz, scaleY: sz, tint: this.amb.color });
+      this.dots.push(p);
+    }
   }
 
   /** Görünen dünya dikdörtgeni (x0,y0)–(x1,y1) ve zaman (sn). Dekor 512'ye hizalanır: desen dünyaya sabit. */
@@ -139,16 +146,17 @@ export class MapView {
     }
     if (this.glow) this.glow.alpha = 0.45 + 0.35 * Math.sin(tSec * 0.9); // lav nefesi
     // Ortam: görünen alan içinde sarmalanan sabit tohumlu noktalar
-    const g = this.ambient, a = this.amb, w = x1 - x0, h = y1 - y0;
-    g.clear();
+    const a = this.amb, w = x1 - x0, h = y1 - y0, pc = this.ambient;
     const n = Math.round(a.n * density);
+    if (pc.particleChildren.length !== n) { pc.removeParticles(); for (let k = 0; k < n; k++) pc.addParticle(this.dots[k]); }
     for (let k = 0; k < n; k++) {
       const s0 = this.seeds[k * 3], s1 = this.seeds[k * 3 + 1], s2 = this.seeds[k * 3 + 2];
       const sp = 0.6 + s2 * 0.8;
       const wx = s0 * 1600 + a.vx * sp * tSec + Math.sin(tSec * 0.7 + s2 * 9) * 10, wy = s1 * 1600 + a.vy * sp * tSec;
       const x = x0 + (((wx - x0) % w) + w) % w, y = y0 + (((wy - y0) % h) + h) % h;
       const al = a.twinkle ? 0.25 + 0.55 * Math.max(0, Math.sin(tSec * (1.5 + s2 * 2) + s0 * 20)) : 0.45;
-      g.circle(x, y, a.size * (0.7 + s2 * 0.6)).fill({ color: a.color, alpha: al });
+      const d = this.dots[k];
+      d.x = x; d.y = y; d.alpha = al;
     }
   }
 }

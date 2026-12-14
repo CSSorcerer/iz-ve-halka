@@ -566,3 +566,24 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 - Hasar sayıları "Az" kipinde yeterli mi, "Hepsi" fazla kalabalık mı?
 - Geçişler hızlı mı, yavaş mı?
 - Sonraki: S44 (**Opus / high**): performans turu (ölçüm, draw call azaltma, bellek ayırma temizliği).
+
+## S44 (Performans turu)
+- **Ölçüm araçları**:
+  - `core/perf.ts`: çizim aşamalarının (zemin, düşman, boss, birleşim, efekt, oyuncu, halka, arayüz, GPU'ya gönderim) ve sim'in kare başına süresi, %95 kare süresi, takılma sayısı.
+  - `?debug=1` yazısında görünür.
+  - Ölçüm betikleri: draw call, GPU yükleme, bellek ayırma, CPU profili (Playwright + CDP).
+- **Bulunan ve düzeltilen**:
+  - Harita ortam parçacıkları (S39) her karede büyük bir Graphics olarak yeniden kuruluyordu. Hem GPU'ya en büyük yükü bu bindiriyordu hem çizim gruplarını bölüyordu. Tek doku + ParticleContainer'a geçti.
+  - Sonuç (normal oyun): kare başına GPU'ya yükleme 102 KB → 23 KB, draw call 12,6 → 7,9, shader değişimi 7 → 4.
+  - Arayüz grafikleri (can çubuğu, element çipi, tecrübe çubuğu, joystick, flaş) artık yalnız değer değişince çiziliyor; önceden her karede baştan kuruluyordu.
+- **Durum** (masaüstü CPU, 4x yavaşlatma ≈ orta telefon):
+  - 500 düşman + saniyede 600 mermi: JS kare başına ~4,7 ms (sim 1,9 + çizim hazırlığı 0,9 + GPU'ya gönderim 1,9). Bütçe 16,6 ms.
+  - Bot ile 10 dakikalık oyun: sim adımı ortalama ≤ 0,35 ms, en kötü ~3,5 ms (masaüstü).
+  - Bellek ayırma ~30 KB/sn, hepsi Pixi içi. Bu hızda küçük GC birkaç dakikada bir olur.
+  - Draw call: kare başına 8–14.
+- **Ölçemediğim**: gerçek telefon GPU'su (başsız tarayıcı yazılımla çiziyor). Asıl risk dolum hızı: DPR 2, toplamalı parıltılar ve MSAA. Bu S45'in otomatik kalite düşürmesine giriyor.
+- Test: 355 test geçiyor. 2 test yeni (`core/perf.test.ts`). Build temiz, Playwright'ta hata yok.
+
+### KULLANICI ONAYI BEKLİYOR (S44: "hedef FPS tutuyor")
+- Telefonunda `?debug=1` ile bir run oyna. Geç dakikalarda üst yazıdaki FPS, "%95" ve "takılma" değerlerini yaz; hedefi buna göre koyarız.
+- Sonraki: S45 (Sonnet / high): ısınma/pil, 30 FPS modu, otomatik kalite düşürme.

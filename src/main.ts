@@ -14,6 +14,7 @@ import { DmgView } from './game/dmgView';
 import { ghostFromRun, ghostLife } from './game/ghost';
 import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
+import { Perf } from './core/perf';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
 import { TimeScale } from './core/timescale';
@@ -431,7 +432,11 @@ async function boot() {
   };
 
   let lastRenderMs = 0;
+  // S44: arayüz grafiklerini yalnız değişince yeniden çiz (her karede geometri kurmak ayırma yapar)
+  let flashOn = false, shownHp = -2, chipDrawn = -1, xpDrawn = -1, joyDrawn = -1;
   const meter = new FpsMeter();
+  const perf = new Perf(); // S44 çizim aşaması ölçümü
+  if (new URLSearchParams(location.search).has('debug')) Object.assign(window as unknown as object, { __perf: perf, __app: app }); // ölçüm betikleri için
   let simMs = 0, drawMs = 0, frame = 0;
   startLoop({
     update(dt) {
@@ -451,6 +456,7 @@ async function boot() {
       if (n > 0 || sim.ended) for (const e of sfx.poll(sim)) audio.play(e); // ses olayları (S41)
       if (sim.ended && !endHandled) onEnded();
       simMs = simMs * 0.95 + (performance.now() - t0) * 0.05;
+      perf.record('sim', performance.now() - t0);
       const pl = sim.player;
       camera.update(dt, pl.x + pl.vx * 0.15, pl.y + pl.vy * 0.15); // hareket yönüne hafif öne bak
     },
@@ -465,32 +471,33 @@ async function boot() {
       world.position.set(w / 2 - cx * scale, h / 2 - cy * scale);
       player.position.set(rx, ry);
       const r0 = performance.now();
-      placeGrid(cx, cy);
-      view.sync(sim, alpha);
-      bossView.sync(sim, alpha);
+      perf.begin();
+      placeGrid(cx, cy); perf.lap('zemin');
+      view.sync(sim, alpha); perf.lap('düşman');
+      bossView.sync(sim, alpha); perf.lap('boss');
       fusionView.sync(sim, alpha);
       charView.sync(sim, alpha);
-      ghostView.sync(sim, alpha);
+      ghostView.sync(sim, alpha); perf.lap('birleşim');
       fxView.density = view.fxDensity;
-      fxView.sync(sim, alpha);
+      fxView.sync(sim, alpha); perf.lap('efekt');
       { // büyük halka flaşı (efekt yoğunluğu düşükse ya da sarsıntı kapalıysa yok)
         const fa = save.data.settings.effects > 0 && save.data.settings.shake ? fxView.flash(sim, alpha) : 0;
-        flashGfx.clear();
-        if (fa > 0) flashGfx.rect(0, 0, w, h).fill({ color: 0xffffff, alpha: fa });
+        if (fa > 0 || flashOn) { flashGfx.clear(); flashOn = fa > 0; if (flashOn) flashGfx.rect(0, 0, w, h).fill({ color: 0xffffff, alpha: fa }); }
       }
       if (sim.hitTick !== shownHit) { // oyuncu boss saldırısına yakalandı: titreşim, sarsıntı, kırmızı flaş
         shownHit = sim.hitTick;
         if (save.data.settings.vibration) try { navigator.vibrate?.([30, 30, 60]); } catch { /* destek yok */ }
         camera.addShake(9);
       }
-      hpGfx.clear();
-      if (sim.cfg.mortal) {
-        const f = Math.max(0, sim.hp / sim.hpMax);
-        hpGfx.roundRect(-24, 24, 48, 6, 3).fill({ color: 0x1d1833, alpha: 0.85 })
+      const hpKey = sim.cfg.mortal ? Math.round(Math.max(0, sim.hp / sim.hpMax) * 96) : -1; // S44: yalnız değişince çiz (yarım piksel adım)
+      if (hpKey !== shownHp) {
+        shownHp = hpKey; hpGfx.clear();
+        const f = hpKey / 96;
+        if (hpKey >= 0) hpGfx.roundRect(-24, 24, 48, 6, 3).fill({ color: 0x1d1833, alpha: 0.85 })
           .roundRect(-24, 24, 48 * f, 6, 3).fill({ color: f > 0.5 ? 0x5ee6a8 : f > 0.25 ? 0xffb347 : 0xff4a4a });
       }
-      playerView.sync(sim, performance.now());
-      const fresh = rings.sync(sim, alpha, rx, ry, performance.now());
+      playerView.sync(sim, performance.now()); perf.lap('oyuncu');
+      const fresh = rings.sync(sim, alpha, rx, ry, performance.now()); perf.lap('halka');
       if (fresh) {
         // Halka kapanış hissi: titreşim + büyük halkada sarsıntı (ses S41'de)
         const ev = sim.ringFx[(sim.rings - 1) % sim.ringFx.length];
@@ -508,8 +515,9 @@ async function boot() {
           playerRing.clear().circle(0, 0, 26).stroke({ width: 3, color: el.color, alpha: 0.9 });
           if (rings.shapes) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 - Math.PI / 4; shapeMark(playerRing, def.shape, Math.cos(a) * 26, Math.sin(a) * 26, 6, el.color); }
         }
-        const lit = sim.combo > 0 ? sim.comboT / sim.cfg.content.ring.comboWindow : 0;
-        chipGfx.clear().roundRect(-CHIP_W / 2, -CHIP_H / 2 + 10, CHIP_W, CHIP_H, 10).fill({ color: 0x14102a, alpha: 0.82 }).stroke({ width: 2, color: el.color, alpha: 0.95 });
+        const lit = sim.combo > 0 ? Math.round(sim.comboT / sim.cfg.content.ring.comboWindow * CHIP_W) / CHIP_W : 0;
+        const ckey = el.color * 1e6 + Math.min(sim.combo, 999) * 1000 + Math.round(lit * CHIP_W); // S44: yalnız değişince çiz
+        if (ckey !== chipDrawn) { chipDrawn = ckey; chipGfx.clear().roundRect(-CHIP_W / 2, -CHIP_H / 2 + 10, CHIP_W, CHIP_H, 10).fill({ color: 0x14102a, alpha: 0.82 }).stroke({ width: 2, color: el.color, alpha: 0.95 });
         chipText.position.set(0, 10);
         if (sim.combo > 1) {
           const ck = `${sim.combo}`;
@@ -520,6 +528,7 @@ async function boot() {
           comboKey = ''; comboText.visible = false;
           chipGfx.roundRect(-CHIP_W / 2, 10 + CHIP_H / 2 + 6, CHIP_W * lit, 3, 2).fill({ color: 0xffffff, alpha: 0.5 });
         } else { comboKey = ''; comboText.visible = false; }
+        }
       }
       // Evrim duyurusu
       if (sim.evolvedTick !== shownEvo) { shownEvo = sim.evolvedTick; evoText.text = `EVRİM\n${sim.evolvedName.toLocaleUpperCase('tr')}`; }
@@ -539,12 +548,14 @@ async function boot() {
       {
         const x0 = insets.left, bw = w - insets.left - insets.right, y0 = insets.top;
         const f = Math.min(1, sim.xp / sim.xpNeed);
-        xpBar.clear()
+        const xkey = Math.round(bw * f) * 8 + (lvFlash > 0 ? 1 : 0) + bw * 4096 + x0 * 1e7 + y0 * 1e10; // S44
+        if (xkey !== xpDrawn) { xpDrawn = xkey; xpBar.clear()
           .rect(x0, y0, bw, 6).fill({ color: 0x1d1833, alpha: 0.9 })
-          .rect(x0, y0, bw * f, 6).fill({ color: lvFlash > 0 ? 0xffffff : 0x5ad1ff });
+          .rect(x0, y0, bw * f, 6).fill({ color: lvFlash > 0 ? 0xffffff : 0x5ad1ff }); }
         lvText.scale.set((1 + lvFlash * 0.5) * textScale);
       }
-      joyGfx.clear();
+      const jkey = joy.active ? Math.round(joy.baseX) * 1e9 + Math.round(joy.baseY) * 1e5 + Math.round(joy.knobX) * 300 + Math.round(joy.knobY) + 0.5 : joy.fixedAt ? 0.25 : 0; // S44
+      if (jkey !== joyDrawn) { joyDrawn = jkey; joyGfx.clear();
       if (joy.fixedAt && !joy.active) {
         joyGfx.circle(joy.fixedAt.x, joy.fixedAt.y, joy.cfg.radius).stroke({ width: 3, color: 0xb9b1d8, alpha: 0.2 });
         joyGfx.circle(joy.fixedAt.x, joy.fixedAt.y, 28).fill({ color: 0xf6f3ff, alpha: 0.18 });
@@ -553,10 +564,14 @@ async function boot() {
         joyGfx.circle(joy.baseX, joy.baseY, joy.cfg.radius).stroke({ width: 3, color: 0xb9b1d8, alpha: 0.35 });
         joyGfx.circle(joy.knobX, joy.knobY, 28).fill({ color: 0xf6f3ff, alpha: 0.45 });
       }
+      }
+      perf.lap('arayüz');
       const f = meter.tick(performance.now());
       if (frame++ % 15 === 0) { // yazı güncellemesi pahalı: saniyede ~4 kez
         const p = sim.p;
+        const fs = perf.frameStats();
         fps.text = `${f.toFixed(0)} FPS · sim ${simMs.toFixed(2)} ms · çizim ${drawMs.toFixed(2)} ms\n` +
+          `%95 ${fs.p95.toFixed(0)} ms · takılma ${fs.hitches} · ${perf.top(2)}\n` +
           `düşman ${p.enemies.count} · mermi ${p.bullets.count} · partikül ${p.particles.count} · halka ${sim.rings} (en iyi ×${sim.bestRing})\n` +
           (sim.cfg.waves ? `dalga ${Math.floor(sim.wave.t / 60)}:${String(Math.floor(sim.wave.t % 60)).padStart(2, '0')} · evre ${sim.wave.phase + 1} · hedef ${Math.round(sim.wave.targetNow())} · elite ${sim.wave.elites}\n` : '') +
           (sim.cfg.mortal ? `can ${Math.ceil(sim.hp)}/${sim.hpMax}${sim.ended ? ` · ${sim.ended === 'won' ? 'KAZANDI' : 'ÖLDÜ'}` : ''}\n` : '') +
@@ -566,7 +581,8 @@ async function boot() {
       }
       cardsUi.sync();
       tutorialUi?.sync();
-      app.render();
+      perf.lap('yazı');
+      app.render(); perf.lap('gpu');
       drawMs = drawMs * 0.95 + (performance.now() - r0) * 0.05;
     },
   });
