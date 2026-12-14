@@ -2,6 +2,7 @@
  * Ana menü ve ayarlar paneli (S15, DOM). Ayarlar `SaveData.settings` üzerinde çalışır; her değişiklikte `onChange` çağrılır.
  * Tüm metinler content/strings.ts'ten.
  */
+import { installTheme } from './theme';
 import { t, type StringKey } from '../content/strings';
 import type { SaveData } from '../core/save';
 import { CONTENT } from '../content';
@@ -13,53 +14,53 @@ import { achProgress, dailyKey, dailySetup, isSeen } from '../game/meta34';
 const CSS = `
 .mn{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-  background:radial-gradient(ellipse at 50% 30%,#1c1640,#0a0818);color:#f6f3ff;font-family:system-ui,sans-serif;touch-action:manipulation;overflow:auto}
+  background:radial-gradient(ellipse at 50% 30%,#1c1640,#0a0818);color:var(--text);font-family:var(--font);touch-action:manipulation;overflow:auto}
 .mn.open{display:flex}
 .mn>*{zoom:var(--uiz,1)}
-.mn h1{margin:0;font-size:38px;font-weight:900;letter-spacing:.1em;color:#ff6b35;text-align:center}
+.mn h1{margin:0;font-size:38px;font-weight:900;letter-spacing:.1em;color:var(--ember);text-align:center}
 .mn h2{margin:0;font-size:26px;font-weight:900;letter-spacing:.08em}
-.mn .sub{font-size:14px;color:#b9b1d8;text-align:center;max-width:380px}
+.mn .sub{font-size:14px;color:var(--text-dim);text-align:center;max-width:380px}
 .mn .btns{display:flex;flex-direction:column;gap:10px;width:min(380px,100%);margin-top:8px}
-.mn button{font:700 18px system-ui,sans-serif;color:#f6f3ff;background:#2a2450;border:2px solid #4a4280;border-radius:14px;padding:15px 12px;min-height:54px}
-.mn button.main{background:#ff6b35;border-color:#ff9a6b;color:#1a0f08}
+.mn button{font:700 18px var(--font);color:var(--text);background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:15px 12px;min-height:54px}
+.mn button.main{background:var(--ember);border-color:var(--ember-hi);color:var(--on-ember)}
 .mn button:disabled{opacity:.4}
 .mn button:active:not(:disabled){transform:scale(.98)}
 .mn .set{display:flex;flex-direction:column;gap:10px;width:min(420px,100%)}
 .mn .row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;font-size:16px}
 .mn .row .seg{display:flex;gap:6px}
 .mn .row .seg button{font-size:14px;min-height:44px;padding:8px 12px}
-.mn .row .seg button.on{background:#5ad1ff;border-color:#9be3ff;color:#06222e}
-.mn input[type=range]{flex:1;max-width:200px;height:36px;accent-color:#ff6b35}
-.mn .danger{border-color:#7a2a3a;color:#ff9a9a}
+.mn .row .seg button.on{background:var(--info);border-color:var(--info-hi);color:#06222e}
+.mn input[type=range]{flex:1;max-width:200px;height:36px;accent-color:var(--ember)}
+.mn .danger{border-color:#7a2a3a;color:var(--bad-soft)}
 .mn .chars{display:flex;flex-direction:column;gap:10px;width:min(420px,100%)}
 .mn .ch{display:flex;gap:12px;align-items:flex-start;text-align:left;font-weight:400;font-size:14px;padding:12px;border-radius:14px}
 .mn .ch .dot{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid #fff;margin-top:2px}
 .mn .ch b{font-size:18px}
-.mn .ch .tt{font-size:12px;letter-spacing:.06em;color:#b9b1d8;text-transform:uppercase;margin-left:6px}
-.mn .ch .ps{color:#ffd27a;margin-top:4px}
-.mn .ch .sw{color:#b9b1d8;margin-top:2px;font-size:13px}
-.mn .ch.sel{border-color:#ff9a6b;background:#3a2a50}
+.mn .ch .tt{font-size:12px;letter-spacing:.06em;color:var(--text-dim);text-transform:uppercase;margin-left:6px}
+.mn .ch .ps{color:var(--gold);margin-top:4px}
+.mn .ch .sw{color:var(--text-dim);margin-top:2px;font-size:13px}
+.mn .ch.sel{border-color:var(--ember-hi);background:#3a2a50}
 .mn .ch.lock{opacity:.55}
 .mn .ch.lock .dot{filter:grayscale(1)}
-.mn .souls{font-size:22px;font-weight:900;color:#ffd27a}
-.mn .br{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#b9b1d8;margin:10px 0 2px;font-weight:800}
+.mn .souls{font-size:22px;font-weight:900;color:var(--gold)}
+.mn .br{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin:10px 0 2px;font-weight:800}
 .mn .nd{display:flex;flex-direction:column;gap:2px;text-align:left;font-weight:400;font-size:13px;padding:10px 12px;border-radius:12px;min-height:0}
 .mn .nd .hd{display:flex;justify-content:space-between;gap:8px;font-size:16px}
-.mn .nd .hd span{font-weight:800;color:#ffd27a;white-space:nowrap}
-.mn .nd .rq{color:#b9b1d8;font-size:12px}
+.mn .nd .hd span{font-weight:800;color:var(--gold);white-space:nowrap}
+.mn .nd .rq{color:var(--text-dim);font-size:12px}
 .mn .nd.owned{background:#203a32;border-color:#5ee6a8}
-.mn .nd.owned .hd span{color:#7dff8a}
-.mn .nd.open{border-color:#ffd27a}
+.mn .nd.owned .hd span{color:var(--good)}
+.mn .nd.open{border-color:var(--gold)}
 .mn .nd.poor{opacity:.7}
 .mn .nd.locked{opacity:.4}
-.mn .cx{display:flex;flex-direction:column;gap:3px;text-align:left;font-size:13px;padding:10px 12px;border-radius:12px;background:#221d44;border:2px solid #3a3370}
+.mn .cx{display:flex;flex-direction:column;gap:3px;text-align:left;font-size:13px;padding:10px 12px;border-radius:12px;background:#221d44;border:2px solid var(--line)}
 .mn .cx b{font-size:16px}
-.mn .cx .lo{color:#d8d2f0;font-style:italic}
-.mn .cx .tp{color:#ffd27a}
+.mn .cx .lo{color:var(--text-soft);font-style:italic}
+.mn .cx .tp{color:var(--gold)}
 .mn .cx.unk{opacity:.5}
 .mn .day{display:flex;flex-direction:column;gap:6px;width:min(420px,100%);text-align:center;font-size:16px}
-.mn .day b{font-size:20px;color:#ffd27a}
-.mn .tier{display:inline-block;min-width:18px;font-size:11px;color:#b9b1d8;margin-right:4px}
+.mn .day b{font-size:20px;color:var(--gold)}
+.mn .tier{display:inline-block;min-width:18px;font-size:11px;color:var(--text-dim);margin-right:4px}
 `;
 
 type BoolKey = 'vibration' | 'shake' | 'ringHint' | 'simpleRing' | 'colorBlind' | 'leftHand' | 'ghost';
@@ -93,6 +94,7 @@ export class MenuUi {
 
   constructor(private readonly data: () => SaveData, private readonly hooks: MenuHooks) {
     const st = document.createElement('style');
+    installTheme();
     st.textContent = CSS;
     document.head.appendChild(st);
     const panel = () => {
@@ -247,7 +249,7 @@ export class MenuUi {
     for (const a of CONTENT.achievements) {
       const done = d.meta.ach.includes(a.id), b = document.createElement('div');
       b.className = `nd ${done ? 'owned' : 'open'}`;
-      b.style.cssText = 'border:2px solid;background:#2a2450';
+      b.style.cssText = 'border:2px solid;background:var(--surface2)';
       const hd = document.createElement('div'); hd.className = 'hd';
       const nm = document.createElement('b'); nm.textContent = a.name;
       const r = document.createElement('span'); r.textContent = done ? t('ach.done') : t('ach.reward', { n: a.souls });
@@ -528,7 +530,7 @@ export class MenuUi {
     toggle('settings.ghost', 'ghost');
     const hd = document.createElement('div');
     hd.className = 'sub';
-    hd.style.cssText = 'font-weight:800;color:#f6f3ff;margin-top:6px';
+    hd.style.cssText = 'font-weight:800;color:var(--text);margin-top:6px';
     hd.textContent = t('settings.access');
     body.appendChild(hd);
     toggle('settings.colorBlind', 'colorBlind');

@@ -2,6 +2,7 @@
  * Run arayüzü (S13, DOM): duraklatma menüsü, açılışta "kayıtlı run" sorusu ve run sonu ekranı (ölüm/zafer, istatistik, hasar dağılımı).
  * Tüm paneller joystick'e dokunuş geçirmez. Dikey ekranda büyük, başparmak bölgesinde düğmeler.
  */
+import { installTheme } from './theme';
 import type { Sim } from '../game/sim';
 import { t } from '../content/strings';
 import type { RunRuleDef } from '../content';
@@ -9,28 +10,28 @@ import type { RunRuleDef } from '../content';
 const CSS = `
 .rn{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;justify-content:center;align-items:center;gap:12px;box-sizing:border-box;
   padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-  background:rgba(8,6,20,.88);color:#f6f3ff;font-family:system-ui,sans-serif;touch-action:manipulation;overflow:auto}
+  background:rgba(8,6,20,.88);color:var(--text);font-family:var(--font);touch-action:manipulation;overflow:auto}
 .rn.open{display:flex}
 .rn>*{zoom:var(--uiz,1)}
 body.lefthand #pausebtn{right:auto;left:calc(50px + env(safe-area-inset-left))}
 .rn h2{margin:0;font-size:30px;font-weight:900;letter-spacing:.06em}
-.rn h2.won{color:#ffd24a}.rn h2.dead{color:#ff6b6b}
-.rn .sub{font-size:14px;color:#b9b1d8;text-align:center;max-width:380px}
+.rn h2.won{color:var(--gold)}.rn h2.dead{color:var(--bad)}
+.rn .sub{font-size:14px;color:var(--text-dim);text-align:center;max-width:380px}
 .rn .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;width:min(380px,100%);font-size:15px}
-.rn .stats b{float:right;color:#5ad1ff}
+.rn .stats b{float:right;color:var(--info)}
 .rn .dmg{width:min(380px,100%);display:flex;flex-direction:column;gap:6px;font-size:14px}
 .rn .dmg .r{display:grid;grid-template-columns:96px 1fr 54px;gap:8px;align-items:center}
-.rn .dmg .bar{height:10px;background:#1d1833;border-radius:5px;overflow:hidden}
-.rn .dmg .bar i{display:block;height:100%;background:#ff6b35;border-radius:5px}
-.rn .dmg .v{text-align:right;color:#b9b1d8;font-size:12px}
+.rn .dmg .bar{height:10px;background:var(--surface);border-radius:5px;overflow:hidden}
+.rn .dmg .bar i{display:block;height:100%;background:var(--ember);border-radius:5px}
+.rn .dmg .v{text-align:right;color:var(--text-dim);font-size:12px}
 .rn .btns{display:flex;flex-direction:column;gap:10px;width:min(380px,100%);margin-top:6px}
-.rn button{font:700 17px system-ui,sans-serif;color:#f6f3ff;background:#2a2450;border:2px solid #4a4280;border-radius:14px;padding:15px 12px;min-height:54px}
-.rn button.main{background:#ff6b35;border-color:#ff9a6b;color:#1a0f08}
+.rn button{font:700 17px var(--font);color:var(--text);background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:15px 12px;min-height:54px}
+.rn button.main{background:var(--ember);border-color:var(--ember-hi);color:var(--on-ember)}
 .rn button:active{transform:scale(.98)}
 .rn .rule{display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:400;font-size:14px;width:min(380px,100%)}
 .rn .rule b{font-size:19px}
-.rn .rule .p{color:#7dff8a}.rn .rule .m{color:#ff9a9a}
-#pausebtn{position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:calc(50px + env(safe-area-inset-right));width:44px;height:44px;border:0;border-radius:12px;background:rgba(20,16,42,.55);color:#b9b1d8;font:700 20px system-ui,sans-serif;touch-action:manipulation}
+.rn .rule .p{color:var(--good)}.rn .rule .m{color:var(--bad-soft)}
+#pausebtn{position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:calc(50px + env(safe-area-inset-right));width:44px;height:44px;border:0;border-radius:12px;background:rgba(20,16,42,.55);color:var(--text-dim);font:700 20px var(--font);touch-action:manipulation}
 `;
 
 export interface RunUiHooks {
@@ -54,6 +55,7 @@ export class RunUi {
 
   constructor(private readonly hooks: RunUiHooks) {
     const st = document.createElement('style');
+    installTheme();
     st.textContent = CSS;
     document.head.appendChild(st);
     const panel = (): HTMLDivElement => {
@@ -175,7 +177,7 @@ export class RunUi {
     ];
     this.end.innerHTML = `<h2 class="${won ? 'won' : 'dead'}">${won ? 'KAZANDIN' : 'YENİLDİN'}</h2>` +
       `<div class="sub">${won ? 'Kadim Mühür Bekçisi yenildi.' : 'Canın bitti.'}</div>` +
-      notes.map((n) => `<div class="sub" style="color:#ffd27a;font-weight:800">${n}</div>`).join('') +
+      notes.map((n) => `<div class="sub" style="color:var(--gold);font-weight:800">${n}</div>`).join('') +
       `<div class="stats">${stats.map(([k, v]) => `<div>${k}<b>${v}</b></div>`).join('')}</div>` +
       `<div class="sub">Hasar dağılımı</div><div class="dmg">${rep.map((r) =>
         `<div class="r"><span>${r.name}</span><span class="bar"><i style="width:${Math.max(2, (r.dmg / top) * 100).toFixed(0)}%"></i></span><span class="v">${Math.round(r.dmg)} · %${Math.round(r.frac * 100)}</span></div>`).join('') || '<div class="sub">Hasar verilmedi</div>'}</div>`;

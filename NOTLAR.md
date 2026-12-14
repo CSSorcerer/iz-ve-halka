@@ -418,3 +418,14 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S35: "önceki run hayalet olarak geliyor")
 - Bir run oyna (en az 20 sn), sonra yeni run başlat: yanında solgun bir hayalet dolaşmalı, ok atmalı ve arada küçük halka kapatmalı. Güç ve süre değerleri `src/game/ghost.ts` `GHOST`. Fazla mı, az mı?
 - Sonraki: S36 (**Opus / high**): sanat yönü belgesi, renk paleti, UI tasarım sistemi.
+
+## S36 (Sanat yönü, renk paleti, UI tasarım sistemi)
+- Yapıldı: **SANAT_YONU.md** — tek cümle ("gece karanlığında parlayan ince çizgiler"), 6 ilke (okunaklılık, halka kahraman, renk anlam taşır, şekil renkten bağımsız, kodla üretilebilir, az ama tutarlı hareket), 6 katmanlı görsel hiyerarşi (tehlike konturlu, oyuncu efekti yarı saydam), rol paleti, oyun alanı renkleri, harita tonları ve dekor fikirleri, şekil dili tablosu, hareket/animasyon süreleri, efekt bütçesi, arayüz bileşenleri, erişilebilirlik, yapılmayacaklar, S37–S43 kabul listeleri.
+- Kod: `src/ui/theme.ts` — `UI` (18 rol rengi → CSS `--…` değişkenleri), `PAL` (Pixi için sayısal + can/tehlike rolleri), `TYPE` (yazı ölçeği, sistem fontu), `SIZE`, ortak bileşenler (`ui-btn` `.main/.danger/.small/.on`, `ui-card` `.weapon/.ring/.passive/.gold/.owned`, `ui-chip`, `ui-bar`, `ui-h1/h2/sub/micro`, artı/eksi), `contrast()` (WCAG). Menü, run arayüzü, kartlar, eğitim ve debug paneli renkleri artık değişkenlerden (94 ham renk → değişken; görünüm aynı).
+- **Stil rehberi sayfası `?rehber=1`**: paletler (kontrast değerleriyle), element/birleşim/karakter/harita renkleri, yazı ölçeği, düğmeler, kartlar, çipler, okunaklılık örneği.
+- Test: 318 test geçiyor (+6 `theme.test.ts`: WCAG hesabı, metin ≥ 4,5 / vurgu ≥ 3 tüm yüzeylerde, element-karakter-tehlike renkleri her harita zemininde ≥ 3, ızgara kontrastı 1,2–2,5, elementler birbirinden ayrı, her CSS değişkeni tanımlı), build temiz, Playwright'ta rehber, menü ve oyun hatasız. Mevcut renklerin hepsi eşikleri zaten geçiyordu; değer değişmedi.
+- Eksik: Pixi tarafındaki renkler (main.ts can/tecrübe çubuğu, görünümler) henüz `PAL`dan okumuyor (S37–S40 çizim oturumlarında geçecek).
+
+### KULLANICI ONAYI BEKLİYOR (S36: "stil rehberi onaylandı")
+- `SANAT_YONU.md`'yi oku ve `?rehber=1` sayfasına bak. Özellikle: imza rengi kor turuncu, tehlike = konturlu / oyuncu = yarı saydam kuralı, harita tonları, sistem fontu (dış font yok). Değiştirmek istediğin yeri NOTLAR'a yaz; S37–S40 bu belgeye göre çizer.
+- Sonraki: S37 (Sonnet / high): oyuncu ve karakter çizimleri, animasyonlar.

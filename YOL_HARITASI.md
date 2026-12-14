@@ -200,13 +200,13 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ## AŞAMA 6: Görsel ve ses
 
 ### Görsel
-- [ ] Stil: **parlak "neon gece" vektör stili**, kodla üretilebilir, okunaklı, hafif
-- [ ] Renk dili: düşman tehlikeleri parlak ve konturlu, oyuncu efektleri yarı saydam
+- [x] Stil: **parlak "neon gece" vektör stili**, kodla üretilebilir, okunaklı, hafif (S36: `SANAT_YONU.md`)
+- [x] Renk dili: düşman tehlikeleri parlak ve konturlu, oyuncu efektleri yarı saydam (S36: rol paleti, görsel hiyerarşi, kontrast testleri; çizimlere uygulanması S37–S40)
 - [ ] Karakter ve düşman çizimleri (tek texture atlas)
 - [ ] Animasyonlar: yürüme, vurulma, ölüm, boss fazları
 - [ ] Partikül sistemi (toplam partikül sınırlı)
 - [ ] Shader efektleri: halka parlaması, donma, boşluk bükülmesi, ekran flaşı
-- [ ] UI tasarım sistemi: renkler, yazı tipleri, buton ve kart bileşenleri
+- [x] UI tasarım sistemi: renkler, yazı tipleri, buton ve kart bileşenleri (S36: `ui/theme.ts`, `?rehber=1`; kalan arayüzlerin bileşenlere geçişi S43)
 
 ### Ses
 - [ ] Ses efektleri: halka kapanma (kombo arttıkça perde yükselir), her element, vuruş, seviye atlama, boss

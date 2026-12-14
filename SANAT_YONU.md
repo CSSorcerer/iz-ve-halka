@@ -1,0 +1,138 @@
+# İz ve Halka — Sanat Yönü ve Stil Rehberi (S36)
+
+> Durum: **taslak, onay bekliyor.** Kod karşılığı `src/ui/theme.ts` (palet, yazı, bileşenler); canlı örnek sayfası `?rehber=1`.
+> Görsel oturumlar (S37 karakterler, S38 düşmanlar, S39 haritalar, S40 efektler, S43 arayüz cilası) bu belgeye göre çalışır.
+
+## 1. Tek cümle
+
+**Gece karanlığında parlayan ince çizgiler:** koyu, sakin bir zemin üstünde oyuncunun çizdiği iz ve halka oyunun en parlak şeyidir; düşmanlar keskin ve konturlu, ödüller sıcak ve yumuşak.
+
+## 2. İlkeler (sırayla; çatışırsa üstteki kazanır)
+
+1. **Okunaklılık her şeyden önce.** 400 düşman ve 300 mermi varken oyuncu kendini, izini ve tehlikeyi 0,2 sn'de görmeli. Süs, okunaklılığı bozduğu anda kesilir.
+2. **Halka kahramandır.** Ekrandaki en parlak, en doygun çizgi oyuncunun izi ve kapanan halkadır. Düşman ve silah efektleri halkadan daha parlak olamaz.
+3. **Renk anlam taşır.** Her renk bir role ayrılmıştır (§4). Rolü olmayan renk eklenmez; yeni renk önce `theme.ts`'e girer.
+4. **Şekil renkten bağımsız da okunur.** Renk körlüğü modunda element şekilleri (▲ ■ ◆ ●) ve düşman siluetleri tek başına yeter.
+5. **Kodla üretilebilir.** Her çizim vektör (Pixi Graphics) ya da tek doku atlası; el çizimi bitmap yok, dış görsel paketi yok. Böylece boyut küçük, çevrimdışı çalışır, renk körlüğü paleti anında değişir.
+6. **Az ama tutarlı hareket.** Her şey hafifçe nefes alır (nabız, dönme), ama hiçbir şey gereksiz yere zıplamaz. Büyük hareket = önemli olay.
+
+## 3. Görsel hiyerarşi (parlaklık / doygunluk sırası)
+
+| Kat | Ne | Nasıl |
+|---|---|---|
+| 1 | Oyuncunun izi, kapanan halka, halka patlaması | En parlak, tam doygun element rengi, kalın (5–6 px), ışıma |
+| 2 | Tehlike: düşman konturu, boss saldırı uyarısı, düşman mermisi | Parlak kontur (kırmızı-pembe `danger` ve tür rengi), koyu iç dolgu |
+| 3 | Oyuncu bedeni ve can çubuğu | Beyaz-leylak çekirdek, karakter rengi iç nokta |
+| 4 | Ödül: tecrübe taşı, sandık, ruh | Sıcak altın/gök mavisi, küçük, yumuşak nabız |
+| 5 | Oyuncu silah efektleri | **Yarı saydam** (alfa 0,25–0,6); hasar türü rengi |
+| 6 | Zemin, ızgara, dekor | Koyu, düşük kontrast (ızgara/zemin kontrastı 1,2–2,5), hareketsiz |
+
+Kural: **tehlike konturludur, oyuncu efekti yarı saydamdır.** Bir şeyin tehlikeli mi faydalı mı olduğu ilk bakışta buradan anlaşılır.
+
+## 4. Renk dili
+
+### 4.1 Arayüz paleti (`UI` / CSS `--…`)
+
+| Rol | Renk | Kullanım |
+|---|---|---|
+| `bg` | `#0e0c1a` | zemin, tam ekran panel |
+| `surface` / `surface2` | `#1d1838` / `#2a2450` | kart / düğme |
+| `line` | `#4a4280` | kontur, ayraç |
+| `text` / `textSoft` / `textDim` / `textMute` | `#f6f3ff` / `#d8d2f2` / `#b9b1d8` / `#8a82b0` | başlık / gövde / ikincil / küçük etiket |
+| `ember` (+`emberHi`, `onEmber`) | `#ff6b35` | **imza rengi**: birincil eylem (Oyna, Başla), silah kartı, oyun adı |
+| `info` (+`infoHi`) | `#5ad1ff` | tecrübe, seviye, halka kartı, açık/seçili |
+| `gold` | `#ffd27a` | ödül, ruh, evrim, zafer |
+| `good` / `bad` (+`badSoft`) | `#7dff8a` / `#ff6b6b` | artı/alındı / eksi/ölüm/silme |
+| `violet` | `#9b8cff` | pasif yetenek kartı |
+
+Kontrast (test edilir, `src/ui/theme.test.ts`): metin rolleri tüm yüzeylerde ≥ 4,5:1; sessiz yazı ≥ 3:1 (yalnız ≥ 12 px kalın); vurgu renkleri ≥ 3:1; kor düğme yazısı ≥ 4,5:1.
+
+### 4.2 Oyun alanı
+
+- **Elementler** (`content/ring.ts`): Ateş turuncu `#ff7a2f` ▲, Buz açık mavi `#8fe3ff` ■, Şimşek sarı `#fff36b` ◆, Boşluk mor `#c08bff` ●. Renk körü paleti Okabe-Ito. Birbirinden ve her harita zemininden ayrılır (test).
+- **Birleşimler**: iki elementin karışımı değil, **açık/beyazımsı** tonlar (patlama hissi); sembolleriyle.
+- **Hasar türleri**: fiziksel beyaz, ateş turuncu, buz mavi, şimşek sarı, boşluk mor (`DMG_COLOR`).
+- **Tehlike**: `danger #ff3b5c` (düşman konturu vurgusu, boss saldırı alanının kenarı), `warn #ffb347` (yaklaşan saldırı, orta can). Boss saldırı uyarısı: önce soluk dolgu + kesikli kenar, ateşlenince parlak dolgu.
+- **Can çubuğu**: yeşil `#5ee6a8` > %50, turuncu `#ffb347` > %25, kırmızı `#ff4a4a`.
+- **Karakterler**: her biri kendi elementine yakın tek renk (Gezgin kor, Kor Rahibe amber, Buz Çizeri mavi, Sürat Ruhu sarı, Mühürcü pembe, Çift Gölge mor). Oyuncu bedeni her zaman beyaz-leylak; karakter rengi iç nokta, iz ve aksesuarda.
+
+### 4.3 Haritalar
+
+Her harita **tek bir baskın ton** + aynı tonda ızgara. Zemin çok koyu (parlaklık < %8) ki iz parlasın.
+
+| Harita | Zemin / ızgara | Ton | Dekor fikri (S39) |
+|---|---|---|---|
+| Gece Bozkırı | `#0e0c1a` / `#2d2748` | gece moru | seyrek çimen çizgileri, uzak yıldızlar, ay ışığı lekesi |
+| Sütunlar Tapınağı | `#14111f` / `#3a3352` | taş grisi-mor | yıkık sütun tabanları, döşeme çizgileri, mühür kazıları |
+| Lav Ovası | `#170b09` / `#47201a` | kor kahve | çatlak ağları (yavaş parlayan), kül parçacıkları |
+| Buz Gölü | `#0a121d` / `#24374d` | derin mavi | buz çatlakları, kar tozu, yansıma parıltısı |
+
+Dekor **hareketsiz ya da çok yavaş**, düşük kontrast, oyuncu katmanının altında; çarpışma etkisi olanlar (sütun, gölet) arazi çizimiyle aynı dili konuşur.
+
+## 5. Şekil dili
+
+| Varlık | Şekil | Çizgi | Not |
+|---|---|---|---|
+| Oyuncu | **daire**, yumuşak, simetrik | 3 px element halkası (r 26), çekirdek r 14 | Yürürken hafif ileri eğim ve iz yönünde uzama (S37) |
+| İz | sürekli eğri | 5–6 px, yuvarlak uç, sonu incelir | Kapanmaya yakınken ipucu çizgisi kesikli |
+| Halka | dolgu + kontur | dolgu alfa 0,15–0,3, kontur 4 px | Kapanınca kısa beyaz parlama, sonra element rengi |
+| Sıradan düşman | **köşeli/sivri** (üçgen, karo, yıldız) | 2–3 px tür rengi kontur, koyu dolgu | Boyut ≈ tehlike; seçkin: altın taç kontur |
+| Boss | büyük, katmanlı, simetrik | kalın kontur + iç desen, evreye göre renk sıcaklaşır | Zayıf nokta/sersemlik görsel olarak işaretli |
+| Ödül | yuvarlak, parlak çekirdek | kontur yok, yumuşak hale | Taş: gök mavi küçük, büyük taş altın |
+| Mermi (düşman) | parlak çekirdek + koyu kenar | — | Oyuncu mermisinden her zaman daha konturlu |
+| Mermi (oyuncu) | yarı saydam, hasar türü rengi | — | Kalabalıkta toplu alfa |
+
+Siluet testi: her düşman türü tek renk siluet olarak ekranda ayırt edilebilir (S38 kabul ölçütü).
+
+## 6. Hareket ve animasyon
+
+- **Süreler:** küçük geri bildirim 80–150 ms, duyuru 1,5–2,2 sn, panel geçişi 180–250 ms. Hiçbir arayüz animasyonu oyuncuyu beklemeye zorlamaz (kart kilidi hariç, S11).
+- **Eğri:** giriş `ease-out` (hızlı başla, yumuşak dur), çıkış `ease-in`. Sekme (bounce) yalnız ödülde (seviye, evrim).
+- **Vurulma:** düşman 80 ms beyaz parlar; oyuncu 400 ms kırmızı tint + sarsıntı (ayardan kapanır).
+- **Ölüm:** düşman tür renginde 8–12 parçacık, 0,5 sn; boss iki katmanlı patlama.
+- **Nefes:** seçili/etkin şeyler 0,7–1,0 alfa arasında 1–2 sn nabız. Aynı anda ekranda en çok 3 farklı nabız ritmi.
+- **Ekran sarsıntısı:** yalnız büyük halka (≥ 10 düşman), boss vuruşu, boss ölümü. Genlik ≤ 9 px.
+
+## 7. Efekt bütçesi (performans ile ortak, S40/S44)
+
+- Parçacık havuzu sınırlı (`CAP.particles`); efekt yoğunluğu ayarı (düşük %30, orta %65, yüksek %100) çizim oranını keser, oyunu değil.
+- Işıma (glow) yalnız katman 1 ve boss saldırı kenarında; tam ekran filtre yok. Halka parlaması, donma, boşluk bükülmesi S40'ta tek geçişli basit shader ya da önceden üretilmiş doku ile.
+- Her kare yeniden oluşturulan Graphics sayısı sınırlı; statik şekiller (düşman siluetleri) **bir kez dokuya** çizilir ve sprite olarak çoğaltılır (tek atlas).
+- Hedef: orta seviye telefonda 60 FPS, 400 düşman.
+
+## 8. Arayüz tasarım sistemi
+
+Kod: `src/ui/theme.ts`. Örnekler: `?rehber=1`.
+
+- **Yazı:** tek aile, sistem fontu (indirme yok). Ölçek: display 38/900 (oyun adı), h2 26/900 (panel başlığı), title 20/800 (kart adı), body 16/400, düğme 18/700, small 13, micro 11/800 büyük harf + aralıklı. Yazı boyutu ayarı (`--uiz` 1 / 1,2 / 1,4) hepsini ölçekler.
+- **Düğme:** `ui-btn` (normal), `.main` (kor; ekranda en çok bir tane), `.danger` (geri alınamaz eylem; onay ister), `.small` + `.on` (bölmeli seçim). Yükseklik ≥ 54 px (birincil), ≥ 48 px (diğer). Basınca %98 ölçek.
+- **Kart:** `ui-card` + tür sınıfı: `weapon` kor, `ring` gök, `passive` mor, `gold` evrim/ödül (altın ışıma), `owned` alındı (yeşil). Kartın üstünde micro etiket (tür · seviye), altında ad (title), gövde (textSoft).
+- **Çip:** `ui-chip` (element göstergesi, zincir sayacı): yarı saydam koyu zemin, kontur rengi = anlam.
+- **Panel:** tam ekran, `rgba(8,6,20,.88)`, içerik ortada, düğmeler altta (başparmak bölgesi), güvenli alan boşlukları.
+- **Çubuk:** `ui-bar` (hasar dağılımı, ilerleme), 10 px, yuvarlak.
+- **Artı/eksi:** `ui-plus` yeşil, `ui-minus` kırmızımsı, `ui-gold` ödül, `ui-info` sayı.
+- **Yerleşim:** dikey ekranda tek sütun, en geniş 380–440 px; önemli düğmeler ekranın alt yarısında; sol el modunda köşe düğmeleri aynalanır.
+- **Simgeler:** metin sembolleri (▲ ■ ◆ ● ✱ ✚ ◐ ❖ ✳ ✦ ⛶ ⏸) — yazı tipinden, ek dosya yok. Yeni simge gerekiyorsa Graphics ile çizilir.
+
+## 9. Erişilebilirlik
+
+- Renk körlüğü modu: element ve birleşim renkleri Okabe-Ito'ya geçer, iz/halka/göstergede şekil işaretleri çıkar. Yeni renkli bilgi eklenirken **şekil karşılığı da** eklenir.
+- Kontrast eşikleri test edilir (§4.1). Yeni arayüz rengi testten geçmeden kullanılmaz.
+- Yanıp sönme: saniyede 3'ten fazla tam ekran flaş yok; boss ve büyük halka flaşı ≤ 120 ms ve alfa ≤ 0,35.
+- Ekran sarsıntısı ve titreşim ayardan kapanır.
+
+## 10. Yapılmayacaklar
+
+- Gerçekçi doku, gölgelendirme, gradyanlı arka plan resmi.
+- Neon pembe/yeşil gibi rolü olmayan "havalı" renkler.
+- Oyuncu efektini düşman efektinden daha konturlu çizmek.
+- Ekranın ortasını kaplayan kalıcı arayüz (duyurular geçici, köşeler küçük).
+- Dış font, dış görsel paketi, büyük bitmap.
+
+## 11. Sonraki oturumlar için kabul listeleri
+
+- **S37 karakterler:** 6 karakter siluet ve aksesuarla ayırt edilir; yürüme (eğim/uzama), vurulma, ölüm, diriliş; renk körü modunda da ayrılır; çizim maliyeti ölçülür.
+- **S38 düşmanlar/bosslar:** her tür köşeli siluet + kontur, seçkin taç, siluet testi; boss evre renkleri ve saldırı uyarı dili (§4.2) tutarlı; tek atlasa çizim.
+- **S39 haritalar:** §4.3 dekorları, ızgara/zemin kontrastı testteki aralıkta, dekor oyuncunun altında ve hareketsiz.
+- **S40 efektler:** halka parlaması katman 1'de, donma/bükülme okunaklı, efekt yoğunluğu ayarıyla ölçeklenir, FPS düşmez.
+- **S43 arayüz cilası:** kalan arayüzlerin `ui-*` bileşenlerine geçişi, panel geçiş animasyonları (§6), hasar sayıları (katman 5 kuralıyla yarı saydam, kritik altın).

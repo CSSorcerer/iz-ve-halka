@@ -3,6 +3,7 @@
  * sağ üstteki küçük "DBG" düğmesi ya da klavyede ` (backtick) tuşu.
  * Oyun mantığına yalnızca Sim'in debug kancaları ve TimeScale üzerinden dokunur.
  */
+import { installTheme } from './theme';
 import type { Sim } from '../game/sim';
 import type { TimeScale } from '../core/timescale';
 
@@ -10,16 +11,16 @@ const SPEEDS = [0.25, 0.5, 1, 2, 4, 8];
 const CSS = `
 body.lefthand #dbg-btn{right:auto;left:calc(56px + env(safe-area-inset-left))}
 #dbg-btn{position:fixed;z-index:20;right:calc(56px + env(safe-area-inset-right));top:calc(58px + env(safe-area-inset-top));
-  font:600 12px system-ui,sans-serif;color:#b9b1d8;background:rgba(14,12,26,.7);border:1px solid #3a3360;border-radius:8px;padding:8px 10px;touch-action:manipulation}
+  font:600 12px var(--font);color:var(--text-dim);background:rgba(14,12,26,.7);border:1px solid var(--line);border-radius:8px;padding:8px 10px;touch-action:manipulation}
 #dbg{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;box-sizing:border-box;
   padding:10px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
-  background:rgba(14,12,26,.94);border-top:1px solid #3a3360;color:#e8e4ff;font:13px system-ui,sans-serif;display:none;touch-action:pan-y}
+  background:rgba(14,12,26,.94);border-top:1px solid var(--line);color:var(--text);font:13px var(--font);display:none;touch-action:pan-y}
 #dbg.open{display:block}
 #dbg .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
-#dbg .lbl{width:100%;font-size:11px;color:#8a82b0;text-transform:uppercase;letter-spacing:.06em}
-#dbg button{font:inherit;color:#f6f3ff;background:#2a2450;border:1px solid #4a4280;border-radius:8px;padding:10px 12px;min-height:40px;touch-action:manipulation}
-#dbg button.on{background:#ff6b35;border-color:#ff6b35;color:#16101f}
-#dbg .stat{font:12px ui-monospace,monospace;color:#b9b1d8;white-space:pre-wrap}
+#dbg .lbl{width:100%;font-size:11px;color:var(--text-mute);text-transform:uppercase;letter-spacing:.06em}
+#dbg button{font:inherit;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:40px;touch-action:manipulation}
+#dbg button.on{background:var(--ember);border-color:var(--ember);color:var(--on-ember)}
+#dbg .stat{font:12px ui-monospace,monospace;color:var(--text-dim);white-space:pre-wrap}
 `;
 
 export class DebugPanel {
@@ -34,6 +35,7 @@ export class DebugPanel {
 
   constructor(private sim: Sim, private time: TimeScale, opts: { onResetCamera?: () => void; ring?: { hint: boolean; simple: boolean } } = {}) {
     const st = document.createElement('style');
+    installTheme();
     st.textContent = CSS;
     document.head.appendChild(st);
 

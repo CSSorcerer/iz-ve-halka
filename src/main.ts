@@ -18,6 +18,7 @@ import { CardsUi } from './ui/cards';
 import { SaveManager } from './core/save';
 import { RunUi } from './ui/runui';
 import { MenuUi } from './ui/menu';
+import { installTheme } from './ui/theme';
 import { sanitizeSettings, TEXT_SCALES } from './core/save';
 import { shapeMark } from './game/shapes';
 import { takeSnapshot, restoreSnapshot } from './game/snapshot';
@@ -55,6 +56,11 @@ function safeInsets() {
 }
 
 async function boot() {
+  if (new URLSearchParams(location.search).get('rehber') === '1') { // S36 stil rehberi
+    (await import('./ui/styleguide')).renderStyleGuide();
+    return;
+  }
+  installTheme();
   const problems = validateContent();
   if (problems.length) console.error('İçerik hataları:\n' + problems.join('\n'));
   const save = new SaveManager();
