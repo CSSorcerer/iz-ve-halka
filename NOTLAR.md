@@ -403,3 +403,18 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S34: "üçü çalışıyor")
 - Menü → Günlük Mücadele → Başla; run bitince sonuç ekranında ruh ×1,5, günlük rekor, başarımlar ve yeni kodeks girdileri görünmeli. Menü → Kodeks / Başarımlar. Başarım listesi ve ödülleri `src/content/achievements.ts`.
 - Sonraki: S35 (Sonnet / high): Yankı sistemi (önceki run hayalet müttefik olarak gelir).
+
+## S35 (Yankı sistemi)
+- Yapıldı: **Yankı** — biten ya da bırakılan ölümlü run (≥ 20 sn, günlük hariç) sonraki run'a hayalet müttefik olarak gelir. Hayalet oyuncunun çevresinde döner, hasar almaz:
+  - önceki run'ın **en çok hasar veren silahıyla** (seviyesiyle) en yakın düşmana ruh oku atar (silah hasarı ×0,6 × oyuncunun hasar çarpanı, aralık silahınki ×1,4);
+  - her 6 sn **en çok kullanılan elementle** çevresinde küçük bir yankı halkası kapatır (taban halka hasarı ×0,5; zincir, birleşim ve boss sersemletmesi yok);
+  - ömrü önceki run süresinin %60'ı (30 sn – 5 dk); son 5 sn solar, sönünce dağılır.
+- Run başında "YANKI · Önceki run seninle" duyurusu, sonuç ekranında "Yankın sonraki run'da seninle: X Sv N, süre". Hasar raporunda "Yankı" satırı. Ayarlarda kapatılabilir; günlük mücadelede yok (herkes eşit). Debug `?ghost=0`.
+- Kod: `game/ghost.ts` (`Ghost`, `GhostDef`, `GHOST` değerleri, `ghostFromRun`, `ghostLife`, `sanitizeGhost`), `game/ghostView.ts`. `SimConfig.ghost`, `sim.ghost`, `sim.ghostSrc` (dmgBy +1 sıra). Kayıt `ghost` ve `settings.ghost` (sürüm artmadı); anlık görüntüde hayalet ve kalan ömrü. Rastgelelik kullanmaz.
+- Ölçüm (halkacı bot, Bozkır, ölümlü, Kıvılcım Sv 6 yankısı, 4 tohum, sn): yankısız 591/436/582/443 → yankılı 577/366/**zafer 579**/443. Yardım eder ama koltuk değneği değil; ilk 5 dk etkili.
+- Test: 312 test geçiyor (+7 `ghost35.test.ts`), build temiz, Playwright'ta hayalet ve duyuru hatasız.
+- Eksik: hayaletin karakter çizimi (S37 ile), ses (S42).
+
+### KULLANICI ONAYI BEKLİYOR (S35: "önceki run hayalet olarak geliyor")
+- Bir run oyna (en az 20 sn), sonra yeni run başlat: yanında solgun bir hayalet dolaşmalı, ok atmalı ve arada küçük halka kapatmalı. Güç ve süre değerleri `src/game/ghost.ts` `GHOST`. Fazla mı, az mı?
+- Sonraki: S36 (**Opus / high**): sanat yönü belgesi, renk paleti, UI tasarım sistemi.

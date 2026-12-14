@@ -3,6 +3,8 @@
  * Eski sürümler `migrations` zinciriyle yükseltilir; bozuk veri sessizce varsayılana döner (oyun açılmalı).
  */
 
+import { sanitizeGhost, type GhostDef } from '../game/ghost';
+
 export const SAVE_VERSION = 1;
 export const SAVE_KEY = 'iz-ve-halka:kayit';
 
@@ -30,6 +32,8 @@ export interface SaveData {
     leftHand: boolean;
     /** Yazı boyutu (S17): 0 normal, 1 büyük, 2 çok büyük. */
     textSize: 0 | 1 | 2;
+    /** Yankı (S35): önceki run'ın hayaleti müttefik olarak gelsin. */
+    ghost: boolean;
   };
   stats: { runs: number; kills: number; bestTime: number; wins: number };
   /** Kaydedilmiş yarım run (game/snapshot.ts RunSnapshot) ya da null. Eski kayıtta yoksa null. */
@@ -44,13 +48,15 @@ export interface SaveData {
   seal: number;
   /** Günlük mücadele (S34): günün anahtarı, en iyi süre, ruh bonusu alındı mı, o gün oynanan run. */
   daily: { key: string; best: number; bonus: boolean; runs: number };
+  /** Yankı (S35): son biten ölümlü run'ın hayaleti (game/ghost.ts GhostDef) ya da null. */
+  ghost: GhostDef | null;
 }
 
 export function defaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
     meta: { souls: 0, unlocked: [], tree: [], elem: '', soulsEarned: 0, sealMax: 0, seen: [], ach: [] },
-    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0 },
+    settings: { sound: 1, music: 0.7, vibration: true, shake: true, fps: 60, ringHint: true, simpleRing: false, joystick: 'floating', effects: 2, colorBlind: false, leftHand: false, textSize: 0, ghost: true },
     stats: { runs: 0, kills: 0, bestTime: 0, wins: 0 },
     run: null,
     tutorialDone: false,
@@ -58,6 +64,7 @@ export function defaultSave(): SaveData {
     map: 'gece-bozkiri',
     seal: 0,
     daily: { key: '', best: 0, bonus: false, runs: 0 },
+    ghost: null,
   };
 }
 
@@ -96,6 +103,7 @@ export function upgrade(raw: unknown): SaveData | null {
     map: typeof d.map === 'string' && d.map ? d.map : def.map,
     seal: typeof d.seal === 'number' && Number.isInteger(d.seal) && d.seal >= 0 && d.seal <= 10 ? d.seal : 0,
     daily: sanitizeDaily(d.daily),
+    ghost: sanitizeGhost(d.ghost),
   };
 }
 
@@ -127,6 +135,7 @@ export function sanitizeSettings(s: SaveData['settings']): SaveData['settings'] 
     effects: s.effects === 0 || s.effects === 1 || s.effects === 2 ? s.effects : def.effects,
     colorBlind: bool(s.colorBlind, def.colorBlind), leftHand: bool(s.leftHand, def.leftHand),
     textSize: s.textSize === 1 || s.textSize === 2 ? s.textSize : 0,
+    ghost: bool(s.ghost, def.ghost),
   };
 }
 

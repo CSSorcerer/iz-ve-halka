@@ -13,6 +13,7 @@ import { FusionSystem } from './fusion';
 import { EnemyAi } from './enemyAi';
 import { CharMech } from './charMech';
 import { Terrain } from './terrain';
+import { Ghost, type GhostDef } from './ghost';
 
 export const PLAYER_SPEED = 260; // birim/sn
 
@@ -138,6 +139,8 @@ export interface SimConfig {
   rule?: string;
   /** Günlük mücadele anahtarı (S34, `YYYY-AA-GG`); yoksa normal run. */
   daily?: string;
+  /** Yankı (S35): önceki run'ın hayaleti müttefik olarak gelir. Yoksa yok. */
+  ghost?: GhostDef | null;
 }
 
 export const DEFAULT_SIM: SimConfig = { seed: 1, enemies: 400, bulletsPerSec: 0, trails: true, content: CONTENT, simpleRing: false, character: 'gezgin', map: 'gece-bozkiri', waves: false, cards: false, mortal: false };
@@ -210,6 +213,10 @@ export class Sim {
   lavaDmg = 0;
   /** Arazinin düşmana verdiği hasarın kaynağı (dmgBy sırası; raporda "Arazi"). */
   readonly envSrc: number;
+  /** Yankı hayaletinin hasar kaynağı (raporda "Yankı", S35). */
+  readonly ghostSrc: number;
+  /** Yankı hayaleti (S35) ya da null. */
+  ghost: Ghost | null = null;
   private readonly pilX = new Float32Array(32);
   private readonly pilY = new Float32Array(32);
   private readonly pilR = new Float32Array(32);
@@ -293,7 +300,7 @@ export class Sim {
   private readonly wType: Uint8Array;
   private readonly wStatus: Int8Array;
   /** Halka elementi sırası → hasar tipi ve durum sıraları. */
-  private readonly eType: Uint8Array;
+  readonly eType: Uint8Array;
   private readonly eStat: Int8Array[];
   private readonly gemGrid = new SpatialGrid(48, CAP.gems, 10);
   private readonly gemBuf = new Int32Array(CAP.gems);
@@ -311,7 +318,7 @@ export class Sim {
   /** Sis Halesi gibi hale silahlarının şu anki yarıçapı (görünüm; 0 = yok). */
   auraR = 0;
   auraColor = 0;
-  private readonly near = new Int32Array(32);
+  readonly near = new Int32Array(32);
   private readonly dir = new Float32Array(2);
   private readonly moving: ReadonlyArray<Pools['enemies'] | Pools['bullets'] | Pools['particles'] | Pools['gems']>;
 
@@ -347,8 +354,9 @@ export class Sim {
     this.ringElems = ct.ring.elements.map(() => true);
     this.ringsByElem = new Int32Array(ct.ring.elements.length);
     this.loadTestIdx = ct.weapons.findIndex((w) => w.behavior === 'loadtest');
-    this.dmgBy = new Float64Array(ct.weapons.length + 2);
+    this.dmgBy = new Float64Array(ct.weapons.length + 3);
     this.envSrc = ct.weapons.length + 1;
+    this.ghostSrc = ct.weapons.length + 2;
     this.hp = this.hpMax = ct.progression.playerHp;
     this.touch = Float32Array.from(defs, (d) => ('touch' in d ? d.touch : 0) ?? 0);
     this.ringSrc = ct.weapons.length;
@@ -380,6 +388,7 @@ export class Sim {
     });
     this.recomputeMods();
     this.mech = new CharMech(this);
+    if (this.cfg.ghost) this.ghost = new Ghost(this, this.cfg.ghost);
     for (let k = 0; k < ECHO_SLOTS; k++) this.echoes.push({ due: -1, fired: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), elem: 0, dmg: 0, color: 0 });
     for (let k = 0; k < RING_FX_SLOTS; k++) {
       this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind, elem: 0, color: 0, combo: 0, comboMult: 1, r: 0, fused: false, pillars: 0 });
@@ -483,6 +492,7 @@ export class Sim {
     this.ai.moveShots(dt);
     this.fire(dt);
     this.fireWeapons(dt);
+    this.ghost?.update(dt);
     this.moveBullets(dt);
     this.updateGems(dt);
     if (this.wave.chestN) this.wave.updateChests(dt);
@@ -835,7 +845,7 @@ export class Sim {
   /** Run sonu hasar dağılımı: kaynak adı, toplam hasar ve pay; çoktan aza, sıfırlar çıkar. */
   damageReport(): { name: string; dmg: number; frac: number }[] {
     // Birleşim hasarı halka kaynağında sayılır (boss çarpanı için); raporda ayrı satır
-    const names = [...this.cfg.content.weapons.map((w) => w.name), 'Halka', 'Arazi', 'Birleşim'];
+    const names = [...this.cfg.content.weapons.map((w) => w.name), 'Halka', 'Arazi', 'Yankı', 'Birleşim'];
     const vals = [...this.dmgBy, this.fusion.dmg];
     vals[this.ringSrc] = Math.max(0, vals[this.ringSrc] - this.fusion.dmg);
     let sum = 0;

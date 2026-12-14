@@ -180,7 +180,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] **Günlük mücadele**: her gün aynı seed, kendi rekorunu kır (S34: tarihten tohum, karakter, harita, kural; günün ilk run'ı ruh ×1,5; `?daily=1`)
 - [x] Başarımlar (oyun içi liste) (S34: 23 başarım, `content/achievements.ts`, her biri 10–50 ruh)
 - [x] Kodeks: düşman, silah ve evrim ansiklopedisi (S24 metinler; S34 arayüz: karşılaşılan girdi açılır, 56 girdi)
-- [ ] **Yankı sistemi**: önceki run'ın build'i sonraki run'da hayalet müttefik
+- [x] **Yankı sistemi**: önceki run'ın build'i sonraki run'da hayalet müttefik (S35: `game/ghost.ts`; en çok hasar veren silahla ruh oku, en çok kullanılan elementle yankı halkası, ömür önceki sürenin %60'ı)
 
 ---
 

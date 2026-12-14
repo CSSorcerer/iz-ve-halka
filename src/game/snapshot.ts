@@ -6,6 +6,7 @@
  */
 import { Sim, type SimConfig } from './sim';
 import type { RngState } from '../core/rng';
+import { sanitizeGhost, type GhostDef } from './ghost';
 
 export const RUN_SNAP_VERSION = 1;
 export const RESUME_IFRAMES = 2;
@@ -25,6 +26,8 @@ export interface RunSnapshot {
   seal?: number; rule?: string;
   /** S34 günlük mücadele anahtarı ve kodeks karşılaşmaları. */
   daily?: string; seen?: string[];
+  /** S35 yankı hayaleti ve kalan ömrü. */
+  ghost?: GhostDef | null; ghostLife?: number;
   rng: RngState;
   tick: number;
   x: number; y: number;
@@ -56,6 +59,7 @@ export function takeSnapshot(sim: Sim): RunSnapshot {
     character: sim.char.id, map: sim.map.id, chests: sim.chestCards,
     tree: [...(sim.cfg.tree ?? [])], locked: [...(sim.cfg.locked ?? [])], elem: sim.cfg.elem, revives: sim.revivesLeft, startCards: sim.startCards,
     seal: sim.cfg.seal ?? 0, rule: sim.cfg.rule, daily: sim.cfg.daily,
+    ghost: sim.ghost ? { ...sim.ghost.def } : null, ghostLife: sim.ghost?.life ?? 0,
     seen: [...sim.seenIds, ...[...sim.seenKinds].flatMap((v, k) => (v ? [`#${k}`] : []))],
     rng: sim.rng.getState(),
     tick: sim.tick,
@@ -90,7 +94,7 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
       tree: Array.isArray(s.tree) ? s.tree : cfg.tree, locked: Array.isArray(s.locked) ? s.locked : cfg.locked,
       elem: typeof s.elem === 'string' ? s.elem : cfg.elem,
       seal: typeof s.seal === 'number' ? s.seal : cfg.seal, rule: typeof s.rule === 'string' ? s.rule : cfg.rule,
-      daily: typeof s.daily === 'string' ? s.daily : undefined });
+      daily: typeof s.daily === 'string' ? s.daily : undefined, ghost: sanitizeGhost(s.ghost) });
     const ct = sim.cfg.content;
     sim.rng.setState(s.rng);
     sim.tick = Math.max(0, num(s.tick));
@@ -121,6 +125,7 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
     sim.dmgTaken = num(s.dmgTaken); sim.hits = num(s.hits);
     sim.wave.t = Math.max(0, num(s.waveT)); sim.wave.formations = num(s.formations); sim.wave.elites = num(s.elites);
     sim.boss.loadState(s.boss);
+    if (sim.ghost) { sim.ghost.life = Math.max(0, Math.min(sim.ghost.lifeMax, num(s.ghostLife, sim.ghost.life))); sim.ghost.x = sim.ghost.px = sim.player.x; sim.ghost.y = sim.ghost.py = sim.player.y; }
     for (const k of Array.isArray(s.seen) ? s.seen : []) {
       if (typeof k !== 'string') continue;
       if (k[0] === '#') { const i = Number(k.slice(1)); if (i >= 0 && i < sim.seenKinds.length) sim.seenKinds[i] = 1; } else sim.seenIds.add(k);

@@ -6,6 +6,8 @@ import { RingView } from './game/ringView';
 import { BossView } from './game/bossView';
 import { FusionView } from './game/fusionView';
 import { CharView } from './game/charView';
+import { GhostView } from './game/ghostView';
+import { ghostFromRun, ghostLife } from './game/ghost';
 import { TerrainView } from './game/terrainView';
 import { FpsMeter } from './core/fps';
 import { Joystick } from './core/joystick';
@@ -108,7 +110,11 @@ async function boot() {
     seal: Math.min(save.data.seal, save.data.meta.sealMax),
     map: new URLSearchParams(location.search).get('map') ?? selectedMap(CONTENT.maps, save.data).id,
     // Günlük mücadele (S34): tohum, karakter, harita ve kural tarihten; mühürsüz
-    ...(dailyRun ? { seed: dailyRun.seed, character: dailyRun.character, map: dailyRun.map, rule: dailyRun.rule, seal: 0, daily: dailyRun.key } : {}) };
+    ...(dailyRun ? { seed: dailyRun.seed, character: dailyRun.character, map: dailyRun.map, rule: dailyRun.rule, seal: 0, daily: dailyRun.key } : {}),
+    // Yankı (S35): önceki run'ın hayaleti; günlükte yok (herkes aynı koşulda), ayardan kapatılabilir; `?ghost=0`
+    ghost: !dailyRun && save.data.settings.ghost && new URLSearchParams(location.search).get('ghost') !== '0' ? save.data.ghost : null };
+  // Yankı kaydı: biten/bırakılan ölümlü run sonraki run'ın hayaleti olur
+  const keepGhost = (s: Sim) => { if (s.cfg.mortal && !s.cfg.daily && s.time >= 20) save.data.ghost = ghostFromRun(s) ?? save.data.ghost; };
   // Kodeks ve başarımlar (S34): run bitince ya da bırakılınca; notları döndürür
   const metaNotes = (s: Sim) => {
     const fresh = recordSeen(save.data, codexSeen(s));
@@ -120,6 +126,7 @@ async function boot() {
     if (simRef && !simRef.ended && simRef.cfg.mortal && simRef.tick > 0) {
       awardSouls(simRef, save.data, claimDailyMult(simRef, save.data)); // bırakılan run da ruh verir (S32)
       recordDaily(simRef, save.data);
+      keepGhost(simRef);
     }
     if (simRef && !simRef.ended) metaNotes(simRef);
     save.data.run = null; save.save();
@@ -159,8 +166,9 @@ async function boot() {
   const bossView = new BossView();
   const fusionView = new FusionView();
   const charView = new CharView();
+  const ghostView = new GhostView();
   const terrainView = new TerrainView();
-  world.addChild(grid, origin, terrainView.g, charView.g, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
+  world.addChild(grid, origin, terrainView.g, charView.g, ghostView.g, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
   const xpBar = new Graphics();
@@ -192,6 +200,12 @@ async function boot() {
   evoText.visible = false;
   ui.addChild(evoText);
   let shownEvo = sim.evolvedTick, shownRevive = sim.reviveTick;
+  let bannerTick = -1e9; // Yankı duyurusu (S35)
+  if (sim.ghost?.alive && sim.tick < 60) {
+    const w = CONTENT.weapons.find((x) => x.id === sim.ghost!.def.weapon)?.name ?? '';
+    evoText.text = t('ghost.banner', { weapon: w });
+    bannerTick = sim.tick;
+  }
 
   const joyGfx = new Graphics();
   const fps = new Text({ text: 'FPS', style: { fill: '#b9b1d8', fontSize: 14, fontFamily: 'system-ui, sans-serif' } });
@@ -358,6 +372,11 @@ async function boot() {
     const souls = sim.cfg.mortal ? awardSouls(sim, save.data, claimDailyMult(sim, save.data)) : 0; // Ruh (S32); ölümsüz denemede yok; günlükte ×1,5 (S34)
     const dailyBest = sim.cfg.mortal && recordDaily(sim, save.data);
     const meta = metaNotes(sim);
+    const ghostBefore = save.data.ghost;
+    keepGhost(sim);
+    const g = save.data.ghost;
+    if (g && g !== ghostBefore) meta.push(t('ghost.next', { weapon: CONTENT.weapons.find((w) => w.id === g.weapon)?.name ?? g.weapon, level: g.level,
+      time: `${Math.floor(ghostLife(g.time) / 60)}:${String(Math.floor(ghostLife(g.time) % 60)).padStart(2, '0')}` }));
     const seal = sim.cfg.seal ?? 0, sealUp = sim.ended === 'won' && sim.cfg.mortal && seal + 1 > save.data.meta.sealMax && seal < CONTENT.seals.length;
     if (sealUp) save.data.meta.sealMax = seal + 1; // S33: zafer bir sonraki mührü açar
     save.data.run = null; save.save();
@@ -407,6 +426,7 @@ async function boot() {
       bossView.sync(sim, alpha);
       fusionView.sync(sim, alpha);
       charView.sync(sim, alpha);
+      ghostView.sync(sim, alpha);
       if (sim.hitTick !== shownHit) { // oyuncu boss saldırısına yakalandı: titreşim, sarsıntı, kırmızı flaş
         shownHit = sim.hitTick;
         if (save.data.settings.vibration) try { navigator.vibrate?.([30, 30, 60]); } catch { /* destek yok */ }
@@ -454,7 +474,7 @@ async function boot() {
       if (sim.evolvedTick !== shownEvo) { shownEvo = sim.evolvedTick; evoText.text = `EVRİM\n${sim.evolvedName.toLocaleUpperCase('tr')}`; }
       if (sim.reviveTick !== shownRevive) { shownRevive = sim.reviveTick; shownEvo = sim.reviveTick; evoText.text = t('souls.revived'); } // Diriliş (S32) aynı duyuruyu kullanır
       {
-        const age = (sim.tick - Math.max(sim.evolvedTick, sim.reviveTick)) / 60;
+        const age = (sim.tick - Math.max(sim.evolvedTick, sim.reviveTick, bannerTick)) / 60;
         evoText.visible = age >= 0 && age < 2.2;
         if (evoText.visible) {
           evoText.position.set(w / 2, h * 0.32);
