@@ -25,7 +25,7 @@ const mk = (ups: Record<string, number> = {}) => {
 describe('S20: 12 halka yükseltmesi + 10 pasif', () => {
   it('sayılar: 12 halka, 10 pasif; hepsi kartlarda çıkabilir', () => {
     const ring = CONTENT.abilities.filter((a) => a.kind === 'ring'), pas = CONTENT.abilities.filter((a) => a.kind === 'passive');
-    expect(ring.length).toBe(12);
+    expect(ring.length).toBe(13);
     expect(pas.length).toBe(10);
     const s = mk();
     const el = new Set(s.eligibleCards());

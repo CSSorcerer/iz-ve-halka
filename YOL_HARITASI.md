@@ -92,7 +92,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 - [x] Kapatma ipucu çizgisi (ayarlardan kapatılabilir)
 - [x] Halka kapanış efekti: flaş, ses, titreşim (flaş + titreşim + sarsıntı S07'de, element efektleri S09'da; ses S41)
 - [x] **Halka zinciri (kombo)**: 3 saniye içinde art arda halkalar çarpanı artırır
-- [ ] İz silen düşmanlar ve izi koruyan yükseltmeler (S22: Silgi düşmanı var; izi koruyan yükseltme eksik)
+- [x] İz silen düşmanlar ve izi koruyan yükseltmeler (S22: Silgi düşmanı var; izi koruyan yükseltme eksik) (S51: Mühürlü İz kartı, silinen izin %20/seviye kadarını korur, üst sınır %60)
 - [x] "Basit halka" modu (kapanma mesafesi daha geniş) (S07 motor, S15 ayar menüsü, S17 erişilebilirlik bölümü)
 
 ### Savaş

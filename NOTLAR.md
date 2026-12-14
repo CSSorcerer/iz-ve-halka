@@ -690,3 +690,13 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### Kullanıcı kararları (S47 sonrası)
 - Müzik: şimdilik kodla üretilen müzik kalıyor; **ileride gerçek kayıt** yapılacak (`MusicDirector` kararları aynı kalır, çalma dosyaya geçer).
 - S47 önerileriyle S48'e devam onaylandı (yeni oturumda).
+
+## S51 (İzi koruyan yükseltme: Mühürlü İz)
+- Yeni halka kartı **Mühürlü İz** (`muhurluiz`, 3 seviye, tag "iz"): Silgi düşmanı ve Silgi Kraliçe'nin sileceği iz noktalarının her seviyede %20 daha azı silinir.
+- Mekanik: yeni `ward` değiştiricisi → `Trail.eraseResist` (üst sınır `ERASE_RESIST_MAX` = 0.6, yani en az %40'ı yine silinir). Tek yerde, `Trail.eraseUpTo` içinde uygulanıyor; `enemyAi.ts` ve `boss.ts` değişmedi, ikisi de otomatik etkileniyor. Korunan kısım yeni uçtaki noktalar.
+- Denge: yalnız silinme azalır, hasar/süre artmaz; 3 seviyede bile iz silinmeye devam eder. Ruh Ağacı kilidi yok (karşı kart olduğu için baştan havuzda).
+- Test: 375 geçiyor (kart sayıları 22→23 ve 12→13 güncellendi, 2 yeni test). Build temiz.
+
+### KULLANICI ONAYI BEKLİYOR (S51: "Mühürlü İz")
+- Silgi / Silgi Kraliçe'li bir run'da kartı al; izin daha az silindiğini hisset. Çok güçlü ya da fark edilmez mi, yaz (seviye başı %20 ayarlanabilir).
+- Sonraki: S52: 5 dk hızlı mod.

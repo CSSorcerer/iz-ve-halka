@@ -24,6 +24,8 @@ function newMods(): Record<ModKey, number> {
   m.dmg = m.cooldown = m.area = m.move = m.magnet = m.xp = m.ring = m.trail = 1;
   return m;
 }
+/** Silinmeye direnç üst sınırı (S51): silgi izin en az %40'ını yine siler. */
+export const ERASE_RESIST_MAX = 0.6;
 export const PLAYER_R = 16;
 /** Oyuncunun hasar alan gövdesi (görünen yarıçaptan küçük: halka çizerken düşmanın yanından sıyırmak affedilir, S14). */
 export const PLAYER_HURT_R = 10;
@@ -410,6 +412,7 @@ export class Sim {
   private applyTrailMods() {
     const r = this.cfg.content.ring;
     this.trail.prm.life = r.trailLife * this.mods.trail;
+    this.trail.eraseResist = Math.min(ERASE_RESIST_MAX, this.mods.ward);
     this.trail.prm.assistR = ((this.cfg.simpleRing ? r.assistRSimple : r.assistR) + this.mods.assist) * this.run.assist;
   }
 

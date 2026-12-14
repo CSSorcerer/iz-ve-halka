@@ -139,3 +139,30 @@ describe('S22 düşmanlar', () => {
     expect(go()).toBe(go());
   });
 });
+
+describe('S51 Mühürlü İz', () => {
+  const erasedWith = (lv: number) => {
+    const s = mk();
+    if (lv) { s.upLv.set('muhurluiz', lv); s.recomputeMods(); }
+    run(s, 60, 1, 0);
+    const before = s.trail.end - s.trail.start;
+    const n = s.trail.eraseUpTo(s.trail.end - 1);
+    return { before, n, left: s.trail.end - s.trail.start };
+  };
+  it('kart silinen izin bir kısmını korur, üst sınır var, kartsız tam siler', () => {
+    const a = erasedWith(0), b = erasedWith(1), c = erasedWith(3);
+    expect(a.left).toBe(0);
+    expect(b.left).toBeGreaterThan(0);
+    expect(c.left).toBeGreaterThan(b.left);
+    expect(c.n).toBeGreaterThanOrEqual(Math.floor(c.before * 0.4) - 1);
+  });
+  it('Silgi yine de izi siler ve kartın açıklaması var', () => {
+    const s = mk();
+    s.upLv.set('muhurluiz', 3); s.recomputeMods();
+    run(s, 60, 1, 0);
+    at(s, 'silgi', 20, 60);
+    run(s, 120, 0, 0);
+    expect(s.ai.erased).toBeGreaterThan(0);
+    expect(CONTENT.abilities.find((x) => x.id === 'muhurluiz')?.desc).toBeTruthy();
+  });
+});

@@ -43,6 +43,7 @@ export const ABILITIES: readonly AbilityDef[] = [
   { id: 'yanki', name: 'Yankı', kind: 'ring', maxLevel: 3, tag: 'halka', desc: 'Halka 0,8 sn sonra aynı yerde yankılanır: %30 hasar ve element etkisi.', effect: { stat: 'echo', add: 0.3 } },
   { id: 'yayilim', name: 'Yayılım', kind: 'ring', maxLevel: 3, tag: 'alan', desc: 'Halka kapanınca dışarı şok dalgası: +45 birim, %40 hasar, iter.', effect: { stat: 'spread', add: 45 } },
   { id: 'dikenli', name: 'Dikenli İz', kind: 'ring', maxLevel: 4, tag: 'iz', desc: 'İzine değen düşmanlar saniyede 4 kez halka hasarının %6\'sını alır.', effect: { stat: 'thorns', add: 0.06 } },
+  { id: 'muhurluiz', name: 'Mühürlü İz', kind: 'ring', maxLevel: 3, tag: 'iz', desc: 'Silgi düşmanı ve Silgi Kraliçe izinin %20 daha azını siler.', effect: { stat: 'ward', add: 0.2 } },
   { id: 'avci', name: 'Sürü Avcısı', kind: 'ring', maxLevel: 4, tag: 'halka', desc: 'Halkadaki her düşman için ek +%2 hasar.', effect: { stat: 'perEnemy', add: 0.02 } },
   // Evrim kartları (S21): koşul tutunca garanti çıkar
   ...EVOLUTIONS.map((e): AbilityDef => ({ id: `evo_${e.id}`, name: e.name, kind: 'evolution', maxLevel: 1, evolution: e.id, tag: 'evrim', desc: e.desc })),

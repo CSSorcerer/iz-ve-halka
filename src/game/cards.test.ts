@@ -9,7 +9,7 @@ const levelUp = (s: Sim, n = 1) => { for (let k = 0; k < n; k++) s.debugLevelUp(
 describe('yükseltme içeriği', () => {
   it('22 yükseltme + 12 silah, hepsi geçerli', () => {
     const ups = CONTENT.abilities.filter((a) => a.kind !== 'weapon' && a.kind !== 'evolution');
-    expect(ups.length).toBe(22);
+    expect(ups.length).toBe(23);
     expect(CONTENT.abilities.filter((a) => a.kind === 'weapon').length).toBe(12);
     expect(validateContent()).toEqual([]);
   });
