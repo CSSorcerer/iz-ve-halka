@@ -6,6 +6,11 @@ import { Container, Graphics, Text } from 'pixi.js';
 import { ZONE_AFTER, ZONE_ERASE, ZONE_MIRROR, ZONE_NOVA, ZONE_SLAM, ZONE_SLOTS, ZONE_SUMMON, type BossZone } from './boss';
 import type { Sim } from './sim';
 
+function mixColor(a: number, b: number, t: number): number {
+  const ch = (sh: number) => Math.round(((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * t) & 255;
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
 const ALERT_LIFE = 150; // tick (2,5 sn)
 const DANGER = 0xff3b3b;
 const ERASE = 0xe8e8ff, MIRROR = 0x9fd4ff;
@@ -92,10 +97,16 @@ export class BossView {
     if (bd.bodyN > 0 && bdef?.body) {
       const stun = bd.stunT > 0, r0 = bdef.body.r;
       for (let m = bd.bodyN - 1; m >= 0; m--) {
-        const f = 1 - (m / bd.bodyN) * 0.45, r = r0 * f;
-        g.circle(bd.bodyX[m], bd.bodyY[m], r).fill({ color: stun ? 0x6b5a3a : bdef.color, alpha: stun ? 0.45 : 0.9 })
-          .stroke({ width: 2, color: 0x2a1606, alpha: 0.8 });
-        if (m % 2 === 0) g.circle(bd.bodyX[m], bd.bodyY[m], r * 0.35).fill({ color: 0x2a1606, alpha: stun ? 0.3 : 0.6 });
+        const f = 1 - (m / bd.bodyN) * 0.45, r = r0 * f, x = bd.bodyX[m], y = bd.bodyY[m];
+        g.circle(x, y, r).fill({ color: stun ? 0x2a2418 : 0x24140e, alpha: stun ? 0.5 : 0.92 })
+          .stroke({ width: 3, color: stun ? 0x6b5a3a : bdef.color, alpha: stun ? 0.5 : 0.95 });
+        // pul oku: bir önceki parçaya (başa) doğru
+        const px = m > 0 ? bd.bodyX[m - 1] : x, py = m > 0 ? bd.bodyY[m - 1] : y, a = Math.atan2(py - y, px - x);
+        if (m % 2 === 0 && m > 0) {
+          const ca = Math.cos(a), sa = Math.sin(a), q = r * 0.55;
+          g.moveTo(x - ca * q * 0.4 - sa * q, y - sa * q * 0.4 + ca * q).lineTo(x + ca * q * 0.6, y + sa * q * 0.6).lineTo(x - ca * q * 0.4 + sa * q, y - sa * q * 0.4 - ca * q)
+            .stroke({ width: 2, color: stun ? 0x6b5a3a : bdef.color, alpha: stun ? 0.4 : 0.8, cap: 'round', join: 'round' });
+        }
       }
     }
     // Silgi halesi: boss'un çevresinde izin silindiği alan
@@ -112,11 +123,14 @@ export class BossView {
     if (i >= 0 && def) {
       const c = sim.p.enemies.c;
       const x = c.px[i] + (c.x[i] - c.px[i]) * alpha, y = c.py[i] + (c.y[i] - c.py[i]) * alpha, r = c.r[i] + 10;
-      const spin = now * 0.02, segs = 10, shield = bd.shield > 0;
+      // Evreler (S38): her evrede mühür parçası artar, dönüş hızlanır, renk ısınır
+      const ph = bd.phase, spin = now * 0.02 * (1 + ph * 0.6), segs = 10 + ph * 3, shield = bd.shield > 0;
+      const col = ph > 0 ? mixColor(def.color, 0xff5a3a, Math.min(0.5, ph * 0.22)) : def.color;
       for (let q = 0; q < segs; q++) {
         const a0 = spin + (q / segs) * Math.PI * 2, a1 = a0 + (Math.PI * 2) / segs * 0.55;
-        s.arc(x, y, r, a0, a1).stroke({ width: shield ? 6 : 4, color: shield ? 0xffffff : def.color, alpha: shield ? 0.95 : 0.65 });
+        s.arc(x, y, r, a0, a1).stroke({ width: shield ? 6 : 4, color: shield ? 0xffffff : col, alpha: shield ? 0.95 : 0.65 });
       }
+      if (ph > 0) s.circle(x, y, r + 7).stroke({ width: 1.5, color: col, alpha: 0.25 + 0.15 * Math.sin(now * 0.15) });
       if (bd.casting) s.circle(x, y, c.r[i] + 22 + 4 * Math.sin(now * 0.5)).stroke({ width: 3, color: DANGER, alpha: 0.8 });
       if (bd.stunT > 0) { // sersem: başın üstünde dönen yıldızlar
         for (let q = 0; q < 4; q++) {

@@ -202,8 +202,8 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 ### Görsel
 - [x] Stil: **parlak "neon gece" vektör stili**, kodla üretilebilir, okunaklı, hafif (S36: `SANAT_YONU.md`)
 - [x] Renk dili: düşman tehlikeleri parlak ve konturlu, oyuncu efektleri yarı saydam (S36: rol paleti, görsel hiyerarşi, kontrast testleri; çizimlere uygulanması S37–S40)
-- [ ] Karakter ve düşman çizimleri (tek texture atlas) (S37: 6 karakter `game/charArt.ts`, oyunda ve menü portresinde aynı çizim; düşmanlar S38)
-- [ ] Animasyonlar: yürüme, vurulma, ölüm, boss fazları (S37: oyuncu yürüme eğimi/uzama, nefes, vurulma, seviye, diriliş, ölüm, zafer; boss fazları S38)
+- [x] Karakter ve düşman çizimleri (tek texture atlas) (S37: 6 karakter `game/charArt.ts`; S38: 18 düşman + 8 boss siluet atlası `game/enemyArt.ts`, tek draw call)
+- [x] Animasyonlar: yürüme, vurulma, ölüm, boss fazları (S37: oyuncu; S38: düşman yöne dönme, boss evresinde renk ısınması, mühür parçası/dönüş artışı, yılan pulları)
 - [ ] Partikül sistemi (toplam partikül sınırlı)
 - [ ] Shader efektleri: halka parlaması, donma, boşluk bükülmesi, ekran flaşı
 - [x] UI tasarım sistemi: renkler, yazı tipleri, buton ve kart bileşenleri (S36: `ui/theme.ts`, `?rehber=1`; kalan arayüzlerin bileşenlere geçişi S43)

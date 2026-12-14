@@ -447,3 +447,17 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S37: "6 karakter yeni görünümde")
 - Menü → Karakterler: portreler. Oyunda her karakterle biraz yürü (`?char=korrahibe` vb.). Aksesuarlar fark ediliyor mu, fazla mı küçük?
 - Sonraki: S38 (Sonnet / high): düşman ve boss çizimleri.
+
+## S38 (Düşman ve boss çizimleri)
+- Yapıldı: tüm düşmanlar (18) ve bosslar (8) yeni görünümde. Sanat yönüne göre köşeli/sivri siluet, koyu iç dolgu, tür renginde kontur:
+  - ok ucu Sürüngen, ince elmas Koşucu, ağır sekizgen Tank, yıldız Sürü, silgi, yaylı Okçu, gözlü altıgen Büyücü, üç kalpli Bölünen, üçgen Parça, önü kalkanlı beşgen Kalkan Taşıyıcı, yay Sıçrayan, artı Şifacı, çizgili dikili taş Totem, kulaklı Kurt, rünlü taş Bekçi, dikenli Magma, uçurtma Kayıcı, kırık ayna Yansıma;
+  - bosslar: mühürlü on ikigen Mühür Bekçisi (Kadim: çift mühür + taçlı kenar), taçlı Silgi Kraliçe, ayna elması Ayna, gözlü yılan başı, çatlak taş Muhafız, kaynayan çekirdekli Magma Ana, kar tanesi Kırağı Devi.
+- Yöne bakma: hareket eden düşmanlar gittiği yöne (duruyorsa oyuncuya) döner; simetrik olanlar dönmez, simetrik bosslar evreyle hızlanan yavaş dönüş.
+- Boss evreleri: renk kırmızıya ısınır, mühür halkasının parça sayısı ve dönüşü artar, dış ikinci halka belirir. Sonsuz Yılan gövdesi koyu dolgu + renkli kontur + başa bakan pul okları.
+- Kod: `game/enemyArt.ts` (`ENEMY_ART`, `drawEnemy`, `artExtent`, `NO_ROTATE`; charArt'ın `Pen` arayüzü). `view.ts` açılışta tüm siluetleri tek dokuya (64 px hücreli atlas) çizer, parçacıklar türüne göre alt doku alır: **tek draw call korunur** (uvs + rotation dinamik).
+- Stil rehberine (`?rehber=1`) karakter, düşman ve boss galerisi eklendi.
+- Test: 327 test geçiyor (+4 `enemyArt.test.ts`: her türün çizimi var, 26 siluet farklı, hücreye sığar ve yarıçapı doldurur, bilinmeyen tür), build temiz, Playwright'ta galeri ve oyun hatasız, 60 FPS.
+
+### KULLANICI ONAYI BEKLİYOR (S38: "tüm düşmanlar yeni görünümde")
+- `?rehber=1` sayfasında galeri; oyunda bir boss için `?debug=1` → DBG → boss düğmeleri. Siluetler telefonda ayırt ediliyor mu?
+- Sonraki: S39 (Sonnet / medium): harita zeminleri ve dekorlar.

@@ -4,6 +4,15 @@
  */
 import { installTheme, UI, TYPE, PAL, contrast, type UiColor } from './theme';
 import { CONTENT } from '../content';
+import { canvasPen, drawCharacter, BODY, type Pen } from '../game/charArt';
+import { drawEnemy } from '../game/enemyArt';
+
+/** Parçacık boyaması gibi: çizim rengi × tür rengi. */
+const mul = (a: number, b: number) => ((((a >> 16) & 255) * ((b >> 16) & 255) / 255) << 16) | ((((a >> 8) & 255) * ((b >> 8) & 255) / 255) << 8) | (((a & 255) * (b & 255)) / 255);
+const tinted = (p: Pen, t: number): Pen => ({
+  circle: (x, y, r, f, a) => p.circle(x, y, r, mul(f, t), a), ring: (x, y, r, w, c, a) => p.ring(x, y, r, w, mul(c, t), a),
+  poly: (pts, f, a) => p.poly(pts, mul(f, t), a), line: (pts, w, c, a, cl) => p.line(pts, w, mul(c, t), a, cl),
+});
 
 const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
 
@@ -44,6 +53,22 @@ export function renderStyleGuide() {
 
   box = section('Karakterler');
   for (const c of CONTENT.characters) swatch(box, c.name, hex(c.color));
+
+  const gallery = (title: string, items: { id: string; name: string; color: number; enemy: boolean }[], bg: string) => {
+    const b = section(title);
+    for (const it of items) {
+      const cell = el('div', '', '', b); cell.style.cssText = 'width:84px;text-align:center;font-size:11px;color:var(--text-dim)';
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128; cv.style.cssText = `width:64px;height:64px;background:${bg};border-radius:10px`;
+      cell.appendChild(cv);
+      const c = cv.getContext('2d')!; c.translate(64, 64); c.scale(1.8, 1.8);
+      if (it.enemy) drawEnemy(tinted(canvasPen(c), it.color), it.id);
+      else drawCharacter(canvasPen(c), it.id, it.color, { dir: 0, speed: 0.6, t: 0.4, body: BODY, alpha: 1 });
+      el('div', '', it.name, cell);
+    }
+  };
+  gallery('Karakter çizimleri (S37)', CONTENT.characters.map((c) => ({ id: c.id, name: c.name, color: c.color, enemy: false })), UI.bg);
+  gallery('Düşman siluetleri (S38)', CONTENT.enemies.map((e) => ({ id: e.id, name: e.name, color: e.color, enemy: true })), UI.bg);
+  gallery('Bosslar (S38)', CONTENT.bosses.map((e) => ({ id: e.id, name: e.name, color: e.color, enemy: true })), UI.bg);
 
   box = section('Haritalar (zemin · ızgara)');
   for (const m of CONTENT.maps) { swatch(box, m.name, hex(m.background)); swatch(box, `${m.name} ızgara`, hex(m.grid)); }

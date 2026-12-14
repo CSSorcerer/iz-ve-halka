@@ -3,7 +3,10 @@
  * Particle nesneleri baştan ayrılır; her karede ilk `count` tanesi havuzdan doldurulur.
  * Sim durumuna dokunmaz, sadece okur.
  */
-import { Graphics, Particle, ParticleContainer, type Renderer, type Texture } from 'pixi.js';
+import { Graphics, Particle, ParticleContainer, Rectangle, Texture, type Renderer } from 'pixi.js';
+import { ART_R, NO_ROTATE, drawEnemy } from './enemyArt';
+import { pixiPen } from './charArt';
+import { CONTENT } from '../content';
 import { DMG_COLOR, FX_BEAM, FX_LINE, FX_NOVA, FX_SLOTS, WB, WPN_LOADTEST, type Sim } from './sim';
 import { CAP } from './components';
 import { DAMAGE_TYPES } from '../content';
@@ -18,8 +21,8 @@ class Layer {
   readonly pc: ParticleContainer;
   private readonly all: Particle[] = [];
   private shown = 0;
-  constructor(tex: Texture, cap: number, color: boolean, scale: boolean) {
-    this.pc = new ParticleContainer({ dynamicProperties: { position: true, color, vertex: scale, rotation: false, uvs: false } });
+  constructor(tex: Texture, cap: number, color: boolean, scale: boolean, rotation = false, uvs = false) {
+    this.pc = new ParticleContainer({ dynamicProperties: { position: true, color, vertex: scale, rotation, uvs } });
     for (let i = 0; i < cap; i++) this.all.push(new Particle({ texture: tex, anchorX: 0.5, anchorY: 0.5 }));
   }
   /** Görünen parçacık sayısını ayarlar ve diziyi döndürür (yalnızca 0..n-1 kullanılmalı). */
@@ -68,12 +71,32 @@ export class SimView {
   /** Şimşek çizgileri ve nova dalgaları (az sayıda, Graphics). */
   readonly fx = new Graphics();
   /** Ölçek: doku yarıçapı → dünya yarıçapı */
-  private readonly enemyTexR = 16;
+  private readonly enemyTexR = ART_R;
+  /** S38 siluet atlası: tür kimliği → doku; `sim.table` sırasına ilk karede eşlenir. */
+  private readonly art = new Map<string, Texture>();
+  private kindTex: Texture[] = [];
+  private kindRot: Uint8Array = new Uint8Array(0);
+  private tableRef: unknown = null;
 
   constructor(renderer: Renderer) {
-    const enemyTex = tex(renderer, new Graphics()
-      .circle(0, 0, 16).fill({ color: 0x3a0f22 })
-      .circle(0, 0, 14.5).stroke({ width: 3, color: 0xffffff }));
+    // Siluet atlası (S38): her tür 64×64 hücrede, tek doku kaynağı → tek draw call
+    const ids = ['?', ...CONTENT.enemies.map((e) => e.id), ...CONTENT.bosses.map((b) => b.id)];
+    const CELL = 64, COLS = 8, rows = Math.ceil(ids.length / COLS);
+    const ag = new Graphics().rect(0, 0, CELL * COLS, CELL * rows).fill({ color: 0x000000, alpha: 0.001 });
+    const pen = pixiPen(ag);
+    ids.forEach((id, k) => {
+      const cx = (k % COLS) * CELL + CELL / 2, cy = Math.floor(k / COLS) * CELL + CELL / 2;
+      // kalemi hücreye taşı: Pen koordinatlarını kaydırarak
+      const off = { circle: (x: number, y: number, r: number, f: number, al?: number) => pen.circle(x + cx, y + cy, r, f, al),
+        ring: (x: number, y: number, r: number, w: number, c: number, al?: number) => pen.ring(x + cx, y + cy, r, w, c, al),
+        poly: (pts: number[], f: number, al?: number) => pen.poly(pts.map((v, q) => v + (q % 2 ? cy : cx)), f, al),
+        line: (pts: number[], w: number, c: number, al?: number, cl?: boolean) => pen.line(pts.map((v, q) => v + (q % 2 ? cy : cx)), w, c, al, cl) };
+      drawEnemy(off, id === '?' ? '' : id);
+    });
+    const atlas = renderer.generateTexture({ target: ag, resolution: 2, antialias: true });
+    ag.destroy();
+    ids.forEach((id, k) => this.art.set(id, new Texture({ source: atlas.source, frame: new Rectangle((k % COLS) * CELL, Math.floor(k / COLS) * CELL, CELL, CELL) })));
+    const enemyTex = this.art.get('?')!;
     const bulletTex = tex(renderer, new Graphics()
       .circle(0, 0, 6).fill({ color: 0xffe9a8, alpha: 0.35 })
       .circle(0, 0, 3.5).fill({ color: 0xffffff }));
@@ -83,7 +106,7 @@ export class SimView {
       .poly([0, -7, 5, 0, 0, 7, -5, 0]).stroke({ width: 1.5, color: 0x0e0c1a, alpha: 0.6 }));
     this.particles = new Layer(partTex, CAP.particles, true, true);
     this.gems = new Layer(gemTex, CAP.gems, true, true);
-    this.enemies = new Layer(enemyTex, CAP.enemies, true, true);
+    this.enemies = new Layer(enemyTex, CAP.enemies, true, true, true, true);
     this.bullets = new Layer(bulletTex, CAP.bullets, true, true);
     const shotTex = tex(renderer, new Graphics()
       .circle(0, 0, 8).fill({ color: 0x0e0c1a, alpha: 0.85 })
@@ -101,12 +124,24 @@ export class SimView {
     {
       const pool = sim.p.enemies, c = pool.c, ps = this.enemies.use(pool.count);
       const inv = 1 / this.enemyTexR, enemies = sim.table;
+      if (this.tableRef !== enemies) { // tür → siluet eşlemesi
+        this.tableRef = enemies;
+        this.kindTex = enemies.map((d) => this.art.get((d as { id?: string }).id ?? '?') ?? this.art.get('?')!);
+        this.kindRot = Uint8Array.from(enemies, (d) => (NO_ROTATE.has((d as { id?: string }).id ?? '') ? 0 : 1));
+      }
+      const pl = sim.player, bp = sim.boss.phase;
       for (let i = 0; i < pool.count; i++) {
-        const p = ps[i];
+        const p = ps[i], k = c.kind[i];
         p.x = c.px[i] + (c.x[i] - c.px[i]) * a;
         p.y = c.py[i] + (c.y[i] - c.py[i]) * a;
         p.scaleX = p.scaleY = c.r[i] * inv;
-        let col = enemies[c.kind[i]].color;
+        p.texture = this.kindTex[k];
+        if (this.kindRot[k]) { // hareket yönüne (duruyorsa oyuncuya) bakar
+          const vx = c.x[i] - c.px[i], vy = c.y[i] - c.py[i];
+          p.rotation = vx * vx + vy * vy > 0.04 ? Math.atan2(vy, vx) : Math.atan2(pl.y - c.y[i], pl.x - c.x[i]);
+        } else p.rotation = c.boss[i] ? sim.tick * 0.004 * (1 + bp) : 0; // simetrik bosslar evreyle hızlanan yavaş dönüş
+        let col = enemies[k].color;
+        if (c.boss[i] && bp > 0) col = mix(col, 0xff5a3a, Math.min(0.5, bp * 0.22)); // boss evreleri: renk ısınır
         if (c.elite[i]) col = mix(col, 0xfff3b0, 0.4);
         if (c.haste[i]) col = mix(col, 0xff8c3a, 0.35);
         if (c.hit[i] > 0) col = c.boss[i] ? mix(col, 0xffffff, 0.5) : 0xffffff;
