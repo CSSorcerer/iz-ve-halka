@@ -125,6 +125,10 @@ export class DebugPanel {
       this.toggles.push(() => b.classList.toggle('on', !sim.ringAuto && sim.ringElem === k));
     });
     mk('Zinciri sıfırla', () => { sim.combo = 0; sim.comboT = 0; this.refresh(); }, re);
+    const rf = row('Birleşim (oyuncunun üstünde)');
+    sim.cfg.content.ring.fusions.forEach((f, k) => {
+      mk(f.label, () => { sim.fusion.trigger(k, sim.player.x, sim.player.y, 110, sim.ringBase() * 2); this.refresh(); }, rf);
+    });
 
     let fireRate = sim.cfg.bulletsPerSec || 500;
     tog('Yük testi ateşi', () => sim.cfg.bulletsPerSec > 0, (v) => {

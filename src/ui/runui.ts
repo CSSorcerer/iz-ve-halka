@@ -136,6 +136,7 @@ export class RunUi {
       ['Öldürülen', String(sim.kills)], ['Halka', String(sim.rings)],
       ['En iyi halka', `×${sim.bestRing}`], ['En uzun zincir', `×${sim.bestCombo}`],
       ['Kritik', String(sim.crits)], ['Alınan hasar', String(Math.round(sim.dmgTaken))],
+      ['Birleşim', String(sim.fusion.count)], ['İyileşme', String(Math.round(sim.healed))],
     ];
     this.end.innerHTML = `<h2 class="${won ? 'won' : 'dead'}">${won ? 'KAZANDIN' : 'YENİLDİN'}</h2>` +
       `<div class="sub">${won ? 'Kadim Mühür Bekçisi yenildi.' : 'Canın bitti.'}</div>` +

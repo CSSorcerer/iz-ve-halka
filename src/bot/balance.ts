@@ -271,12 +271,13 @@ export function runBalance(style: BotStyle, seed: number | string, maxSec = 660,
   }
   const rep = sim.damageReport();
   const ring = rep.find((r) => r.name === 'Halka');
+  const fus = rep.find((r) => r.name === 'Birleşim');
   return {
     style, seed,
     result: sim.ended ?? 'timeout',
     endT: +sim.wave.t.toFixed(1),
     levelAt, xpAt, hpAt, aliveAt, levelT, boss,
-    kills: sim.kills, rings: sim.rings, ringShare: +(ring?.frac ?? 0).toFixed(3),
+    kills: sim.kills, rings: sim.rings, ringShare: +((ring?.frac ?? 0) + (fus?.frac ?? 0)).toFixed(3),
     dmgTaken: Math.round(sim.dmgTaken), healed: Math.round(sim.healed), hits: sim.hits, level: sim.level,
     picks: [...sim.upLv.entries()].map(([k, v]) => `${k}${v}`).concat(sim.weapons.map((w) => `${sim.cfg.content.weapons[w.idx].id}${w.level}`)),
   };

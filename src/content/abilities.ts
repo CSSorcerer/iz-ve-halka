@@ -1,7 +1,7 @@
 import type { AbilityDef } from './types';
 
 /**
- * Seviye atlama kartlarında çıkan yetenekler: 5 silah + 17 yükseltme (10 pasif, 7 halka).
+ * Seviye atlama kartlarında çıkan yetenekler: 5 silah + 19 yükseltme (10 pasif, 9 halka; S18: Çift Element, Simya).
  * Yükseltme etkisi `effect`: seviye başına `add` toplanır (çarpan yetenekleri 1'e eklenir). S14'te ölçümle dengelendi (`npm run denge`).
  * Yeni yükseltme eklemek için buraya satır eklemek yeter (kod değişmez; yeni `ModKey` gerekiyorsa sim.ts'e bağlanır).
  */
@@ -30,5 +30,7 @@ export const ABILITIES: readonly AbilityDef[] = [
   { id: 'zincirsure', name: 'Zincir Süresi', kind: 'ring', maxLevel: 4, tag: 'zincir', desc: 'Halka zinciri +0,5 sn daha uzun sürer.', effect: { stat: 'comboWindow', add: 0.5 } },
   { id: 'zincirguc', name: 'Zincir Gücü', kind: 'ring', maxLevel: 4, tag: 'zincir', desc: 'Zincirdeki her halka +%5 fazla hasar.', effect: { stat: 'comboStep', add: 0.05 } },
   { id: 'halkasifa', name: 'Halka Şifası', kind: 'ring', maxLevel: 4, tag: 'can', desc: 'Halkanın öldürdüğü her düşman +0,1 can verir (halka başına sınır +1).', effect: { stat: 'ringHeal', add: 0.1 } },
+  { id: 'ciftelement', name: 'Çift Element', kind: 'ring', maxLevel: 3, tag: 'birleşim', desc: 'Her halka %20 şansla sıradaki elementle birleşir (birleşim efekti).', effect: { stat: 'dual', add: 0.2 } },
+  { id: 'simya', name: 'Simya', kind: 'ring', maxLevel: 3, tag: 'birleşim', desc: 'Birleşim hasarı ve alanı +%20.', effect: { stat: 'fusion', add: 0.2 } },
   { id: 'avci', name: 'Sürü Avcısı', kind: 'ring', maxLevel: 4, tag: 'halka', desc: 'Halkadaki her düşman için ek +%2 hasar.', effect: { stat: 'perEnemy', add: 0.02 } },
 ];

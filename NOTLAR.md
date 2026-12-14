@@ -205,3 +205,15 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
 ### KULLANICI ONAYI BEKLİYOR (S17: "her mod telefonda denendi")
 - Üç modu telefonda dene: şekiller (boyutları `ringView.ts`/`main.ts` 6–9 birim) yeterince seçiliyor mu, sabit joystick sağ altta rahat mı, "Çok büyük" yazıda kartlar ekrana sığıyor mu?
 - Sonraki: S18 (Sonnet / high): element birleşimleri (6 adet).
+
+## S18 (element birleşimleri)
+- Yapıldı: `content/ring.ts` `FUSIONS` (6 birleşim, `RingDef.fusions` + `fusion` kuralları) ve `game/fusion.ts` `FusionSystem` (`sim.fusion`). Tetik: **iki farklı elementli halka 2,5 sn içinde üst üste kapanınca** (merkez uzaklığı < (r1 + r2) × 0,8; r = √(alan/π), `RingEvent.r/fused`; her halka bir kez birleşir) ya da **Çift Element** yükseltmesiyle (halka kartı, seviye başı %20 şans: sıradaki sahip olunan elementle birleşir). Yeni halka kartı **Simya** (birleşim hasarı +%20, alanı +%10/sv). Yeni `ModKey`: `dual`, `fusion`.
+- Birleşimler: **Buhar patlaması** (Ateş+Buz, anlık: sersemletir 1,4 sn + dışarı iter), **Plazma** (Ateş+Şimşek, 4 sn yanan alan), **Kara güneş** (Ateş+Boşluk, 3 sn çeken + yakan alan), **Kristal** (Buz+Şimşek, dondurur + işaretler; işaretli düşman ölünce 70 birimde parça hasarı, zincirlenebilir, tick başına ≤ 6), **Mutlak sıfır** (Buz+Boşluk, ×1,6 alanı tamamen dondurur + zayıflatır), **Fırtına gözü** (Şimşek+Boşluk, 3 sn girdap: saniyede 6 yıldırım + sersemletme + hafif çekim). Hasar = tetikleyen halkanın hasarı × `dmgMult` (alanlarda saniye başı); kaynak halka sayılır (boss halka çarpanı işler), `fusion.dmg` ayrıca tutulur → run sonu hasar dağılımında **Birleşim** satırı, istatistikte birleşim ve iyileşme sayısı.
+- Görünüm `game/fusionView.ts` (alan çizimleri, açılış flaşı, "✱ BUHAR PATLAMASI" yazısı; renk körlüğü modunda `cbColor`). Debug panelinde "Birleşim" satırı (oyuncunun üstünde tetikler). Kayıt: snapshot'a `fusions/fusionDmg` (isteğe bağlı alan, sürüm artmadı); alanlar devamda sıfırlanır.
+- Denge (`npm run denge`): ilk değerlerle halkacı kazanma %25 → %83 çıktı; hasarlar ~%35 kısıldı → halkacı **%67** kazanma, ort. 608 sn, ara boss 19 sn, final 51 sn; orta/kaçan değişmedi (%0). `BALANCE=1` hedefleri geçiyor. Halka payı artık birleşim dahil.
+- Test: 181 test geçiyor (+11 `fusion.test.ts`: her birleşimin etkisi, üst üste binme kuralları, Çift Element, rapor, determinizm), build temiz, Playwright'ta fırtına gözü/plazma çizimi hatasız.
+- Eksik: birleşim sesleri (S41), elemente özel kodeks metinleri (S24). Bot halkacısı otomatik döngüyle neredeyse her ardışık halkayı birleştiriyor: insanda bu kadar sık olmayabilir.
+
+### KULLANICI ONAYI BEKLİYOR (S18: "her birleşim tetiklenebiliyor")
+- Otomatik döngüde aynı yerde iki halka çizince birleşim çıkıyor: çok kolay/zor mu (`ring.ts` `fusion.overlapWindow/overlapFactor`)? Efektler ayırt ediliyor mu? Güç (`FUSIONS[].dmgMult`, süreler) S48'de yeniden ölçülecek.
+- Sonraki: S19 (Sonnet / medium): 12 aktif silah.

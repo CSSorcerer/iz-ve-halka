@@ -5,11 +5,11 @@ import { ABILITIES } from './abilities';
 import { MAPS } from './maps';
 import { WAVES } from './waves';
 import { BOSSES } from './bosses';
-import { RING, RING_ELEMENTS } from './ring';
-import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, type Content } from './types';
+import { RING, RING_ELEMENTS, FUSIONS } from './ring';
+import { DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, FORMATION_KINDS, BOSS_ATTACK_KINDS, ELEMENT_SHAPES, FUSION_KINDS, type Content } from './types';
 
 export * from './types';
-export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, PROGRESSION };
+export { ENEMIES, BOSSES, WAVES, WEAPONS, START_WEAPONS, ABILITIES, MAPS, RING, RING_ELEMENTS, FUSIONS, PROGRESSION };
 
 export const CONTENT: Content = { bosses: BOSSES, ring: RING, waves: WAVES, progression: PROGRESSION, enemies: ENEMIES, weapons: WEAPONS, abilities: ABILITIES, maps: MAPS };
 
@@ -76,6 +76,24 @@ export function validateContent(c: Content = CONTENT): string[] {
   if (new Set(r.elements.map((e) => e.shape)).size !== r.elements.length) errs.push('halka: element şekilleri benzersiz olmalı');
   if (new Set(r.elements.map((e) => e.symbol)).size !== r.elements.length) errs.push('halka: element sembolleri benzersiz olmalı');
   for (const el of r.elements) if (!(ELEMENT_SHAPES as readonly string[]).includes(el.shape)) errs.push(`element ${el.id}: bilinmeyen şekil`);
+  // S18: birleşimler
+  ids('birleşim', r.fusions);
+  const pairs = new Set<string>();
+  for (const f of r.fusions) {
+    const ea = r.elements.find((e) => e.id === f.a), eb = r.elements.find((e) => e.id === f.b);
+    if (!ea || !eb || f.a === f.b) errs.push(`birleşim ${f.id}: iki farklı ve var olan element olmalı`);
+    const key = [f.a, f.b].sort().join('+');
+    if (pairs.has(key)) errs.push(`birleşim ${f.id}: aynı element çifti iki kez`);
+    pairs.add(key);
+    if (!(FUSION_KINDS as readonly string[]).includes(f.kind)) errs.push(`birleşim ${f.id}: bilinmeyen tür "${f.kind}"`);
+    if (!(DAMAGE_TYPES as readonly string[]).includes(f.dmgType)) errs.push(`birleşim ${f.id}: bilinmeyen hasar tipi`);
+    if (!(f.radiusMult > 0 && f.dmgMult >= 0 && f.dur >= 0 && f.power >= 0)) errs.push(`birleşim ${f.id}: sayılar geçersiz`);
+    const field = f.kind === 'plasma' || f.kind === 'blacksun' || f.kind === 'storm';
+    if (field !== f.dur > 0) errs.push(`birleşim ${f.id}: alan türlerinde süre > 0, anlıkta 0 olmalı`);
+    for (const st of f.statuses) if (!(STATUS_KINDS as readonly string[]).includes(st.kind) || !(st.chance >= 0 && st.chance <= 1 && st.dur > 0 && st.power >= 0)) errs.push(`birleşim ${f.id}: durum etkisi geçersiz`);
+  }
+  const fr = r.fusion;
+  if (!(fr.overlapWindow > 0 && fr.overlapFactor > 0 && fr.maxFields >= 1 && fr.fieldTick > 0 && fr.shardR > 0 && fr.shardPerTick >= 1)) errs.push('birleşim kuralları geçersiz');
   for (const el of r.elements) {
     if (!(DAMAGE_TYPES as readonly string[]).includes(el.dmgType)) errs.push(`element ${el.id}: bilinmeyen hasar tipi`);
     if (!(el.dmgMult > 0)) errs.push(`element ${el.id}: dmgMult > 0 olmalı`);

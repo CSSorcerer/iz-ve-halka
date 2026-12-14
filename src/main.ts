@@ -4,6 +4,7 @@ import { Sim } from './game/sim';
 import { SimView } from './game/view';
 import { RingView } from './game/ringView';
 import { BossView } from './game/bossView';
+import { FusionView } from './game/fusionView';
 import { FpsMeter } from './core/fps';
 import { Joystick } from './core/joystick';
 import { Camera } from './core/camera';
@@ -116,7 +117,8 @@ async function boot() {
   const rings = new RingView();
   rings.showHint = save.data.settings.ringHint;
   const bossView = new BossView();
-  world.addChild(grid, origin, rings.under, bossView.under, ...view.containers, bossView.over, player, rings.over);
+  const fusionView = new FusionView();
+  world.addChild(grid, origin, rings.under, fusionView.under, bossView.under, ...view.containers, bossView.over, player, rings.over, fusionView.over);
 
   // Tecrübe çubuğu (ekranın üst kenarı) + seviye yazısı
   const xpBar = new Graphics();
@@ -221,7 +223,7 @@ async function boot() {
     view.colorBlind = rings.shapes = st.colorBlind;
     shownColor = -1;
     textScale = TEXT_SCALES[st.textSize];
-    rings.textScale = textScale;
+    rings.textScale = fusionView.textScale = textScale;
     document.documentElement.style.setProperty('--uiz', String(textScale));
     leftHand = st.leftHand;
     document.body.classList.toggle('lefthand', leftHand);
@@ -341,6 +343,7 @@ async function boot() {
       placeGrid(cx, cy);
       view.sync(sim, alpha);
       bossView.sync(sim, alpha);
+      fusionView.sync(sim, alpha);
       if (sim.hitTick !== shownHit) { // oyuncu boss saldırısına yakalandı: titreşim, sarsıntı, kırmızı flaş
         shownHit = sim.hitTick;
         if (save.data.settings.vibration) try { navigator.vibrate?.([30, 30, 60]); } catch { /* destek yok */ }

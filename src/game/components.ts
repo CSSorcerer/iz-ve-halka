@@ -31,6 +31,8 @@ export const ENEMY = {
   stunT: 'f32',
   pullT: 'f32', pullX: 'f32', pullY: 'f32', pullV: 'f32',
   weakT: 'f32', weak: 'f32',
+  /** Kristal birleşimi (S18): kalan işaret süresi ve ölünce saçılan parça hasarı. */
+  shardT: 'f32', shardD: 'f32',
 } as const;
 
 export const BULLET = {

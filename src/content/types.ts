@@ -82,7 +82,7 @@ export interface WeaponDef {
 export type AbilityKind = 'weapon' | 'ring' | 'passive';
 
 /** Yükseltmelerin değiştirdiği oyuncu çarpanları (Sim.mods). Çarpanlar 1'den, eklemeler 0'dan başlar. */
-export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count', 'hp', 'ringHeal', 'regen'] as const;
+export const MOD_KEYS = ['dmg', 'cooldown', 'area', 'move', 'magnet', 'critChance', 'critMult', 'xp', 'ring', 'trail', 'assist', 'comboWindow', 'comboStep', 'perEnemy', 'count', 'hp', 'ringHeal', 'regen', 'dual', 'fusion'] as const;
 export type ModKey = (typeof MOD_KEYS)[number];
 
 export interface AbilityDef {
@@ -166,6 +166,53 @@ export interface RingDef {
   /** Halka şifası (S14): halkanın öldürdüğü her düşman için iyileşme ve halka başına üst sınır (can). */
   healPerKill: number;
   healMax: number;
+  /** Element birleşimleri (S18). */
+  fusions: readonly FusionDef[];
+  fusion: FusionRules;
+}
+
+/** Birleşim davranışları (S18). Anlık: steam, crystal, zero. Alan (süreli): plasma, blacksun, storm. */
+export const FUSION_KINDS = ['steam', 'plasma', 'blacksun', 'crystal', 'zero', 'storm'] as const;
+export type FusionKind = (typeof FUSION_KINDS)[number];
+
+/** İki elementin birleşimi: iki farklı elementli halka üst üste binince ya da Çift Element yükseltmesiyle tetiklenir. */
+export interface FusionDef {
+  id: string;
+  /** Ekran adı (büyük harf). */
+  label: string;
+  /** Birleşen iki element (RingElementDef.id, sırasız). */
+  a: string;
+  b: string;
+  kind: FusionKind;
+  color: number;
+  /** Renk körlüğü modu rengi ve sembol (S17 kuralı). */
+  cbColor: number;
+  symbol: string;
+  dmgType: DamageType;
+  /** Etki yarıçapı = birleşen halkaların yarıçapı × bu. */
+  radiusMult: number;
+  /** Hasar = tetikleyen halkanın hasarı × bu (alan türlerinde saniye başına toplam). */
+  dmgMult: number;
+  /** Alan türlerinde süre (sn); anlık türlerde 0. */
+  dur: number;
+  /** İçerideki düşmanlara uygulanan durumlar (anlıkta bir kez, alanda her vuruşta). */
+  statuses: readonly StatusDef[];
+  /** Türe özgü sayı: steam itme hızı, crystal parça hasar oranı, storm saniyedeki yıldırım, blacksun çekim hızı. */
+  power: number;
+}
+
+export interface FusionRules {
+  /** Üst üste binme: önceki halka en çok bu kadar eski olabilir (sn). */
+  overlapWindow: number;
+  /** Merkezler arası mesafe < (r1 + r2) × bu ise üst üste sayılır. */
+  overlapFactor: number;
+  /** Aynı anda en çok bu kadar süreli alan (eskisi düşer). */
+  maxFields: number;
+  /** Alan türlerinde hasar vuruş aralığı (sn). */
+  fieldTick: number;
+  /** Kristal parça patlaması yarıçapı ve tick başına en çok patlama. */
+  shardR: number;
+  shardPerTick: number;
 }
 
 /** Tecrübe ve taş ayarları. */

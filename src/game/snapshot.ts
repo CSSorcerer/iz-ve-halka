@@ -26,6 +26,8 @@ export interface RunSnapshot {
   rings: number; bestRing: number; bestCombo: number; ringsByElem: number[];
   ringElem: number; ringAuto: boolean;
   dmgBy: number[];
+  /** S18: birleşim sayısı (türe göre) ve hasarı; eski kayıtta yok. */
+  fusions?: number[]; fusionDmg?: number;
   dmgTaken: number; hits: number;
   waveT: number; formations: number; elites: number;
   boss: { next: number; spawned: number; killed: number; finalKilled: boolean };
@@ -53,6 +55,7 @@ export function takeSnapshot(sim: Sim): RunSnapshot {
     rings: sim.rings, bestRing: sim.bestRing, bestCombo: sim.bestCombo, ringsByElem: [...sim.ringsByElem],
     ringElem: sim.ringElem, ringAuto: sim.ringAuto,
     dmgBy: [...sim.dmgBy],
+    fusions: [...sim.fusion.byFusion], fusionDmg: sim.fusion.dmg,
     dmgTaken: sim.dmgTaken, hits: sim.hits,
     waveT, formations: sim.wave.formations, elites: sim.wave.elites,
     boss: sim.boss.saveState(),
@@ -88,6 +91,8 @@ export function restoreSnapshot(raw: unknown, cfg: Partial<SimConfig> = {}): Sim
     (s.ringsByElem ?? []).forEach((v, k) => { if (k < sim.ringsByElem.length) sim.ringsByElem[k] = num(v); });
     sim.ringElem = Math.max(0, Math.min(sim.ringElems.length - 1, num(s.ringElem))); sim.ringAuto = !!s.ringAuto;
     (s.dmgBy ?? []).forEach((v, k) => { if (k < sim.dmgBy.length) sim.dmgBy[k] = num(v); });
+    (s.fusions ?? []).forEach((v, k) => { if (k < sim.fusion.byFusion.length) { sim.fusion.byFusion[k] = num(v); sim.fusion.count += num(v); } });
+    sim.fusion.dmg = num(s.fusionDmg);
     sim.dmgTaken = num(s.dmgTaken); sim.hits = num(s.hits);
     sim.wave.t = Math.max(0, num(s.waveT)); sim.wave.formations = num(s.formations); sim.wave.elites = num(s.elites);
     sim.boss.loadState(s.boss);

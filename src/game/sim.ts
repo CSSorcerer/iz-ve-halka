@@ -9,6 +9,7 @@ import { CONTENT, START_WEAPONS, DAMAGE_TYPES, STATUS_KINDS, MOD_KEYS, type ModK
 import { WaveDirector } from './waves';
 import { BossDirector } from './boss';
 import { Trail, TRAIL_CAP, pointInPoly, type CloseKind } from './trail';
+import { FusionSystem } from './fusion';
 
 export const PLAYER_SPEED = 260; // birim/sn
 
@@ -77,6 +78,9 @@ export interface RingEvent {
   /** Zincirdeki sıra (1 = ilk halka) ve uygulanan zincir hasar çarpanı. */
   combo: number;
   comboMult: number;
+  /** Alan eşdeğeri yarıçap (√(alan/π)) ve birleşime katıldı mı (S18). */
+  r: number;
+  fused: boolean;
 }
 
 export interface SimConfig {
@@ -138,6 +142,8 @@ export class Sim {
   crits = 0;
   /** Dalga yöneticisi (cfg.waves kapalıyken de vardır, çalışmaz). */
   readonly wave: WaveDirector;
+  /** Element birleşimleri (S18). */
+  readonly fusion: FusionSystem;
   /** Boss yöneticisi (takvim yalnız dalga modunda işler; debug ile elle de çıkarılır). */
   readonly boss: BossDirector;
   /** Düşman türü tablosu: içerik düşmanları, ardından bosslar (kind = enemies.length + boss sırası). */
@@ -224,6 +230,7 @@ export class Sim {
     this.p = createPools();
     this.wave = new WaveDirector(this);
     this.boss = new BossDirector(this);
+    this.fusion = new FusionSystem(this);
     this.weights = Float64Array.from(this.cfg.content.enemies, (d) => d.weight);
     this.moving = [this.p.enemies, this.p.bullets, this.p.particles, this.p.gems];
     const ct = this.cfg.content, nt = DAMAGE_TYPES.length;
@@ -257,7 +264,7 @@ export class Sim {
     });
     this.recomputeMods();
     for (let k = 0; k < RING_FX_SLOTS; k++) {
-      this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind, elem: 0, color: 0, combo: 0, comboMult: 1 });
+      this.ringFx.push({ tick: -1e9, n: 0, xs: new Float32Array(TRAIL_CAP + 2), ys: new Float32Array(TRAIL_CAP + 2), cx: 0, cy: 0, caught: 0, kills: 0, dmg: 0, kind: 0 as CloseKind, elem: 0, color: 0, combo: 0, comboMult: 1, r: 0, fused: false });
     }
   }
 
@@ -278,6 +285,8 @@ export class Sim {
   elemColors: readonly number[] | null = null;
   /** Elementin ekranda kullanılan rengi. */
   elemColor(ei: number): number { return this.elemColors?.[ei] ?? this.cfg.content.ring.elements[ei]?.color ?? TRAIL_COLOR; }
+  /** Birleşimin ekranda kullanılan rengi (renk körlüğü modunda `cbColor`). */
+  fusionColor(fi: number): number { const f = this.cfg.content.ring.fusions[fi]; return f ? (this.elemColors ? f.cbColor : f.color) : TRAIL_COLOR; }
   /** İz ve halka rengi: seçili elementin rengi. */
   get trailColor(): number { return this.elemColor(this.ringElem); }
 
@@ -300,6 +309,9 @@ export class Sim {
   }
 
   /** Sahip olunan bir sonraki element (yoksa aynısı). */
+  /** Sıradaki sahip olunan element (Çift Element birleşimi için; yalnız biri varsa kendisi). */
+  nextOwnedElem(from: number): number { return this.nextElem(from); }
+
   private nextElem(from: number): number {
     const n = this.ringElems.length;
     for (let d = 1; d <= n; d++) { const k = (from + d) % n; if (this.ringElems[k]) return k; }
@@ -338,6 +350,7 @@ export class Sim {
     if (this.cfg.waves) this.wave.merge(dt);
     if (this.ringPending) this.resolveRing();
     this.boss.update(dt);
+    this.fusion.update(dt);
     if (this.cfg.mortal && this.boss.finalKilled && !this.ended) this.finish('won');
     this.moveEnemies(dt);
     this.fire(dt);
@@ -617,10 +630,13 @@ export class Sim {
 
   /** Run sonu hasar dağılımı: kaynak adı, toplam hasar ve pay; çoktan aza, sıfırlar çıkar. */
   damageReport(): { name: string; dmg: number; frac: number }[] {
-    const names = [...this.cfg.content.weapons.map((w) => w.name), 'Halka'];
+    // Birleşim hasarı halka kaynağında sayılır (boss çarpanı için); raporda ayrı satır
+    const names = [...this.cfg.content.weapons.map((w) => w.name), 'Halka', 'Birleşim'];
+    const vals = [...this.dmgBy, this.fusion.dmg];
+    vals[this.ringSrc] = Math.max(0, vals[this.ringSrc] - this.fusion.dmg);
     let sum = 0;
-    for (let k = 0; k < this.dmgBy.length; k++) sum += this.dmgBy[k];
-    return names.map((name, k) => ({ name, dmg: this.dmgBy[k], frac: sum > 0 ? this.dmgBy[k] / sum : 0 }))
+    for (const v of vals) sum += v;
+    return names.map((name, k) => ({ name, dmg: vals[k], frac: sum > 0 ? vals[k] / sum : 0 }))
       .filter((r) => r.dmg > 0).sort((a, b) => b.dmg - a.dmg);
   }
 
@@ -672,7 +688,10 @@ export class Sim {
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
     ev.n = n; ev.tick = this.tick; ev.kind = tr.closeKind;
-    ev.cx = sx / n; ev.cy = sy / n;
+    ev.cx = sx / n; ev.cy = sy / n; ev.fused = false;
+    let area2 = 0;
+    for (let k = 0, l = n - 1; k < n; l = k++) area2 += (xs[l] + xs[k]) * (ys[l] - ys[k]);
+    ev.r = Math.sqrt(Math.abs(area2) / 2 / Math.PI);
     const e = this.p.enemies, c = e.c, buf = this.ringBuf;
     const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, rad = Math.hypot(x1 - x0, y1 - y0) / 2 + 1;
     const m = this.grid.query(mx, my, rad, buf);
@@ -721,6 +740,7 @@ export class Sim {
     this.ringsByElem[ei]++;
     if (caught > this.bestRing) this.bestRing = caught;
     this.ringEdgeFx(ei, ecol, xs, ys, n, ecx, ecy);
+    this.fusion.onRing(ev, this.ringFx);
     if (this.ringAuto) this.ringElem = this.nextElem(ei);
   }
 
@@ -763,6 +783,7 @@ export class Sim {
       if (c.slowT[i] > 0) { c.slowT[i] -= dt; sp *= 1 - c.slow[i]; }
       if (c.stunT[i] > 0) { c.stunT[i] -= dt; sp = 0; }
       if (c.weakT[i] > 0) c.weakT[i] -= dt;
+      if (c.shardT[i] > 0) c.shardT[i] -= dt;
       const inv = d > 0.001 ? 1 / d : 0;
       let vx = dx * inv * sp, vy = dy * inv * sp;
       if (c.pullT[i] > 0) {
@@ -942,7 +963,8 @@ export class Sim {
    * Hasar uygular. Sıra: kritik → zayıflama → direnç → zırh (yalnız doğrudan vuruş; vuruşun en az %20'si geçer).
    * Ölürse düşmanı siler, taş düşürür. Uygulanan hasarı döndürür.
    */
-  private hurt(j: number, base: number, type: number, src: number, critC: number, critM: number, direct: boolean): number {
+  /** @internal (birleşim sistemi de kullanır) */
+  hurt(j: number, base: number, type: number, src: number, critC: number, critM: number, direct: boolean): number {
     const e = this.p.enemies, c = e.c;
     if (c.hp[j] <= 0) return 0;
     if (c.boss[j] && this.boss.shield > 0) return 0; // evre geçişinde dokunulmaz
@@ -961,6 +983,7 @@ export class Sim {
     if (c.hp[j] <= 0) {
       e.kill(j);
       this.kills++;
+      if (c.shardT[j] > 0) this.fusion.queueShard(c.x[j], c.y[j], c.shardD[j]);
       this.dropGem(c.x[j], c.y[j], c.xp[j] > 0 ? c.xp[j] : (this.table[kind].xp ?? 1));
       if (c.boss[j]) {
         this.burst(c.x[j], c.y[j], 60, this.table[kind].color, 480, 0.9);
@@ -976,7 +999,8 @@ export class Sim {
   }
 
   /** Durum etkisi uygular. `kind` = STATUS_KINDS sırası, `src` = hasar kaynağı sırası (silah ya da halka). */
-  private applyStatusDef(j: number, st: StatusDef, kind: number, src: number, x: number, y: number) {
+  /** @internal */
+  applyStatusDef(j: number, st: StatusDef, kind: number, src: number, x: number, y: number) {
     const c = this.p.enemies.c;
     if (c.hp[j] <= 0) return;
     if (st.chance < 1 && !this.rng.chance(st.chance)) return;
@@ -1000,6 +1024,9 @@ export class Sim {
         break;
     }
   }
+
+  /** Yıldırım çizgisi efekti (birleşim alanı kullanır). */
+  strike(x0: number, y0: number, x1: number, y1: number, color: number) { this.pushFx(FX_LINE, x0, y0, x1, y1, color); }
 
   private pushFx(kind: number, x0: number, y0: number, x1: number, y1: number, color: number) {
     const k = this.fxCount++ % FX_SLOTS;

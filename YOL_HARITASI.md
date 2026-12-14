@@ -120,7 +120,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 
 ### Elementler ve birleşimler
 - [x] 4 temel element: Ateş, Buz, Şimşek, Boşluk (halka elementi olarak S09'da; silah elementleri S08'de vardı)
-- [ ] **Birleşimler** (iki halka üst üste binerse ya da Çift element yükseltmesiyle):
+- [x] **Birleşimler** (iki halka üst üste binerse ya da Çift element yükseltmesiyle) (S18):
 
 | | Buz | Şimşek | Boşluk |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Bitirdiklerini [x] yap, bana telefonda test edeceğim linki ver.
 | **Buz** | | Kristal (donmuşlar kırılınca parça saçar) | Mutlak sıfır (alanı tamamen dondurur) |
 | **Şimşek** | | | Fırtına gözü (halka 3 sn dönen girdaba dönüşür) |
 
-- [ ] Her birleşimin kendine özel efekti, sesi ve hasar profili
+- [ ] Her birleşimin kendine özel efekti, sesi ve hasar profili (S18: efekt + hasar profili; ses S41)
 
 ### Karakterler (6 adet, her biri izi farklı kullanır)
 - [ ] **Gezgin**: dengeli, başlangıç karakteri
