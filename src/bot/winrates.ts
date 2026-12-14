@@ -65,7 +65,7 @@ export function groupRows(results: WinResult[], group: WinJob['group'], by: (j: 
   return [...m].map(([k, runs]) => winRow(k, runs));
 }
 
-const fmtT = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const fmtT = (sec: number) => { const s = Math.round(sec); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const pct = (v: number) => `%${Math.round(v * 100)}`;
 
 export function winTable(title: string, rows: WinRow[], names: (k: string) => string): string {

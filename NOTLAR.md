@@ -653,3 +653,36 @@ Otomatik zincir modunda en makul karar verildi; son testte telefonda değerlendi
   - tarayıcıyı tamamen kapatıp aç.
   Her seferinde run kaldığı yerden devam etmeli.
 - Sonraki: S47 (Sonnet / high): denge turu 1: tüm karakter ve silahların kazanma oranlarını bot ile ölç.
+
+## S47 (Denge turu 1: kazanma oranları)
+- Araç: `npm run kazanma` (`scripts/kazanma.ts`, `src/bot/winrates.ts`).
+  - 132 bot koşusu, 4 çekirdekte ~5 dk.
+  - Sonuç `KAZANMA_ORANLARI.md` dosyasında.
+- Koşullar: mühürsüz, ruh ağacı yok, en çok 11 dk.
+- Ölçülenler:
+  - 6 karakter × 4 harita × 3 tohum (halkacı bot);
+  - 12 başlangıç silahı × 4 tohum (Gezgin, Gece Bozkırı);
+  - 6 karakter × 2 tohum zayıf oyuncu ("orta" bot).
+- **Bulgular** (tohum sayısı az, gürültülü; yön için kullan):
+  - **Çift Gölge açık ara güçlü**: 12/12 kazandı, her haritada %100. Zayıf oyuncuyla da en uzun yaşayan karakter. S48'in ilk hedefi.
+  - **Sürat Ruhu ve Gezgin zayıf**: kazanma %0.
+    - Sürat Ruhu ortalama 8:01 ve seviye 12. Az tecrübe topluyor, olasılıkla mıknatıs ya da can eksik.
+    - Gezgin finale ulaşma %58, Sütunlar Tapınağı'nda 6:20.
+  - Kor Rahibe ve Mühürcü uzun yaşıyor (10 dk+) ama final boss'u az yeniyor.
+    - Mühürcü: kazanma %17, halka payı %27.
+    - Kor Rahibe Sütunlar ve Buz'da hiç kazanamadı.
+  - Haritalar: Gece Bozkırı en kolay (kazanma %50), **Sütunlar Tapınağı en zor** (%17, ortalama 8:34). Lav ve Buz arada.
+  - Silahlar:
+    - **Yıldırım Mayını güçlü**: ortalama 10:38, finale ulaşma %100.
+    - **Yörünge Bıçakları** (6:27, finale ulaşan yok) ve **Göktaşı** (7:27) zayıf.
+    - Diğerleri 8:10–9:25 aralığında, makul.
+  - "Orta" bot her karakterle ~2–3 dk'da ölüyor. Bu bot gerçek bir orta oyuncudan çok daha zayıf; karşılaştırma yalnız sıralama için.
+- Test: 373 test geçiyor. 4 test yeni (`bot/winrates.test.ts`): iş listesi, özet, aykırı değer, rapor. Build temiz.
+
+### KULLANICI ONAYI BEKLİYOR (S47: "tablo çıktı")
+- `KAZANMA_ORANLARI.md` tablosuna bak. S48'de önerim:
+  - Çift Gölge'yi biraz zayıflatmak;
+  - Sürat Ruhu, Gezgin, Yörünge Bıçakları ve Göktaşı'nı güçlendirmek;
+  - Sütunlar Tapınağı'nı biraz kolaylaştırmak.
+- Kendi oyun hissinle çelişen bir sonuç varsa yaz.
+- Sonraki: S48 (**Opus / high**): denge turu 2, ölçüme göre sayıları ayarla.
